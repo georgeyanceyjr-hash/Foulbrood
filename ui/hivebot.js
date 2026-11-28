@@ -240,7 +240,7 @@
   el('hbManualRow').hidden=!connected;if(document.activeElement!==el('hbManual'))el('hbManual').checked=on;
   if('reopen' in bot&&document.activeElement!==el('hbReopen')&&Date.now()-(render.reopenAt||0)>3000)el('hbReopen').checked=!!bot.reopen;
   if('repeat' in bot&&document.activeElement!==el('hbRepeat')&&Date.now()-(render.repeatAt||0)>3000)el('hbRepeat').checked=!!bot.repeat;
-  {const r=bot&&bot.repeat&&bot.repeat_target;const w=r?`Next: ${r.opponent} · ${Math.round(r.base/60)}+${r.increment}${r.rated?' rated':' casual'}${r.color!=='Random'?' · we play '+r.color:''}`:(bot&&bot.repeat?'Starts with the next one you accept':'');if(el('hbRepeatWho').textContent!==w)el('hbRepeatWho').textContent=w}
+  {const r=bot&&bot.repeat&&bot.repeat_target;const w=r?`Next: ${r.opponent} · ${Math.round(r.base/60)}+${r.increment}${r.rated?' rated':' casual'}${r.color!=='Random'?' · we play '+r.color:''}`:'';if(el('hbRepeatWho').textContent!==w)el('hbRepeatWho').textContent=w}
   if('open_all' in bot&&document.activeElement!==el('hbOpenAll')&&Date.now()-(render.openAllAt||0)>3000)el('hbOpenAll').checked=!!bot.open_all;
   el('hbOTime').disabled=el('hbOpenAll').checked; // every standard time control is already up
   el('hbResignRow').hidden=!connected||!('resign_lost' in bot);if(document.activeElement!==el('hbResignLost'))el('hbResignLost').checked=!!bot.resign_lost;
@@ -257,7 +257,7 @@
  el('hbOpenAll').onchange=async()=>{render.openAllAt=Date.now();const on=el('hbOpenAll').checked;
   try{bot=await post({action:'hivebot_open_all',on,rated:el('hbORated').checked,color:el('hbOColor').value})}
   catch(e){el('hbOpenAll').checked=!on;el('hbStatus').textContent=(window.plainMessage?window.plainMessage(e.message):e.message);el('hbStatus').hidden=false}render()};
- el('hbRepeat').onchange=async()=>{render.repeatAt=Date.now();const on=el('hbRepeat').checked;try{bot=await post({action:'hivebot_repeat',on})}catch(e){el('hbRepeat').checked=!on;el('hbStatus').textContent=e.message;el('hbStatus').hidden=false}render()};
+ el('hbRepeat').onchange=async()=>{render.repeatAt=Date.now();const on=el('hbRepeat').checked;if(on){el('hbAuto').checked=false;render.autoAt=Date.now();el('hbDirectRange').classList.add('off')}try{bot=await post({action:'hivebot_repeat',on})}catch(e){el('hbRepeat').checked=!on;el('hbStatus').textContent=e.message;el('hbStatus').hidden=false}render()};
  el('hbReopen').onchange=async()=>{render.reopenAt=Date.now();try{bot=await post({action:'hivebot_reopen',on:el('hbReopen').checked})}catch(e){el('hbStatus').textContent=e.message;el('hbStatus').hidden=false}render()};
  el('hbResignLost').onchange=async()=>{try{bot=await post({action:'hivebot_resign_lost',on:el('hbResignLost').checked})}catch(e){el('hbStatus').textContent=e.message;el('hbStatus').hidden=false}render()};
  // Handing back to the engine on our turn: if the engine (the bot's own) already finished thinking about this
@@ -332,6 +332,7 @@
    {const real=!!bot.direct,box=el('hbAuto');if(box.checked!==real&&Date.now()-(render.autoAt||0)>4000)box.checked=real}
    if(Date.now()-(render.autoAt||0)>4000)for(const [id,k] of [['hbDirectMin','direct_min'],['hbDirectMax','direct_max']]){const v=Array.isArray(bot[k])?bot[k].join('+'):null;if(v&&[...el(id).options].some(o=>o.value===v)&&el(id).value!==v)el(id).value=v}
    el('hbDirectRange').classList.toggle('off',!el('hbAuto').checked); // the switch shows what the bot is really doing, in every window
+   {const ok=!!(bot.repeat||bot.repeat_available),row=el('hbRepeatRow');el('hbRepeat').disabled=!ok;row.classList.toggle('hb-unavailable',!ok)}
    el('hbAccepting').hidden=true;
    drawLobby(!!g);
   }
@@ -597,6 +598,7 @@
  const len=v=>{const [b,i]=v.split('+').map(Number);return b+40*i};
  el('hbDirectMin').addEventListener('change',()=>{if(len(el('hbDirectMin').value)>len(el('hbDirectMax').value))el('hbDirectMax').value=el('hbDirectMin').value},true);
  el('hbDirectMax').addEventListener('change',()=>{if(len(el('hbDirectMax').value)<len(el('hbDirectMin').value))el('hbDirectMin').value=el('hbDirectMax').value},true);
+ el('hbAuto').addEventListener('change',()=>{if(el('hbAuto').checked&&el('hbRepeat').checked){el('hbRepeat').checked=false;render.repeatAt=Date.now()}}); // the two never together
  for(const id of ['hbAuto','hbAcceptTime','hbMax','hbOnly','hbHumans','hbDirectMin','hbDirectMax'])el(id).addEventListener('change',async()=>{
   remember();render.autoAt=Date.now();if(!bot||!bot.running)return;
   try{bot=await post({action:'hivebot_accept',...rules()})}catch(e){el('hbStatus').textContent=(window.plainMessage?window.plainMessage(e.message):e.message)}render();
