@@ -245,6 +245,8 @@
   el('hbOTime').disabled=el('hbOpenAll').checked; // every standard time control is already up
   el('hbResignRow').hidden=!connected||!('resign_lost' in bot);if(document.activeElement!==el('hbResignLost'))el('hbResignLost').checked=!!bot.resign_lost;
   el('hbInsightRow').hidden=!connected;el('hbHandRow').hidden=!card;
+  {const box=el('hbBoardActions');const show=!!(on&&card&&document.body.classList.contains('hb-live'));if(box.hidden===show)box.hidden=!show; // play by hand: the same buttons as on the Local page
+   el('hbTakeback').disabled=!(card&&!card.finished&&(card.turn||0)>0);el('hbBoardResign').disabled=!(card&&!card.finished)}
   const s=typeof state!=='undefined'?state:null;
   el('hbPass').disabled=!(card&&card.our_turn&&s&&(s.legal||[]).some(m=>m.move==='pass'));
   if(card&&card.our_turn)el('hbSummary').textContent='Your move';
@@ -292,6 +294,11 @@
  };
  setInterval(()=>{try{const card=bot&&bot.running?bot.current:null;syncInsight(card,bot&&bot.manual);recordOpp(card)}catch(e){}},700);
  el('hbPass').onclick=()=>{if(typeof action==='function')action({action:'move',move:'pass'})};
+ el('hbBoardResign').onclick=()=>el('hbResign').click();
+ el('hbTakeback').onclick=()=>{const card=handCard();if(!card)return;
+  const go=async()=>{try{bot=await post({action:'hivebot_control',id:card.id,what:'TakebackRequest'});if(typeof toast==='function')toast('Takeback asked for: waiting for the opponent')}catch(e){if(typeof toast==='function')toast(e.message)}render()};
+  const lock=document.getElementById('takebackLock');if(lock&&lock.getAttribute('aria-pressed')==='false'){go();return}
+  ask('Ask for a takeback?','The opponent decides whether to take back the last move. Bots usually say no.','Ask',go)};
  el('hbResign').onclick=()=>{const card=handCard();if(!card)return;ask('Resign this game?','You will lose the game on hivegame.com. Continue?','Resign',async()=>{try{bot=await post({action:'hivebot_control',id:card.id,what:'Resign'})}catch(e){if(typeof toast==='function')toast(e.message)}render()})};
  const render=()=>{
   try{noteAborts()}catch(e){}

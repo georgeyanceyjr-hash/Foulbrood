@@ -1267,3 +1267,6 @@ aside label.hb-unavailable{opacity:.45;cursor:default}
 /* Board announcements all go in the gold tag (top left of the board); the old toast box stays hidden. */
 .board-wrap #toast{display:none!important}
 .fb-tag{max-width:calc(100% - 80px);white-space:normal;line-height:1.35}
+body.hb-live #playerActions{display:none!important}
+#hbBoardActions[hidden]{display:none}
+body:not(.hb-live) #hbBoardActions{display:none!important}

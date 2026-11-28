@@ -558,8 +558,8 @@ class HiveBot:
             pass
 
     def control(self, game_id, what):
-        """Resign, or offer / accept / decline a draw, in the game being played by hand."""
-        if what not in ('Resign', 'DrawOffer', 'DrawAccept', 'DrawReject', 'Abort'):
+        """Resign, ask for a takeback, or offer / accept / decline a draw, in the game being played by hand."""
+        if what not in ('Resign', 'DrawOffer', 'DrawAccept', 'DrawReject', 'Abort', 'TakebackRequest'):
             raise ValueError('The viewer did not understand that.')
         with self.lock:
             if self.state != 'connected':

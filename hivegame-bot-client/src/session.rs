@@ -144,7 +144,7 @@ fn listen_for_commands(outbox: mpsc::UnboundedSender<Outgoing>, auto: Arc<AutoSt
                 // {"cmd":"control","id":"<game id>","what":"Resign","color":"White"}
                 let id = command.get("id").and_then(|i| i.as_str());
                 let what = command.get("what").and_then(|w| w.as_str()).filter(|w| {
-                    ["Resign", "DrawOffer", "DrawAccept", "DrawReject", "Abort"].contains(w)
+                    ["Resign", "DrawOffer", "DrawAccept", "DrawReject", "Abort", "TakebackRequest"].contains(w)
                 });
                 let color = command.get("color").and_then(|c| c.as_str()).filter(|c| *c == "White" || *c == "Black");
                 if let (Some(id), Some(what), Some(color)) = (id, what, color) {
