@@ -25,6 +25,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
+# Draw offers to an engine: declined before this many moves (plies), and unless the engine's own score is below
+# -DRAW_MARGIN (engine points; 100 is about -15 on the board scale). No ratings here, so no contempt on top.
+DRAW_MIN_MOVES = 20
+DRAW_MARGIN = 100
 TIMES = {'1+2': (60,2), '3+3': (180,3), '5+4': (300,4), '10+10': (600,10), '20+20': (1200,20), 'untimed': (None,0)}
 TERMINAL = ('WhiteWins','BlackWins','Draw')
 
@@ -911,11 +915,12 @@ class App:
                 other=1-side
                 if s.players[other]!='Human':
                     name=(self.engines.get(s.players[other]) or {}).get('name') or 'The engine'
+                    if s.data['ply']<DRAW_MIN_MOVES:
+                        raise ValueError(f'{name} declined the draw: too early (move {s.data["ply"]}, at least {DRAW_MIN_MOVES}).')
                     ev=(s.thoughts[other] or {}).get('evaluation') or {}
                     score=ev.get('score') if ev.get('source')=='foulbrood' else None
-                    contempt=0
                     if score is None:raise ValueError(f'{name} declined the draw: it has no score for this position yet.')
-                    if score>=-contempt:raise ValueError(f'{name} declined the draw (its score {score}; a draw is worth {-contempt} to it).')
+                    if score>=-DRAW_MARGIN:raise ValueError(f'{name} declined the draw: it is not clearly worse.')
                 self.pause();s.draw_agreed=True
             elif action=='resign':
                 side=payload.get('side')

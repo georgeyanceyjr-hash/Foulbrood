@@ -20,6 +20,11 @@ use tokio_tungstenite::{
 };
 use tracing::{debug, error, info, warn};
 
+/// Draw offers are declined before this many moves (plies).
+const DRAW_MIN_MOVES: usize = 20;
+/// How far below a draw's worth our score must be before we accept one (engine points; 100 = about -15 on the board scale).
+const DRAW_MARGIN: i64 = 100;
+
 type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
@@ -590,13 +595,18 @@ impl Session {
                     }
                 }
                 "DrawOffer" => {
+                    // Only after move 20, and only when clearly worse: below what a draw is worth to us
+                    // (minus the contempt; none without ratings) by a further DRAW_MARGIN.
                     let contempt = bot::contempt_value(game, &self.me.uid).unwrap_or(0); // no ratings: no contempt
-                    match bot::last_score(&game.game_id) {
-                        Some(score) if score < -contempt => {
-                            ("DrawAccept", format!("a draw: accepted (our score {score}, a draw is worth {} to us)", -contempt))
+                    let bar = -contempt - DRAW_MARGIN;
+                    if game.turn < DRAW_MIN_MOVES {
+                        ("DrawReject", format!("a draw: declined (too early, move {} of at least {DRAW_MIN_MOVES})", game.turn))
+                    } else {
+                        match bot::last_score(&game.game_id) {
+                            Some(score) if score < bar => ("DrawAccept", format!("a draw: accepted (our score {score}, we accept below {bar})")),
+                            Some(score) => ("DrawReject", format!("a draw: declined (our score {score}, we accept below {bar})")),
+                            None => ("DrawReject", "a draw: declined (no score yet)".to_string()),
                         }
-                        Some(score) => ("DrawReject", format!("a draw: declined (our score {score}, a draw is worth {} to us)", -contempt)),
-                        None => ("DrawReject", "a draw: declined (no score yet)".to_string()),
                     }
                 }
                 _ => continue,
