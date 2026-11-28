@@ -155,7 +155,7 @@ class App:
         self.lock = threading.RLock()
         self.play = Session(position if position is not None else snapshot('snapshot','Base+MLP'))
         preferred = self.engines.get(self.engines.analysis_engine)
-        if preferred and preferred.get('connected') and preferred.get('finish_supported'):
+        if preferred and preferred.get('connected'):  # Local opens as Human vs the selected engine (FoulBrood Engine Book on a fresh install)
             self.play.players = ['Human', preferred['id']]
         elif not self.engines.builtin_connected:
             self.play.players = ['Human', 'Human']
@@ -171,6 +171,7 @@ class App:
         self.hint_paused = False
         self.continuous_hints = False
         self.analysis_times = {'play': -1, 'analysis': 2000}  # Local starts on Match timing; Analysis on the first choice
+        if engines is None:self.restore_setup()  # the choices from last time (a fresh install keeps the defaults above)
         self.hint = None
         self.job = None
         self.search_started = None
@@ -183,6 +184,28 @@ class App:
 
     @property
     def session(self): return self.play if self.mode=='play' else self.analysis
+
+    def restore_setup(self):
+        """Local's players, time control and pieces, and the thinking times, as they were last chosen.
+        Each is used only if it still makes sense (a removed engine falls back to the default)."""
+        prefs=load_prefs()
+        try:setup=json.loads(prefs.get('foulbrood_local_setup') or '{}')
+        except ValueError:setup={}
+        try:times=json.loads(prefs.get('foulbrood_thinking_times') or '{}')
+        except ValueError:times={}
+        if not isinstance(setup,dict):setup={}
+        players=setup.get('players')
+        if not (isinstance(players,list) and len(players)==2 and all(p=='Human' or (isinstance(p,str) and self.engines.connected(p)) for p in players)):
+            players=self.play.players
+        control=setup.get('time') if setup.get('time') in TIMES else self.play.time_control
+        variant=setup.get('variant') if setup.get('variant') in ('Base','Base+MLP') else 'Base+MLP'
+        names=self.play.player_names
+        self.play=Session(snapshot('snapshot',variant),control,list(players))
+        self.play.player_names=names
+        allowed=(-1,2000,5000,15000,30000,60000,300000,900000,3600000,86400000)
+        if isinstance(times,dict):
+            for mode in ('play','analysis'):
+                if times.get(mode) in allowed and not (mode=='analysis' and times[mode]==-1):self.analysis_times[mode]=times[mode]
 
     @property
     def analysis_ms(self): return self.analysis_times[self.mode]
@@ -809,8 +832,8 @@ class App:
                 # Local: a human player's name, typed on the player bar (before, during or after the game).
                 side=payload.get('side');name=' '.join(str(payload.get('name') or '').split())[:40]
                 if self.mode!='play' or side not in (0,1):raise ValueError('Open Local first.')
-                if self.play.players[side]!='Human':raise ValueError('Only a human player can be named.')
                 self.play.player_names[side]=name or None
+                if self.play.players[side]!='Human':return self.view()  # the seat becomes Human at New game; the name waits for it
                 try:
                     import library
                     library.set_name(self.play.review_game,side,name or 'Human')  # a game already in the Archive is updated too

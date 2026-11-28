@@ -224,6 +224,8 @@ function gameSettingsLocked(s){return s.mode==='play'&&!s.play_finished&&s.timeo
 function syncGameSettings(s){
  const locked=gameSettingsLocked(s);
  for(const id of ['whitePlayer','blackPlayer','time','variant']){$(id).disabled=locked;$(id).title=locked?'Clear the game to change game settings.':'';}
+ if(!locked&&!syncGameSettings.seeded&&Array.isArray(s.players)&&($('blackPlayer').options?.length||0)>1){syncGameSettings.seeded=true; // first view: the choices the board opened with
+  const pick=(id,v)=>{if([...$(id).options].some(o=>o.value===v))$(id).value=v};pick('whitePlayer',s.players[0]);pick('blackPlayer',s.players[1]);pick('time',s.time_control);pick('variant',(s.live_game||s.game).split(';')[0]);$('time').onchange()}
  if(locked){seatPreviewPlayers=null;$('whitePlayer').value=s.players[0];$('blackPlayer').value=s.players[1];$('time').value=s.time_control;$('variant').value=(s.live_game||s.game).split(';')[0];$('time').onchange();}
 }
 // Release aliases also cover a server started before the registry migration.
@@ -486,7 +488,11 @@ function endBoardDrag(e){if(drag&&e.pointerId===drag.id){if($('board').hasPointe
 $('board').addEventListener('pointerup',endBoardDrag);$('board').addEventListener('pointercancel',endBoardDrag);
 $('board').addEventListener('click',e=>{if(suppressBoardClick){e.preventDefault();e.stopImmediatePropagation();suppressBoardClick=false}},true);
 
-$('analysisTime').onchange=()=>action({action:'insight_time',milliseconds:Number($('analysisTime').value)});
+$('analysisTime').onchange=()=>{rememberThinkingTime();action({action:'insight_time',milliseconds:Number($('analysisTime').value)})};
+// Choices kept for next time (the server restores them when it starts): Local's game settings and the thinking times.
+function rememberLocalSetup(){try{localStorage.setItem('foulbrood_local_setup',JSON.stringify({players:[$('whitePlayer').value,$('blackPlayer').value],time:$('time').value,variant:$('variant').value}))}catch(e){}}
+function rememberThinkingTime(){try{const mode=state?.mode==='analysis'?'analysis':'play',t=JSON.parse(localStorage.getItem('foulbrood_thinking_times')||'{}');t[mode]=Number($('analysisTime').value);localStorage.setItem('foulbrood_thinking_times',JSON.stringify(t))}catch(e){}}
+for(const id of ['whitePlayer','blackPlayer','time','variant'])$(id).addEventListener('change',rememberLocalSetup);
 $('resetPlay').onclick=()=>{const payload={action:'reset_play'};if(state?.pieces.length||state?.review_total)confirmViewerAction('Clear the game?','This will clear the board and game history.','Clear game',payload);else action(payload)};
 
 $('analyzePosition').onclick=()=>{if(!state||state.mode!=='play')return;action({action:'open_analysis',ply:state.ply})};

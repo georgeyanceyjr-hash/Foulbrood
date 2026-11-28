@@ -60,6 +60,10 @@
  for(const id of ['playTab','analysisTab','engineTab'])el(id).addEventListener('click',()=>{setLive(false);setTimeout(fixTabs,50);if(id==='analysisTab')setTimeout(()=>releaseBoard().catch(()=>{}).then(resumeReview).then(unparkDraft,unparkDraft),300)});
  const remember=()=>{try{localStorage.setItem('foulbrood_hivebot',JSON.stringify({login:el('hbLogin').value,engine:el('hbEngine').value,follow:el('hbFollow').checked,direct:el('hbAuto').checked,color:el('hbColor').value,acceptTime:el('hbAcceptTime').value,max:el('hbMax').value,only:el('hbOnly').value}))}catch(e){}};
  if(saved.login)el('hbLogin').value=saved.login;
+ // Challenge choices kept for next time (not the switches that start or stop anything).
+ {const keep=['hbOTime','hbOColor','hbORated','hbTime','hbColor','hbRated','hbInsight'];let c={};try{c=JSON.parse(localStorage.getItem('foulbrood_hb_choices')||'{}')}catch(e){}
+  for(const id of keep){const x=el(id);if(!x)continue;if(id in c){if(x.type==='checkbox')x.checked=!!c[id];else if([...x.options].some(o=>o.value===c[id]))x.value=c[id]}
+   x.addEventListener('change',()=>{try{const v=JSON.parse(localStorage.getItem('foulbrood_hb_choices')||'{}');v[id]=x.type==='checkbox'?x.checked:x.value;localStorage.setItem('foulbrood_hb_choices',JSON.stringify(v))}catch(e){}})}}
  el('hbMax').closest('label').style.display='none';
  el('hbFollow').checked=true;el('hbFollow').closest('label').style.display='none'; // following the bot's game is simply how Live works
  el('hbHumans').checked=false;el('hbOnly').value='';if(saved.color)el('hbColor').value=saved.color;
