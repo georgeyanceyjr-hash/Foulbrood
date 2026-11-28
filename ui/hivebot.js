@@ -296,7 +296,7 @@
  el('hbPass').onclick=()=>{if(typeof action==='function')action({action:'move',move:'pass'})};
  el('hbBoardResign').onclick=()=>el('hbResign').click();
  el('hbTakeback').onclick=()=>{const card=handCard();if(!card)return;
-  const go=async()=>{try{bot=await post({action:'hivebot_control',id:card.id,what:'TakebackRequest'});if(typeof toast==='function')toast('Takeback asked for: waiting for the opponent')}catch(e){if(typeof toast==='function')toast(e.message)}render()};
+  const go=async()=>{try{bot=await post({action:'hivebot_control',id:card.id,what:'TakebackRequest'});render()}catch(e){if(typeof toast==='function')toast(e.message)}render()};
   const lock=document.getElementById('takebackLock');if(lock&&lock.getAttribute('aria-pressed')==='false'){go();return}
   ask('Ask for a takeback?','The opponent decides whether to take back the last move. Bots usually say no.','Ask',go)};
  el('hbResign').onclick=()=>{const card=handCard();if(!card)return;ask('Resign this game?','You will lose the game on hivegame.com. Continue?','Resign',async()=>{try{bot=await post({action:'hivebot_control',id:card.id,what:'Resign'})}catch(e){if(typeof toast==='function')toast(e.message)}render()})};
@@ -1033,6 +1033,7 @@ window.foulbroodSfx=(()=>{
   let text='';
   const note=document.getElementById('toast'); // every board announcement goes in this gold tag (the toast itself is not shown)
   if(note&&!note.hidden&&note.textContent.trim()&&!(note.dataset.bot==='1'&&!document.body.classList.contains('hb-live')))text=note.textContent.trim().replace(/\.$/,'');
+  else if(live&&card&&card.pending&&!card.finished)text=card.pending; // our takeback request or draw offer, until answered
   else if(typeof editorDraft!=='undefined'&&editorDraft)text='Arrange a position';
   else if(ply<total)text=`Move ${ply} of ${total}`;
   else if(br&&!br.hidden&&br.textContent)text=br.textContent+' · move '+total;

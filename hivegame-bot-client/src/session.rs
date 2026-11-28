@@ -459,6 +459,10 @@ impl Session {
         };
         match incoming {
             Incoming::Games(games) => self.take_turns(games).await,
+            Incoming::Reaction(action, game) => {
+                self.answer_control(&action, &game);
+                self.take_turns(vec![game]).await
+            }
             Incoming::Ongoing(games) => {
                 // A game we were tracking that the server no longer lists was aborted or ended unseen.
                 let listed: std::collections::HashSet<&str> = games.iter().map(|g| g.game_id.as_str()).collect();
@@ -542,6 +546,70 @@ impl Session {
             Incoming::Other(tag) => debug!(bot = %bot, tag = %tag, "ignored server message"),
         }
         Ok(())
+    }
+
+    /// HotFrass patch: answer the opponent's takeback requests and draw offers.
+    /// A takeback is accepted while we have not answered their move yet (it is still our turn), and refused
+    /// once we have. A draw is accepted when the engine's latest score for us is below the draw's worth to
+    /// us, which is minus the contempt (the same contempt the engine plays with in this game).
+    fn answer_control(&self, action: &serde_json::Value, game: &Game) {
+        let Some(control) = action.get("Control").and_then(|c| c.as_object()) else { return };
+        if game.finished {
+            return;
+        }
+        let uid = |p: &Option<serde_json::Value>| p.as_ref().and_then(|p| p.get("uid")).and_then(|u| u.as_str()).map(str::to_string);
+        let ours = if uid(&game.white_player).as_deref() == Some(self.me.uid.as_str()) {
+            "White"
+        } else if uid(&game.black_player).as_deref() == Some(self.me.uid.as_str()) {
+            "Black"
+        } else {
+            return;
+        };
+        for (what, color) in control {
+            if color.as_str() == Some(ours) {
+                continue; // our own request coming back
+            }
+            // Their answer to our takeback request or draw offer: tell the viewer.
+            let answered = match what.as_str() {
+                "TakebackAccept" => Some("The opponent accepted the takeback."),
+                "TakebackReject" => Some("The opponent declined the takeback."),
+                "DrawAccept" => Some("The opponent accepted the draw."),
+                "DrawReject" => Some("The opponent declined the draw."),
+                _ => None,
+            };
+            if let Some(msg) = answered {
+                protocol::hb(serde_json::json!({"ev": "control", "id": game.game_id, "what": what, "msg": msg}));
+                continue;
+            }
+            let (reply, why) = match what.as_str() {
+                "TakebackRequest" => {
+                    if game.is_turn_of(&self.me.uid) {
+                        ("TakebackAccept", "a takeback (we had not moved yet): accepted".to_string())
+                    } else {
+                        ("TakebackReject", "a takeback after our reply: declined".to_string())
+                    }
+                }
+                "DrawOffer" => {
+                    let contempt = bot::contempt_value(game, &self.me.uid).unwrap_or(25);
+                    match bot::last_score(&game.game_id) {
+                        Some(score) if score < -contempt => {
+                            ("DrawAccept", format!("a draw: accepted (our score {score}, a draw is worth {} to us)", -contempt))
+                        }
+                        Some(score) => ("DrawReject", format!("a draw: declined (our score {score}, a draw is worth {} to us)", -contempt)),
+                        None => ("DrawReject", "a draw: declined (no score yet)".to_string()),
+                    }
+                }
+                _ => continue,
+            };
+            let mut answer = serde_json::Map::new();
+            answer.insert(reply.to_string(), serde_json::Value::String(ours.to_string()));
+            let request = ClientRequest::Game {
+                game_id: game.game_id.clone(),
+                action: protocol::GameAction::Control(serde_json::Value::Object(answer)),
+            };
+            let _ = self.outbox.send(Outgoing::Request(request));
+            protocol::hb(serde_json::json!({"ev": "note", "msg": format!("The opponent offered {why}.")}));
+        }
     }
 
     async fn take_turns(&self, games: Vec<Game>) {

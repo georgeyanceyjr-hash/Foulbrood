@@ -566,6 +566,10 @@ class HiveBot:
                 raise ValueError('Start the bot and wait until it is connected.')
             game = self._own_game(game_id)
             color = 'White' if game.get('white') == self.user else 'Black'
+            waiting = {'TakebackRequest': 'Takeback asked for · waiting for the opponent',
+                       'DrawOffer': 'Draw offered · waiting for the opponent'}.get(what)
+            if waiting:
+                game['pending'], game['pending_turn'] = waiting, game.get('turn')
         self._send(dict(cmd='control', id=str(game_id), what=what, color=color))
         return self.view()
 
@@ -788,6 +792,10 @@ class HiveBot:
                     pass
             elif kind == 'note':
                 self.log.append(str(event.get('msg') or '')[:200])
+            elif kind == 'control' and str(event.get('id')) in self.games:
+                # The opponent answered our takeback request or draw offer.
+                self.games[str(event['id'])].pop('pending', None)
+                self.log.append(str(event.get('msg') or '')[:200])
             elif kind == 'challenge_sent':
                 who = str(event.get('opponent') or '')[:40]
                 # Open challenges posted together (all standard timings) give one message once they are all up.
@@ -845,6 +853,8 @@ class HiveBot:
                             our_turn=bool(event.get('our_turn')), updated=time.time(),
                             timed=bool(event.get('timed')), increment=event.get('increment'),
                             white_left=event.get('white_left'), black_left=event.get('black_left'))
+                if game.get('pending') and (game.get('finished') or game.get('turn') != game.get('pending_turn')):
+                    game.pop('pending', None)  # answered by the game moving on (a takeback changes the turn too)
                 if event.get('finished') and isinstance(event.get('how'), str):
                     game['how'] = event['how'][:20]  # Board, Resigned, Timeout, Repetition ...: for the end-of-game stamp
                 # The clocks count down from when they last CHANGED: the site can repeat an update mid-move

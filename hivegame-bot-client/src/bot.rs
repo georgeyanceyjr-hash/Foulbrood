@@ -85,6 +85,7 @@ async fn think(turn: &Turn, engine_slots: &Semaphore) -> Option<String> {
     }));
     let (progress_id, progress_turn) = (turn.game.game_id.clone(), turn.game.turn);
     let on_progress = move |depth: u32, score: i64, mv: String| {
+        note_score(&progress_id, score);
         crate::protocol::hb(serde_json::json!({
             "ev": "info", "id": progress_id, "turn": progress_turn, "depth": depth, "score": score, "move": mv,
         }));
@@ -99,17 +100,31 @@ async fn think(turn: &Turn, engine_slots: &Semaphore) -> Option<String> {
     }
 }
 
-/// 25 (the engine's own default) between equal ratings, 1 less for every 4 points the opponent is
-/// higher (1 more for every 4 lower), between -60 and 60.
-fn contempt_env(game: &crate::protocol::Game) -> Vec<(String, String)> {
+/// HotFrass patch: the engine's latest score for each game, from our side (it only thinks on our turn).
+static SCORES: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, i64>>> = std::sync::OnceLock::new();
+fn note_score(game_id: &str, score: i64) {
+    SCORES.get_or_init(Default::default).lock().unwrap().insert(game_id.to_string(), score);
+}
+pub fn last_score(game_id: &str) -> Option<i64> {
+    SCORES.get_or_init(Default::default).lock().unwrap().get(game_id).copied()
+}
+
+/// Contempt for the player `my_uid` in this game: 25 (the engine's own default) between equal ratings,
+/// 1 less for every 4 points the opponent is higher (1 more for every 4 lower), between -60 and 60.
+/// None when the ratings are unknown.
+pub fn contempt_value(game: &crate::protocol::Game, my_uid: &str) -> Option<i64> {
     let uid = |p: &Option<serde_json::Value>| p.as_ref().and_then(|p| p.get("uid")).and_then(|u| u.as_str()).map(str::to_string);
-    let me_white = uid(&game.white_player).as_deref() == Some(game.current_player_id.as_str());
+    let me_white = uid(&game.white_player).as_deref() == Some(my_uid);
     let (mine, theirs) = if me_white { (game.white_rating, game.black_rating) } else { (game.black_rating, game.white_rating) };
     match (mine, theirs) {
-        (Some(m), Some(t)) => {
-            let c = (25.0 - (t - m) / 4.0).round().clamp(-60.0, 60.0) as i64;
-            vec![("TR_CONTEMPT".to_string(), c.to_string())]
-        }
-        _ => Vec::new(),
+        (Some(m), Some(t)) => Some((25.0 - (t - m) / 4.0).round().clamp(-60.0, 60.0) as i64),
+        _ => None,
+    }
+}
+
+fn contempt_env(game: &crate::protocol::Game) -> Vec<(String, String)> {
+    match contempt_value(game, &game.current_player_id) {
+        Some(c) => vec![("TR_CONTEMPT".to_string(), c.to_string())],
+        None => Vec::new(),
     }
 }

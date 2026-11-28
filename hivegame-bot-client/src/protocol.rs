@@ -195,6 +195,8 @@ pub struct LobbySnapshot {
 pub enum Incoming {
     Authenticated(User),
     Games(Vec<Game>),
+    /// HotFrass patch: one game changed, with what changed it (moves and controls such as draw offers).
+    Reaction(Value, Game),
     /// HotFrass patch: the full list of our unfinished games (reply to GetOngoingGames).
     Ongoing(Vec<Game>),
     Challenges(Vec<Challenge>),
@@ -219,6 +221,9 @@ struct ResyncRetry {
 #[derive(Deserialize)]
 struct Reaction {
     game: Game,
+    /// HotFrass patch: what happened (a move, or a control such as `{"Control": {"DrawOffer": "Black"}}`).
+    #[serde(default)]
+    game_action: Value,
 }
 
 pub fn parse(text: &str) -> Result<Incoming, serde_json::Error> {
@@ -248,8 +253,8 @@ fn parse_game_update(update: Value) -> Result<Incoming, serde_json::Error> {
     let (tag, payload) = split_tag(update)?;
     Ok(match tag.as_str() {
         "Reaction" => {
-            let Reaction { game } = serde_json::from_value(payload)?;
-            Incoming::Games(vec![game])
+            let Reaction { game, game_action } = serde_json::from_value(payload)?;
+            Incoming::Reaction(game_action, game)
         }
         "Urgent" => Incoming::Games(serde_json::from_value(payload)?),
         "Ongoing" => Incoming::Ongoing(serde_json::from_value(payload)?),
@@ -435,11 +440,11 @@ mod tests {
             "game": game, "game_id": "abc", "user_id": "them", "username": "them"
         }}}})
         .to_string();
-        let Incoming::Games(games) = parse(&reaction).unwrap() else {
-            panic!("expected Games");
+        let Incoming::Reaction(action, changed) = parse(&reaction).unwrap() else {
+            panic!("expected Reaction");
         };
-        assert_eq!(games.len(), 1);
-        assert_eq!(games[0].history[1], ("bG1".to_string(), "-wS1".to_string()));
+        assert!(action.get("Turn").is_some());
+        assert_eq!(changed.history[1], ("bG1".to_string(), "-wS1".to_string()));
 
         let urgent = json!({"Ok": {"Game": {"Urgent": [game, game]}}}).to_string();
         let Incoming::Games(games) = parse(&urgent).unwrap() else {
