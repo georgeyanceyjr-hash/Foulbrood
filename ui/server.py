@@ -170,7 +170,7 @@ class App:
         self.hints = False
         self.hint_paused = False
         self.continuous_hints = False
-        self.analysis_times = {'play': 2000, 'analysis': 2000}  # a fresh install starts on the first choice in each list
+        self.analysis_times = {'play': -1, 'analysis': 2000}  # Local starts on Match timing; Analysis on the first choice
         self.hint = None
         self.job = None
         self.search_started = None

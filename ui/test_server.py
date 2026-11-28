@@ -280,8 +280,7 @@ class BoardTests(unittest.TestCase):
         with patch.object(self.app,'launch_search') as launch:self.app.tick();launch.assert_not_called()
 
     def test_analysis_times_and_play_only_matching(self):
-        self.assertEqual(self.app.analysis_ms,2000)  # a fresh install starts on the first choice
-        self.app.analysis_ms=-1  # Match timing
+        self.assertEqual(self.app.analysis_ms,-1)  # Local starts on Match timing
         self.app.play.clock.remaining=[60,300]
         self.assertEqual(self.app.analysis_budget_ms(),match_budget_ms(60,2,self.app.play.data['ply']))
         self.app.play.data['side']=1
