@@ -230,7 +230,7 @@ function syncGameSettings(s){
 function normalizeEngineNames(s){
  for(const e of s.engines||[]){
   if(e.path==='/Applications/FoulBrood.app/Contents/Resources/target/release/foulbrood')e.name='Foulbrood Legacy (bundled)';
-  else if(e.path==='/Users/georgeyancey/Documents/Codex/FoulBroodData/Engines/FoulBrood-Pillbug-test/foulbrood')e.name='Foulbrood 2.0';
+  else if(/\/Engines\/FoulBrood-Pillbug-test\/foulbrood$/.test(e.path||''))e.name='Foulbrood 2.0';
  }
 }
 // A game starts level: the starting position and the first move are shown at evaluation 0 in a review,

@@ -995,7 +995,7 @@ window.foulbroodSfx=(()=>{
  const hide=()=>{dismissed=shownKey;over.hidden=true};
  close.onclick=hide;over.addEventListener('click',e=>{if(e.target===over)hide()});
  open.onclick=()=>{hide();const b=document.getElementById(document.body.classList.contains('hb-live')?'hbToAnalysis':'analyzePosition');if(b)b.click()};
- bury.onclick=()=>{hide();const b=document.getElementById('hbClear');if(b)b.click()};
+ bury.onclick=()=>{hide();const b=document.getElementById(document.body.classList.contains('hb-live')?'hbClear':'resetPlay');if(b)b.click()};
  const around=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
  const boxed=(s,id)=>{const taken=new Set((s.pieces||[]).map(p=>p.q+','+p.r)),q=(s.pieces||[]).find(p=>p.id===id);return !!q&&around.every(([dq,dr])=>taken.has((q.q+dq)+','+(q.r+dr)))};
  const span=(cls,text)=>{const e=document.createElement(cls==='i'?'i':'span');if(cls!=='i')e.className=cls;e.textContent=text;return e};
@@ -1010,7 +1010,7 @@ window.foulbroodSfx=(()=>{
    if(s.play_finished){
     if(s.resigned_side!=null)state={...base,winner:1-s.resigned_side,how:'resign'};
     else if(s.timeout_side!=null)state={...base,winner:1-s.timeout_side,how:'time'};
-    else if(s.completed_state==='WhiteWins'||s.completed_state==='BlackWins')state={...base,winner:s.completed_state==='WhiteWins'?0:1,how:'queen'};
+    else if(s.completed_state==='WhiteWins'||s.completed_state==='BlackWins'){const winner=s.completed_state==='WhiteWins'?0:1;state={...base,winner,how:boxed(s,winner?'wQ':'bQ')?'queen':'other'}} // the same stamps as online
     else if(s.completed_state==='Draw')state={...base,winner:null,how:boxed(s,'wQ')&&boxed(s,'bQ')?'both':'repeat'};
    }else if(s.running)state={...base,progress:true,moves:(s.ply||0)+1};
   }else if(card&&s.mode==='analysis'){
@@ -1041,7 +1041,7 @@ window.foulbroodSfx=(()=>{
   if(w==null){const c=state.how==='both'?'lost':'plain';names.append(span(c,state.white),span('i',state.how==='both'?'and':'vs'),span(c,state.black))}
   else names.append(span('won',winName),span('i',state.how==='resign'?'broke':state.how==='time'?'outlasted':'killed'),span('lost',loseName));
   line.textContent={queen:`${side[w]} wins in ${state.moves} moves · one queen left standing`,other:`${side[w]} wins in ${state.moves} moves`,resign:`${side[1-(w??0)]} gave up on move ${state.moves}`,time:`${side[1-(w??0)]} ran out of time on move ${state.moves}`,both:`Draw in ${state.moves} moves · they took each other out`,repeat:`Draw by repetition in ${state.moves} moves · nobody blinked`}[state.how];
-  bury.hidden=!live;over.hidden=false;
+  bury.hidden=!(live||play);over.hidden=false; // Clear game on the Online and Local pages alike
  };
  const earlier=window.renderBotThoughts;
  window.renderBotThoughts=s=>{if(earlier)earlier(s);try{look(s)}catch(e){}};
