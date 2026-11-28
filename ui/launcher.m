@@ -27,9 +27,14 @@ static NSString *resourcesDir(void) {
     NSTask *task = [NSTask new];
     task.executableURL = [NSURL fileURLWithPath:[self python]];
     task.arguments = [@[@"-E", @"-s", @"-B", [resourcesDir() stringByAppendingPathComponent:@"launcher.py"]] arrayByAddingObjectsFromArray:extra];
+    if (!wait) {  // no pipe: the board it starts must not hold anything of ours open
+        task.standardOutput = [NSFileHandle fileHandleWithNullDevice];
+        task.standardError = [NSFileHandle fileHandleWithNullDevice];
+        return [task launchAndReturnError:nil] ? @"" : nil;
+    }
     NSPipe *out = [NSPipe pipe]; task.standardOutput = out;
+    task.standardError = [NSFileHandle fileHandleWithNullDevice];
     if (![task launchAndReturnError:nil]) return nil;
-    if (!wait) return @"";
     NSData *data = [[out fileHandleForReading] readDataToEndOfFile];
     [task waitUntilExit];
     return [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -43,10 +48,13 @@ static NSString *resourcesDir(void) {
 }
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
     self.statePath = [self launcher:@[@"--state-path"] wait:YES];
-    [self launcher:@[] wait:YES];  // start the board if needed and open it in the browser
+    [self launcher:@[] wait:NO];  // start the board if needed and open it in the browser (never block the Dock)
     // When the board is quit from its own Quit button, follow it.
+    __block int seen = 0;  // follow the board only once it has been seen running (it takes a few seconds to start)
     [NSTimer scheduledTimerWithTimeInterval:2 repeats:YES block:^(NSTimer *t) {
-        if (!self.quitting && self.statePath.length && ![self boardRunning]) { self.quitting = YES; [NSApp terminate:nil]; }
+        BOOL up = self.statePath.length && [self boardRunning];
+        if (up) seen = 1;
+        else if (seen && !self.quitting) { self.quitting = YES; [NSApp terminate:nil]; }
     }];
 }
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)app hasVisibleWindows:(BOOL)visible {

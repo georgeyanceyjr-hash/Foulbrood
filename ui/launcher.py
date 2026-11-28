@@ -27,6 +27,8 @@ def main():
     resources=Path(__file__).resolve().parents[1]/'Resources'
     config=json.loads((resources/'beta.json').read_text()) if (resources/'beta.json').exists() else {}
     default=Path.home()/'Library'/'Application Support'/'FoulBrood GUI Beta' if config else Path.home()/'Documents'/'FoulBroodData'
+    dev=Path.home()/'Documents'/'Codex'/'FoulBroodData'
+    if not config and dev.is_dir():default=dev  # the development Mac keeps its data here
     runtime=Path(os.environ.get('FOULBROOD_DATA_DIR',str(default)))
     env=os.environ.copy()
     env.update(FOULBROOD_ENGINES_FILE=str(runtime/'engines.json'),FOULBROOD_ENGINE_CACHE=str(runtime/'engine-cache'),FOULBROOD_DATA_DIR=str(runtime),FOULBROOD_BUILD_ID=config.get('build_id','development'))
