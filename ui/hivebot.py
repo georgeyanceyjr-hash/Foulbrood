@@ -342,8 +342,9 @@ class HiveBot:
         if not target or target['opponent'] not in (game.get('white'), game.get('black')):
             return None
         if str(game.get('result') or '').startswith('Aborted'):
-            self.repeat, self.repeat_target = False, None
+            self._repeat_off()
             self.log.append('The game was aborted: stopped repeating the challenge to %s.' % target['opponent'])
+            self._send_rules()
             return None
         return dict(target)
 
@@ -369,6 +370,12 @@ class HiveBot:
         pool = live or games
         return max(pool, key=lambda g: g.get('updated', 0)) if pool else None
 
+    def _repeat_off(self):
+        """Stop repeating (lock held); 'Accept all direct challenges' comes back on if repeating turned it off."""
+        if self.repeat and getattr(self, 'repeat_restore_direct', False):
+            self.direct = True
+        self.repeat, self.repeat_target, self.repeat_restore_direct = False, None, False
+
     def _send_rules(self):
         if self.proc is not None and getattr(self.proc, 'stdin', None):
             try:
@@ -387,11 +394,13 @@ class HiveBot:
                 target = self._repeat_from(game, game['open_color']) if game else None
                 if not target:
                     raise ValueError('Accept an open challenge first: that is the one repeated.')
+                if not self.repeat:
+                    self.repeat_restore_direct = bool(getattr(self, 'direct', False))  # put back when repeating stops
                 self.repeat, self.repeat_target, self.direct = True, target, False
                 if game.get('finished') and not any(not g.get('finished') for g in self.games.values()):
                     send = dict(target)  # the game is over already: challenge again now
             else:
-                self.repeat, self.repeat_target = False, None
+                self._repeat_off()
             self._send_rules()
         if send:
             timer = threading.Timer(0.5, self._repeat_challenge, args=(send, self.generation))
@@ -1296,7 +1305,7 @@ def hivebot_action(payload, engines):
         BOT.direct = payload.get('direct') is True  # accept challenges sent to us by name (never during a game)
         if BOT.direct and BOT.repeat:
             with BOT.lock:
-                BOT.repeat, BOT.repeat_target = False, None  # the two never together: one game at a time
+                BOT.repeat, BOT.repeat_target, BOT.repeat_restore_direct = False, None, False  # the two never together: one game at a time
         # The range of time controls taken automatically; challenges outside it wait in the list for Accept or Reject.
         for key in ('direct_min', 'direct_max'):
             clock = BOT._clock(payload.get(key)) if payload.get(key) is not None else None

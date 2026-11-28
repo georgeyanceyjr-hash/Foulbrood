@@ -257,7 +257,7 @@
  el('hbOpenAll').onchange=async()=>{render.openAllAt=Date.now();const on=el('hbOpenAll').checked;
   try{bot=await post({action:'hivebot_open_all',on,rated:el('hbORated').checked,color:el('hbOColor').value})}
   catch(e){el('hbOpenAll').checked=!on;el('hbStatus').textContent=(window.plainMessage?window.plainMessage(e.message):e.message);el('hbStatus').hidden=false}render()};
- el('hbRepeat').onchange=async()=>{render.repeatAt=Date.now();const on=el('hbRepeat').checked;if(on){el('hbAuto').checked=false;render.autoAt=Date.now();el('hbDirectRange').classList.add('off')}try{bot=await post({action:'hivebot_repeat',on})}catch(e){el('hbRepeat').checked=!on;el('hbStatus').textContent=e.message;el('hbStatus').hidden=false}render()};
+ el('hbRepeat').onchange=async()=>{render.repeatAt=Date.now();const on=el('hbRepeat').checked;if(on){el('hbAuto').checked=false;render.autoAt=Date.now();el('hbDirectRange').classList.add('off')}try{bot=await post({action:'hivebot_repeat',on});if(!on){el('hbAuto').checked=!!bot.direct;render.autoAt=0;el('hbDirectRange').classList.toggle('off',!bot.direct)}}catch(e){el('hbRepeat').checked=!on;el('hbStatus').textContent=e.message;el('hbStatus').hidden=false}render()};
  el('hbReopen').onchange=async()=>{render.reopenAt=Date.now();try{bot=await post({action:'hivebot_reopen',on:el('hbReopen').checked})}catch(e){el('hbStatus').textContent=e.message;el('hbStatus').hidden=false}render()};
  el('hbResignLost').onchange=async()=>{try{bot=await post({action:'hivebot_resign_lost',on:el('hbResignLost').checked})}catch(e){el('hbStatus').textContent=e.message;el('hbStatus').hidden=false}render()};
  // Handing back to the engine on our turn: if the engine (the bot's own) already finished thinking about this
