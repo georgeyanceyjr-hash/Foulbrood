@@ -147,8 +147,10 @@ class EngineLibrary:
         if previous:entry['id']=previous['id'];self.entries.remove(previous)
         entry['connected']=True;self.entries.append(entry);self.save();return entry
     def remove(self,key):
-        # The FoulBrood engine is part of the viewer and stays installed.
-        if is_foulbrood((self.get(key) or {}).get('name')):raise ValueError('FoulBrood is built in and cannot be removed.')
+        # The two built-in FoulBrood engines (Book and no book) are part of the viewer and stay installed.
+        e=self.get(key) or {}
+        if is_foulbrood(e.get('name')) and Path(e.get('path') or '').parent.name in ('ThoraxRex','ThoraxRex-NoBook'):
+            raise ValueError('FoulBrood is built in and cannot be removed.')
         self.entries=[e for e in self.entries if e['id']!=key];self.save()
     def check_variant(self,key,variant):
         e=self.get(key)

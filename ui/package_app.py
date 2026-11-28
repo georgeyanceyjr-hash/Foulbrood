@@ -13,11 +13,11 @@ import subprocess
 root=Path(__file__).resolve().parents[1]
 ap=argparse.ArgumentParser();ap.add_argument('destination');ap.add_argument('--beta',action='store_true');ap.add_argument('--python-distribution',type=Path)
 # A release carries everything prebuilt, so nothing is built or downloaded on the user's computer: Python,
-# the three FoulBrood engines (with their nets and books) and the hivegame.com bot client.
-ap.add_argument('--release',action='store_true');ap.add_argument('--engines',type=Path,help='folder with ThoraxRex, ThoraxRex-NoBook and ThoraxRex-Formi')
+# the two FoulBrood engines (with their nets and books) and the hivegame.com bot client.
+ap.add_argument('--release',action='store_true');ap.add_argument('--engines',type=Path,help='folder with ThoraxRex and ThoraxRex-NoBook')
 ap.add_argument('--bot',type=Path,help='prebuilt hive-hydra for macOS arm64');args=ap.parse_args()
 if args.beta and not args.python_distribution:ap.error('--beta requires --python-distribution')
-ENGINE_FOLDERS=('ThoraxRex','ThoraxRex-NoBook','ThoraxRex-Formi')
+ENGINE_FOLDERS=('ThoraxRex','ThoraxRex-NoBook')  # FoulBrood Engine Book, FoulBrood Engine
 if args.release:
     if not (args.python_distribution and args.engines and args.bot):ap.error('--release requires --python-distribution, --engines and --bot')
     for name in ENGINE_FOLDERS:

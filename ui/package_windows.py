@@ -34,10 +34,10 @@ def main():
     ap.add_argument('--rust-docs', type=Path, required=True)
     # A release carries everything prebuilt (engines with nets and books, the bot client): nothing builds on the PC.
     ap.add_argument('--release', action='store_true')
-    ap.add_argument('--engines', type=Path, help='folder with ThoraxRex, ThoraxRex-NoBook and ThoraxRex-Formi (thoraxrex.exe each)')
+    ap.add_argument('--engines', type=Path, help='folder with ThoraxRex and ThoraxRex-NoBook (thoraxrex.exe each)')
     ap.add_argument('--bot', type=Path, help='prebuilt hive-hydra.exe for Windows x64')
     args = ap.parse_args()
-    folders = ('ThoraxRex', 'ThoraxRex-NoBook', 'ThoraxRex-Formi')
+    folders = ('ThoraxRex', 'ThoraxRex-NoBook')  # FoulBrood Engine Book, FoulBrood Engine
     if args.release:
         if not (args.engines and args.bot):
             ap.error('--release requires --engines and --bot')
