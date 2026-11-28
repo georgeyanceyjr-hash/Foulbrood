@@ -13,7 +13,7 @@
   const sign=e.side===0?1:-1,best=e.best_score;
   const g=e.score==null||best==null?['Uncertain','']:(e.move===e.best_move?['Best move','']:gradeReviewMove(best*sign,e.score*sign,e.best_depth,e.depth));
   const rating=e.score==null?null:reviewPoint(e.score),name=({'No clear error':'Fine','Uncertain':'Unclear','Best move':'Best'}[g[0]]||g[0]);
-  return {name,rating,verdict:historyVerdicts[g[0]]||''}};
+  return {name,rating,verdict:historyVerdicts[g[0]]||'',text:rating==null?name:(rating>0?'+':'')+rating}};
  // The board shows a tried move or a step of the engine line in place of the real position, without touching the game.
  {const realRender=render;
   render=function(s){
@@ -100,7 +100,21 @@
     x.onclick=()=>{ptDismissed.add(e.move);post({action:'position_try_forget',move:e.move});if(ptPreview&&ptPreview.key===k)setPreview(null);box.dataset.key='';renderPositionExtra(state)};row.append(x);
     box.append(row)}}
  }
+ // A tried move on the board carries its grade (or a waiting mark) on the piece, as in Game review.
+ function renderBadge(s){
+  const board=$('board');board.querySelectorAll('.pt-badge').forEach(e=>e.remove());
+  if(!ptPreview||!/^try/.test(ptPreview.key)||!active(s)||s.game!==ptPreview.game)return;
+  const tried=extras(s).find(e=>e.kind==='try'&&'try|'+e.move===ptPreview.key),to=ptPreview.last_move&&ptPreview.last_move.to;if(!tried||!to)return;
+  const [x,baseY]=xy(...to),height=Math.max(0,ptPreview.pieces.filter(p=>p.q===to[0]&&p.r===to[1]).length-1),y=baseY-height*10;
+  const verdict=tried.status==='ready'?grade(tried):null,label=verdict?verdict.text:'…',width=Math.max(34,label.length*8.5+14);
+  const badge=node('g',{class:'review-marks pt-badge review-try-badge'+(verdict?'':' waiting'),'data-verdict':verdict?verdict.verdict:'',style:'cursor:pointer'});
+  badge.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!verdict)return;const game=ptPreview.game;setPreview(null);if(ptOn===game)ptTry=game});
+  {const tip=node('title',{});tip.textContent='Click to take this tried move off the board';badge.append(tip)}
+  badge.append(node('polygon',{points:hex(x,y,40),fill:'transparent',stroke:'none'}));
+  badge.append(node('rect',{x:x-width/2,y:y-12,width,height:24,rx:3}));
+  const text=node('text',{x,y:y+5,'text-anchor':'middle'});text.textContent=label;badge.append(text);board.append(badge);
+ }
  const earlier=window.renderGameReview;
- window.renderGameReview=s=>{if(earlier)earlier(s);try{renderPositionExtra(s)}catch(e){}};
+ window.renderGameReview=s=>{if(earlier)earlier(s);try{renderPositionExtra(s)}catch(e){}try{renderBadge(s)}catch(e){}};
  setInterval(()=>{try{if(state&&!box.hidden&&extras(state).some(e=>e.status==='running'))renderPositionExtra(state)}catch(e){}},1000); // the countdown
 })();
