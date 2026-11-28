@@ -221,7 +221,13 @@ function arrangePlayerSeats(s){
  arena.dataset.bottomSide=bottom;
 }
 function gameSettingsLocked(s){return s.mode==='play'&&!s.play_finished&&s.timeout_side==null&&s.resigned_side==null&&!['Draw','WhiteWins','BlackWins'].includes((s.live_game||s.game).split(';')[1])&&(s.running||(s.review_total??s.ply)>0)}
+function restoreSuggestions(s){ // Show suggestions as it was left last time (once per launch)
+ if(restoreSuggestions.done||!s||s.hints===undefined||$('hints').disabled)return;restoreSuggestions.done=true;
+ let on=false;try{on=localStorage.getItem('foulbrood_show_suggestions')==='1'}catch(e){}
+ if(on&&!s.hints)setTimeout(()=>action({action:'hints',enabled:true,milliseconds:Number($('analysisTime').value)}),300);
+}
 function syncGameSettings(s){
+ try{restoreSuggestions(s)}catch(e){}
  const locked=gameSettingsLocked(s);
  for(const id of ['whitePlayer','blackPlayer','time','variant']){$(id).disabled=locked;$(id).title=locked?'Clear the game to change game settings.':'';}
  if(!locked&&!syncGameSettings.seeded&&Array.isArray(s.players)&&($('blackPlayer').options?.length||0)>1){syncGameSettings.seeded=true; // first view: the choices the board opened with
@@ -354,7 +360,7 @@ try{takebackConfirmation=!document.cookie.split('; ').includes('foulbrood_takeba
 function syncTakebackLock(){const b=$('takebackLock');b.textContent=takebackConfirmation?'Confirm: on':'Confirm: off';b.setAttribute('aria-pressed',String(takebackConfirmation));b.setAttribute('aria-label',`Takeback confirmation ${takebackConfirmation?'on':'off'}`);b.title=takebackConfirmation?'Takeback confirmation on — click to skip warnings':'Takeback confirmation off — click to restore warnings';}
 $('takebackLock').onclick=()=>{takebackConfirmation=!takebackConfirmation;try{document.cookie=`foulbrood_takeback_confirm=${takebackConfirmation?'on':'off'}; Max-Age=31536000; Path=/; SameSite=Strict`}catch(e){}syncTakebackLock()};
 syncTakebackLock();
-$('playTab').onclick=()=>{editorDraft=null;action({action:'mode',mode:'play'})};$('analysisTab').onclick=()=>action({action:'mode',mode:'analysis'});$('undo').onclick=()=>{{const s=state||{},pl=s.players||[],hs=[0,1].filter(i=>pl[i]==='Human'),mover=1-s.side;if(s.mode==='play'&&s.ply>0&&!s.play_finished&&s.resigned_side==null&&!s.draw_agreed&&hs.length===1&&pl[mover]!=='Human'){const e=(s.engines||[]).find(x=>x.id===pl[mover]);toast(`${e?e.name:'The engine'} declined the takeback: it has already replied.`);return}}if(takebackConfirmation)confirmViewerAction('Take back the last move?','The previous position and clock time will be restored.','Take back',{action:'undo'});else action({action:'undo'})};$('pause').onclick=()=>action({action:'toggle'});$('hints').onchange=()=>action({action:'hints',enabled:$('hints').checked,milliseconds:Number($('analysisTime').value)});$('pass').onclick=()=>play('pass');$('analyze').onclick=toggleAnalysis;$('load').onclick=()=>action({action:'load',text:$('position').value,variant:$('variant').value});
+$('playTab').onclick=()=>{editorDraft=null;action({action:'mode',mode:'play'})};$('analysisTab').onclick=()=>action({action:'mode',mode:'analysis'});$('undo').onclick=()=>{{const s=state||{},pl=s.players||[],hs=[0,1].filter(i=>pl[i]==='Human'),mover=1-s.side;if(s.mode==='play'&&s.ply>0&&!s.play_finished&&s.resigned_side==null&&!s.draw_agreed&&hs.length===1&&pl[mover]!=='Human'){const e=(s.engines||[]).find(x=>x.id===pl[mover]);toast(`${e?e.name:'The engine'} declined the takeback: it has already replied.`);return}}if(takebackConfirmation)confirmViewerAction('Take back the last move?','The previous position and clock time will be restored.','Take back',{action:'undo'});else action({action:'undo'})};$('pause').onclick=()=>action({action:'toggle'});$('hints').onchange=()=>{try{localStorage.setItem('foulbrood_show_suggestions',$('hints').checked?'1':'0')}catch(e){}action({action:'hints',enabled:$('hints').checked,milliseconds:Number($('analysisTime').value)})};$('pass').onclick=()=>play('pass');$('analyze').onclick=toggleAnalysis;$('load').onclick=()=>action({action:'load',text:$('position').value,variant:$('variant').value});
 async function poll(){const epoch=actionEpoch;try{if(!busy){const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw Error('Board connection interrupted.');const data=await r.json();if(!busy&&epoch===actionEpoch)render(data)}}catch(e){if(!busy&&epoch===actionEpoch)toast('Reconnecting to your local engine…')}finally{setTimeout(poll,300)}}poll();
 
 function evaluationNumbers(hint){
@@ -442,7 +448,8 @@ function renderHistory(){if(editorDraft){$('moves').dataset.key='setup';$('moves
 async function loadNotation(game){notationPending.add(game);try{const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json','X-Board-Token':window.BOARD_TOKEN},body:JSON.stringify({action:'notation'})});const data=await r.json();if(!r.ok)throw Error(data.error);notationCache.set(data.game,data.rows);if((state.review_game||state.game)===data.game)renderHistory()}catch(e){notationCache.set(game,game.split(';').slice(3).map(t=>({traditional:t,analytic:null})));if((state.review_game||state.game)===game)renderHistory();toast(e.message)}finally{notationPending.delete(game)}}
 $('followBoard').onchange=()=>{analysisFollowsBoard=$('followBoard').checked;render(serverState||state)};
 async function loadHintNotation(game,move){const key=game+'|'+move;hintNotationPending.add(key);try{const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json','X-Board-Token':window.BOARD_TOKEN},body:JSON.stringify({action:'notation_move',game,move})});const data=await r.json();if(!r.ok)throw Error(data.error);hintNotationCache.set(key,data.analytic||move+' (traditional)')}catch(e){hintNotationCache.set(key,move+' (traditional)')}finally{hintNotationPending.delete(key);if(state?.game===game)render(serverState||state)}}
-$('notation').onchange=()=>{notationMode=$('notation').value;document.documentElement.dataset.notation=notationMode;render(serverState||state)};
+try{const n=localStorage.getItem('foulbrood_notation');if(n&&[...$('notation').options].some(o=>o.value===n)){$('notation').value=n;notationMode=n;document.documentElement.dataset.notation=n}}catch(e){} // as it was left last time
+$('notation').onchange=()=>{notationMode=$('notation').value;try{localStorage.setItem('foulbrood_notation',notationMode)}catch(e){}document.documentElement.dataset.notation=notationMode;render(serverState||state)};
 function visibleHistory(){
  const game=state.review_game||state.game,rows=notationCache.get(game);
  const moves=game.split(';').slice(3).map((m,i)=>notationMode==='analytic'?(rows?.[i]?.analytic||m):shownMove(m));
@@ -464,7 +471,7 @@ $('confirmResign').onclick=()=>{const request=confirmationRequest;$('resignDialo
 
 $('stopAnalysis').onclick=()=>action({action:'stop_analysis'});
 
-let boardFrame=null,boardZoom=1,panX=0,panY=0,drag=null,suppressBoardClick=false,boardAutoFit=false,autoFitKey=null;
+let boardFrame=null,boardZoom=1,panX=0,panY=0,drag=null,suppressBoardClick=false,boardAutoFit=true,autoFitKey=null; // Auto fit is on for a fresh install
 // Preserve the viewport unless Fit or automatic fitting is requested.
 try{const v=JSON.parse(localStorage.getItem('foulbrood_viewport'));if(v&&v.frame&&['x','y','w','h'].every(k=>Number.isFinite(v.frame[k]))&&v.frame.w>0&&v.frame.h>0&&Number.isFinite(v.zoom)&&v.zoom>=.4&&v.zoom<=4&&Number.isFinite(v.panX)&&Number.isFinite(v.panY)){boardFrame=v.frame;boardZoom=v.zoom;panX=v.panX;panY=v.panY;boardAutoFit=v.autoFit===true}}catch(e){}
 $('zoomAuto').setAttribute('aria-pressed',String(boardAutoFit));

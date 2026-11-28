@@ -626,6 +626,10 @@
  window.foulbroodLive={botName:()=>{try{return (bot&&(bot.user||bot.saved_login))||''}catch(e){return ''}},stepped:s=>{try{const c=boardCard(s);return !!c&&!c.finished&&document.body.classList.contains('hb-live')&&typeof s.ply==='number'&&s.ply<(s.review_total??s.ply)}catch(e){return false}},ask,card:()=>soundCard(),setLive:v=>{setLive(v);fixTabs()},boardIsLive:()=>botBoard(),hasStash:()=>hasGame(stash()),dropStash:()=>{stash(null);botBoard(false);shown={id:null,turn:-1}}};
  setTimeout(()=>{if(typeof state==='undefined'||!state||state.mode!=='analysis')return;(live?takeBoard():releaseBoard()).catch(()=>{})},1500);
  el('hbFollow').addEventListener('change',()=>{if(el('hbFollow').checked)shown={id:null,turn:-1};render()});
+ // The bot box and its three challenge boxes: open on a fresh install, then as they were left.
+ {let kept={};try{kept=JSON.parse(localStorage.getItem('foulbrood_open_boxes')||'{}')}catch(e){}
+  for(const id of ['hivebotDetails','hbAcceptBox','hbOpenBox','hbSendBox']){const d=el(id);if(!d)continue;if(id in kept)d.open=!!kept[id];
+   d.addEventListener('toggle',()=>{try{const v=JSON.parse(localStorage.getItem('foulbrood_open_boxes')||'{}');v[id]=d.open;localStorage.setItem('foulbrood_open_boxes',JSON.stringify(v))}catch(e){}})}}
  el('hivebotDetails').addEventListener('toggle',()=>{refresh();schedule()});
  el('hbPassword').addEventListener('keydown',e=>{if(e.key==='Enter')el('hbStart').click()});
  setTimeout(()=>{refresh().then(()=>{if(bot&&bot.running)el('hivebotDetails').open=true;schedule()})},600);

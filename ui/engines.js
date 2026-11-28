@@ -4,6 +4,7 @@ try{passiveSuggestions=!document.cookie.split('; ').includes('foulbrood_passive_
 function passiveSuggestionMode(s,players=s.players){return !!s.game_review||(s.mode==='play'&&players?.length===2&&players.every(p=>p!=='Human'))}
 window.insightSuggestionsVisible=(s,players=s.players)=>s.mode==='analysis'||(passiveSuggestionMode(s,players)?passiveSuggestions:!!s.hints);
 $('hints').onchange=()=>{
+ try{localStorage.setItem('foulbrood_show_suggestions',$('hints').checked?'1':'0')}catch(e){} // kept for next time
  const s=serverState||state,enabled=$('hints').checked;
  if(s&&passiveSuggestionMode(s,seatPreviewPlayers||s.players)){
   passiveSuggestions=enabled;
