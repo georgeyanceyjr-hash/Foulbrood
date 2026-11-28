@@ -130,6 +130,7 @@ class Session:
         self.running = False
         self.timeout_side = None
         self.resigned_side = None
+        self.draw_agreed = False  # a draw offered and accepted
 
     def start_turn_clock(self):
         self.clock.side = self.data['side']
@@ -138,7 +139,7 @@ class Session:
 
     @property
     def finished(self):
-        return self.timeout_side is not None or self.resigned_side is not None or self.review_game.split(';')[1] in TERMINAL
+        return self.timeout_side is not None or self.resigned_side is not None or getattr(self,'draw_agreed',False) or self.review_game.split(';')[1] in TERMINAL
 
 
 class App:
@@ -574,7 +575,7 @@ class App:
                 if s.running:self.pause()
                 elif self.job and not (self.job=='hint' and self.analysis_ms==0):self.invalidate()
                 return
-            if self.expired() or (self.mode=='play' and s.finished) or s.data['state'] in TERMINAL or s.timeout_side is not None or s.resigned_side is not None: return
+            if self.expired() or (self.mode=='play' and s.finished) or s.data['state'] in TERMINAL or s.timeout_side is not None or s.resigned_side is not None or getattr(s,'draw_agreed',False): return
             if self.mode=='play' and s.running and s.players[s.data['side']]!='Human':
                 self.launch_search('computer',match_budget_ms(s.clock.values()[s.data['side']],s.clock.increment,s.data['ply']))
                 if self.job=='computer' and self.hints and not self.hint_paused and not self.error:
@@ -602,7 +603,7 @@ class App:
             return dict(**shown,move_ratings=self.move_ratings(s),saved_review_rows=self.saved_review_rows(s),recorded_analysis=visible_history(s.analysis_history,shown['ply'],finished=finished) if recorded else None,use_recorded_analysis=bool(recorded),review_work_available=bool(self.reviews_with_work()),analysis_review_available=self.analysis_review_available(),parallel_insight_allowed=self.parallel_insight_allowed(),insight_job=insight.job if insight.job=='hint' else None,engine_thoughts=[dict(t,elapsed=max(0,time.monotonic()-t['started']) if t['status']=='thinking' else (t.get('evaluation') or {}).get('seconds',0)) if t else None for t in s.thoughts],engines=[dict(e,connected=bool(e.get('connected')) and (e['id']=='Computer' or not e.get('path') or Path(e['path']).exists())) for e in self.engines.entries],builtin_connected=self.engines.builtin_connected,builtin_present=self.engines.builtin_present,analysis_engine=self.engines.analysis_engine,game_review=self.review.view() if self.review else None,setup_placed=s.setup_placed,reviewing=reviewing,review_game=s.review_game,live_game=s.data['game'],live_side=s.data['side'],mode=self.mode,players=s.players,time_control=s.time_control,
                         clocks=s.clock.values(),running=s.running,timeout_side=s.timeout_side,resigned_side=s.resigned_side,
                         import_info=s.import_info,player_names=s.player_names,reported_result=s.reported_result,play_finished=self.mode=='play' and s.finished,
-                        completed_state=s.review_game.split(';')[1],review_total=len(s.review_game.split(';')[3:]),
+                        completed_state='Draw' if getattr(s,'draw_agreed',False) else s.review_game.split(';')[1],draw_agreed=bool(getattr(s,'draw_agreed',False)),review_total=len(s.review_game.split(';')[3:]),
                         book_available=self.book.data is not None,book_enabled=self.book_enabled,last_move_source=s.move_sources.get(shown['game']),search_elapsed=max(0,time.monotonic()-insight.search_started) if insight.job and insight.search_started is not None else None,search_finished=insight.search_finished,analysis_ms=self.analysis_ms,hints=self.hints,continuous_hints=self.continuous_hints,hint=None if reviewing else insight.hint,job=self.job,error=self.error or insight.error,revision=self.revision)
 
     def command(self, payload):
@@ -774,6 +775,7 @@ class App:
                 if self.mode=='play':
                     loser=s.resigned_side if s.resigned_side is not None else s.timeout_side
                     if loser is not None:result='BlackWins' if loser==0 else 'WhiteWins'
+                    elif getattr(s,'draw_agreed',False):result='Draw'
                 exported=export_game(game,payload.get('format'),result)
                 if s.setup_placed:
                     if payload.get('format')=='pgn':exported['text']='[FoulBroodPlaced "'+s.setup_placed+'"]\n'+exported['text']
@@ -849,7 +851,7 @@ class App:
                 analysis.import_info=s.import_info
                 analysis.analysis_history=copy.deepcopy(s.analysis_history)
                 loser=s.resigned_side if s.resigned_side is not None else s.timeout_side
-                analysis.reported_result=('BlackWins' if loser==0 else 'WhiteWins') if loser is not None else s.reported_result
+                analysis.reported_result=('BlackWins' if loser==0 else 'WhiteWins') if loser is not None else 'Draw' if getattr(s,'draw_agreed',False) else s.reported_result
                 self.analysis=analysis;self.mode='analysis'
                 self.command(dict(action='navigate',ply=target))
                 if s.finished:return self.command(dict(action='review_enter'))
@@ -878,9 +880,16 @@ class App:
                 s.review_data=None
                 if self.mode=='play' and s.finished:
                     s.data=snapshot('snapshot',s.review_game)
-                if s.resigned_side is not None:
-                    self.pause();s.resigned_side=None
+                if s.resigned_side is not None or getattr(s,'draw_agreed',False):
+                    self.pause();s.resigned_side=None;s.draw_agreed=False
                     return self.view()
+                # Against an engine, a takeback is only granted while the engine has not replied yet
+                # (the same rule the bot uses on hivegame.com).
+                if self.mode=='play' and s.data['ply'] and not s.finished:
+                    mover=1-s.data['side'];humans=[i for i in (0,1) if s.players[i]=='Human']
+                    if len(humans)==1 and s.players[mover]!='Human':
+                        name=(self.engines.get(s.players[mover]) or {}).get('name') or 'The engine'
+                        raise ValueError(f'{name} declined the takeback: it has already replied.')
                 if not s.data['ply']: raise ValueError('There are no moves to take back.')
                 data=snapshot('undo',s.data['game'])
                 if self.mode=='analysis':self.discard_analysis_reviews()
@@ -890,6 +899,24 @@ class App:
                 if s.past_clocks: s.clock.remaining=s.past_clocks.pop()
                 if was_running and not s.finished:
                     s.running=True;s.start_turn_clock()
+            elif action=='draw_offer':
+                # Offer a draw. Two people at the board: agreed. Against an engine: it accepts when its own latest
+                # score is below what a draw is worth to it. Online that is minus the contempt from the rating gap;
+                # here there are no ratings, so no contempt: a draw is worth 0 (it accepts when it is worse off).
+                side=payload.get('side')
+                if self.mode!='play' or side not in (0,1) or s.players[side]!='Human':
+                    raise ValueError('Only a human player can offer a draw.')
+                if self.expired() or s.finished or s.data['state'] in TERMINAL:
+                    raise ValueError('This game has already ended.')
+                other=1-side
+                if s.players[other]!='Human':
+                    name=(self.engines.get(s.players[other]) or {}).get('name') or 'The engine'
+                    ev=(s.thoughts[other] or {}).get('evaluation') or {}
+                    score=ev.get('score') if ev.get('source')=='foulbrood' else None
+                    contempt=0
+                    if score is None:raise ValueError(f'{name} declined the draw: it has no score for this position yet.')
+                    if score>=-contempt:raise ValueError(f'{name} declined the draw (its score {score}; a draw is worth {-contempt} to it).')
+                self.pause();s.draw_agreed=True
             elif action=='resign':
                 side=payload.get('side')
                 if self.mode!='play' or side not in (0,1) or s.players[side]!='Human':

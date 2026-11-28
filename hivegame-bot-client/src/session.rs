@@ -590,7 +590,7 @@ impl Session {
                     }
                 }
                 "DrawOffer" => {
-                    let contempt = bot::contempt_value(game, &self.me.uid).unwrap_or(25);
+                    let contempt = bot::contempt_value(game, &self.me.uid).unwrap_or(0); // no ratings: no contempt
                     match bot::last_score(&game.game_id) {
                         Some(score) if score < -contempt => {
                             ("DrawAccept", format!("a draw: accepted (our score {score}, a draw is worth {} to us)", -contempt))

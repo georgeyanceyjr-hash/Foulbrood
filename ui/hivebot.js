@@ -246,7 +246,7 @@
   el('hbResignRow').hidden=!connected||!('resign_lost' in bot);if(document.activeElement!==el('hbResignLost'))el('hbResignLost').checked=!!bot.resign_lost;
   el('hbInsightRow').hidden=!connected;el('hbHandRow').hidden=!card;
   {const box=el('hbBoardActions');const show=!!(on&&card&&document.body.classList.contains('hb-live'));if(box.hidden===show)box.hidden=!show; // play by hand: the same buttons as on the Local page
-   el('hbTakeback').disabled=!(card&&!card.finished&&(card.turn||0)>0);el('hbBoardResign').disabled=!(card&&!card.finished)}
+   el('hbTakeback').disabled=!(card&&!card.finished&&(card.turn||0)>0);el('hbDrawOffer').disabled=!(card&&!card.finished);el('hbBoardResign').disabled=!(card&&!card.finished)}
   const s=typeof state!=='undefined'?state:null;
   el('hbPass').disabled=!(card&&card.our_turn&&s&&(s.legal||[]).some(m=>m.move==='pass'));
   if(card&&card.our_turn)el('hbSummary').textContent='Your move';
@@ -295,6 +295,7 @@
  setInterval(()=>{try{const card=bot&&bot.running?bot.current:null;syncInsight(card,bot&&bot.manual);recordOpp(card)}catch(e){}},700);
  el('hbPass').onclick=()=>{if(typeof action==='function')action({action:'move',move:'pass'})};
  el('hbBoardResign').onclick=()=>el('hbResign').click();
+ el('hbDrawOffer').onclick=async()=>{const card=handCard();if(!card)return;try{bot=await post({action:'hivebot_control',id:card.id,what:'DrawOffer'})}catch(e){if(typeof toast==='function')toast(e.message)}render()};
  el('hbTakeback').onclick=()=>{const card=handCard();if(!card)return;
   const go=async()=>{try{bot=await post({action:'hivebot_control',id:card.id,what:'TakebackRequest'});render()}catch(e){if(typeof toast==='function')toast(e.message)}render()};
   const lock=document.getElementById('takebackLock');if(lock&&lock.getAttribute('aria-pressed')==='false'){go();return}
@@ -1016,7 +1017,8 @@ window.foulbroodSfx=(()=>{
    const who=i=>{const p=(s.players||[])[i];if(!p||p==='Human')return (s.player_names||[])[i]||(i?'Black':'White');const e=(s.engines||[]).find(x=>x.id===p);return e?e.name:String(p)};
    const moves=s.review_total||0,base={key:'play|'+s.review_game,moves,white:who(0),black:who(1)};
    if(s.play_finished){
-    if(s.resigned_side!=null)state={...base,winner:1-s.resigned_side,how:'resign'};
+    if(s.draw_agreed)state={...base,winner:null,how:'agreed'};
+    else if(s.resigned_side!=null)state={...base,winner:1-s.resigned_side,how:'resign'};
     else if(s.timeout_side!=null)state={...base,winner:1-s.timeout_side,how:'time'};
     else if(s.completed_state==='WhiteWins'||s.completed_state==='BlackWins'){const winner=s.completed_state==='WhiteWins'?0:1;state={...base,winner,how:boxed(s,winner?'wQ':'bQ')?'queen':'other'}} // the same stamps as online
     else if(s.completed_state==='Draw')state={...base,winner:null,how:boxed(s,'wQ')&&boxed(s,'bQ')?'both':'repeat'};
@@ -1026,7 +1028,7 @@ window.foulbroodSfx=(()=>{
    if(!card.finished)state={...base,progress:true,moves:(card.turn||0)+1};
    else if((s.review_total||0)<(card.turn||0))state={...base,progress:true,moves:(card.turn||0)}; // the result is in but the last move is not on the board yet: wait, so the stamp is right first time
    else if(card.result==='White won'||card.result==='Black won'){const winner=card.result==='White won'?0:1;const ended={Resigned:'resign',Timeout:'time'}[card.how];state={...base,winner,how:ended||(boxed(s,winner?'wQ':'bQ')?'queen':'other')}} // the site says how it ended: resignation and time-outs get their own stamp
-   else if(card.result==='Draw')state={...base,winner:null,how:boxed(s,'wQ')&&boxed(s,'bQ')?'both':'repeat'};
+   else if(card.result==='Draw')state={...base,winner:null,how:/agree/i.test(card.how||'')?'agreed':boxed(s,'wQ')&&boxed(s,'bQ')?'both':'repeat'};
   }
   // One message on the board, everywhere: the move being shown when stepped back, else the result, else the game in progress.
   const ply=s.ply||0,total=s.review_total??ply,br=document.getElementById('boardResult');
@@ -1049,11 +1051,11 @@ window.foulbroodSfx=(()=>{
   // stepping back through the moves takes the stamp away; it returns on the last move
   if((s.ply||0)<(s.review_total||0)){over.hidden=true;if(dismissed===state.key)dismissed='';return}
   if(dismissed===state.key){over.hidden=true;return}
-  stamp.textContent={queen:'QUEEN DOWN',both:'QUEENS DOWN',repeat:'STANDOFF',resign:'SURRENDER',time:'OUT OF TIME',other:'FLATLINED'}[state.how];
+  stamp.textContent={agreed:'HANDSHAKE',queen:'QUEEN DOWN',both:'QUEENS DOWN',repeat:'STANDOFF',resign:'SURRENDER',time:'OUT OF TIME',other:'FLATLINED'}[state.how];
   names.replaceChildren();
   if(w==null){const c=state.how==='both'?'lost':'plain';names.append(span(c,state.white),span('i',state.how==='both'?'and':'vs'),span(c,state.black))}
   else names.append(span('won',winName),span('i',state.how==='resign'?'broke':state.how==='time'?'outlasted':'killed'),span('lost',loseName));
-  line.textContent={queen:`${side[w]} wins in ${state.moves} moves · one queen left standing`,other:`${side[w]} wins in ${state.moves} moves`,resign:`${side[1-(w??0)]} gave up on move ${state.moves}`,time:`${side[1-(w??0)]} ran out of time on move ${state.moves}`,both:`Draw in ${state.moves} moves · they took each other out`,repeat:`Draw by repetition in ${state.moves} moves · nobody blinked`}[state.how];
+  line.textContent={queen:`${side[w]} wins in ${state.moves} moves · one queen left standing`,other:`${side[w]} wins in ${state.moves} moves`,resign:`${side[1-(w??0)]} gave up on move ${state.moves}`,time:`${side[1-(w??0)]} ran out of time on move ${state.moves}`,agreed:`Draw agreed on move ${state.moves}`,both:`Draw in ${state.moves} moves · they took each other out`,repeat:`Draw by repetition in ${state.moves} moves · nobody blinked`}[state.how];
   bury.hidden=!(live||play);over.hidden=false; // Clear game on the Online and Local pages alike
  };
  const earlier=window.renderBotThoughts;
