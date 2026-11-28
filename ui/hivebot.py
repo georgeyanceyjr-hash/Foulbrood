@@ -372,9 +372,31 @@ class HiveBot:
 
     def _repeat_off(self):
         """Stop repeating (lock held); 'Accept all direct challenges' comes back on if repeating turned it off."""
+        was = self.repeat
         if self.repeat and getattr(self, 'repeat_restore_direct', False):
             self.direct = True
         self.repeat, self.repeat_target, self.repeat_restore_direct = False, None, False
+        # The open challenges from the 'Open a challenge' box go back up (now, unless a game is being played).
+        if was and standing_get() and self.proc is not None and not any(not g.get('finished') for g in self.games.values()):
+            self.reopen = True
+            try:
+                self._send(dict(cmd='resync'))
+            except ValueError:
+                pass
+
+    def _withdraw_open(self):
+        """While repeating, none of our open challenges stay up (one game at a time); they are kept in the list
+        to put back when repeating stops (lock held)."""
+        mine = [c for c in self.lobby if c.get('mine') and not c.get('to') and GAME_ID.match(str(c.get('id')))]
+        self.cancelled = (getattr(self, 'cancelled', []) + [str(c['id']) for c in mine])[-40:]
+        self.lobby = [c for c in self.lobby if c not in mine]
+        for c in mine:
+            try:
+                self._send(dict(cmd='withdraw', id=str(c['id'])))
+            except ValueError:
+                pass
+        if mine:
+            self.log.append('Repeating: took down %d open challenge%s until it stops.' % (len(mine), '' if len(mine) == 1 else 's'))
 
     def _send_rules(self):
         if self.proc is not None and getattr(self.proc, 'stdin', None):
@@ -397,6 +419,7 @@ class HiveBot:
                 if not self.repeat:
                     self.repeat_restore_direct = bool(getattr(self, 'direct', False))  # put back when repeating stops
                 self.repeat, self.repeat_target, self.direct = True, target, False
+                self._withdraw_open()
                 if game.get('finished') and not any(not g.get('finished') for g in self.games.values()):
                     send = dict(target)  # the game is over already: challenge again now
             else:
