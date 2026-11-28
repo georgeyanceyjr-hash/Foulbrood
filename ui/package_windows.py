@@ -1,4 +1,4 @@
-"""Package an x64 Windows beta using explicitly supplied, local build inputs."""
+"""Package FoulBrood II for Windows x64 from prebuilt, local build inputs."""
 import argparse
 import hashlib
 import json
@@ -33,19 +33,15 @@ def main():
     ap.add_argument('--toolchain', type=Path, required=True)
     ap.add_argument('--rust-docs', type=Path, required=True)
     # A release carries everything prebuilt (engines with nets and books, the bot client): nothing builds on the PC.
-    ap.add_argument('--release', action='store_true')
-    ap.add_argument('--engines', type=Path, help='folder with ThoraxRex and ThoraxRex-NoBook (thoraxrex.exe each)')
-    ap.add_argument('--bot', type=Path, help='prebuilt hive-hydra.exe for Windows x64')
+    ap.add_argument('--engines', type=Path, required=True, help='folder with ThoraxRex and ThoraxRex-NoBook (thoraxrex.exe each)')
+    ap.add_argument('--bot', type=Path, required=True, help='prebuilt hive-hydra.exe for Windows x64')
     args = ap.parse_args()
     folders = ('ThoraxRex', 'ThoraxRex-NoBook')  # FoulBrood Engine Book, FoulBrood Engine
-    if args.release:
-        if not (args.engines and args.bot):
-            ap.error('--release requires --engines and --bot')
-        for name in folders:
-            pe_x64(args.engines/name/'thoraxrex.exe')
-        pe_x64(args.bot)
+    for name in folders:
+        pe_x64(args.engines/name/'thoraxrex.exe')
+    pe_x64(args.bot)
     root = Path(__file__).resolve().parents[1]
-    app = args.destination/('FoulBrood-II-v1.0-Windows-x64' if args.release else 'FoulBrood-GUI-Beta-3-Windows-x64')
+    app = args.destination/'FoulBrood-II-v1.0-Windows-x64'
     if app.exists():
         ap.error('Use a new staging directory; destination already exists.')
     pe_x64(args.board_helper)
@@ -90,11 +86,10 @@ def main():
     unwind = args.toolchain/'x86_64-w64-mingw32/bin/libunwind.dll'
     pe_x64(unwind)
     shutil.copy2(unwind, resources/'target/release/libunwind.dll')
-    shutil.copy2(args.launcher, app/('FoulBrood II.exe' if args.release else 'FoulBrood GUI.exe'))
-    if args.release:
-        shutil.copytree(args.engines, resources/'engines/windows-x64', ignore=lambda d, names: [n for n in names if Path(d) == args.engines and n not in folders])
-        (resources/'bot/windows-x64').mkdir(parents=True)
-        shutil.copy2(args.bot, resources/'bot/windows-x64/hive-hydra.exe')
+    shutil.copy2(args.launcher, app/'FoulBrood II.exe')
+    shutil.copytree(args.engines, resources/'engines/windows-x64', ignore=lambda d, names: [n for n in names if Path(d) == args.engines and n not in folders])
+    (resources/'bot/windows-x64').mkdir(parents=True)
+    shutil.copy2(args.bot, resources/'bot/windows-x64/hive-hydra.exe')
     licenses = resources/'Licenses'
     licenses.mkdir()
     shutil.copy2(root/'LICENSE', licenses/'FoulBrood-MIT.txt')
@@ -105,31 +100,17 @@ def main():
     (licenses/'Visual-Hive.txt').write_text('Analytic notation converter. Source included in Resources/ui/vendor/visual_hive.\n', encoding='utf-8')
     files = {str(p.relative_to(app)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(app.rglob('*')) if p.is_file()}
     build_id = hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()[:16]
-    if args.release:
-        (resources/'release.json').write_text(json.dumps(dict(version='1.0', build_id=build_id, architecture='x86_64', engines_included=True),indent=2)+'\n',encoding='utf-8')
-    else:
-        (resources/'beta.json').write_text(json.dumps(dict(version='0.1.0-beta.3-windows-preview', build_id=build_id, architecture='x86_64', engines_included=False),indent=2)+'\n',encoding='utf-8')
-    (app/'START-HERE.txt').write_text('''FoulBrood GUI — Beta 3 Windows preview
+    (resources/'release.json').write_text(json.dumps(dict(version='1.0', build_id=build_id, architecture='x86_64', engines_included=True),indent=2)+'\n',encoding='utf-8')
+    (app/'START-HERE.txt').write_text('''FoulBrood II v1.0 for Windows (Intel/AMD 64-bit)
 
 1. Right-click the ZIP and choose Extract All.
-2. Open the extracted folder and double-click FoulBrood GUI.exe.
-3. The viewer opens in your default browser. Keep Resources beside the program.
+2. Open the extracted folder and double-click FoulBrood II.exe.
+3. The board opens in your browser. Keep Resources beside the program.
 
-For Intel/AMD 64-bit Windows 11. No Python installation is needed.
-No playing engine is included. Use Engine > Find engines online to get a
-Windows UHP engine, extract it, then Browse this PC > Add & connect.
-Mzinga supports game review. Keep its companion files with its program.
+Everything is included: Python, the FoulBrood engines and the hivegame.com bot.
+Windows may warn about an unknown publisher; choose More info, then Run anyway.
 
-This is an unsigned test build. Windows may show an unknown-publisher warning;
-it has not been Microsoft-certified or tested on a separate Intel/AMD PC yet.
-
-Settings and logs: %LOCALAPPDATA%\\FoulBrood GUI Beta
-Games are held in memory. Use Save review or Export to keep your own games.
-Pause games and stop analysis before closing the browser. The local viewer
-helper remains running until Windows signs out or restarts.
-
-Please report startup, engine connection, sound, import/export, review, and
-board interaction problems with the steps that reproduce them.
+Settings, games and logs: %LOCALAPPDATA%\\FoulBrood II
 ''',encoding='utf-8')
     files = {str(p.relative_to(app)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(app.rglob('*')) if p.is_file()}
     (app/'SHA256SUMS.json').write_text(json.dumps(files,indent=2)+'\n',encoding='utf-8')

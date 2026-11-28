@@ -11,9 +11,8 @@ from launcher import working_board, check_space
 
 def main():
     resources = Path(__file__).resolve().parent
-    release = (resources/'release.json').exists()
-    config = json.loads((resources/('release.json' if release else 'beta.json')).read_text(encoding='utf-8'))
-    default = Path(os.environ.get('LOCALAPPDATA', str(Path.home()/'AppData/Local')))/('FoulBrood II' if release else 'FoulBrood GUI Beta')
+    config = json.loads((resources/'release.json').read_text(encoding='utf-8'))
+    default = Path(os.environ.get('LOCALAPPDATA', str(Path.home()/'AppData/Local')))/'FoulBrood II'
     runtime = Path(os.environ.get('FOULBROOD_DATA_DIR', str(default)))
     check_space(runtime, resources)
     runtime.mkdir(parents=True, exist_ok=True)

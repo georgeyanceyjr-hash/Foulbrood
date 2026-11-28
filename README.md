@@ -2,14 +2,11 @@
 
 # FoulBrood II
 
-A local Hive board-game viewer for playing, exploring positions and reviewing games. Connect your own UHP engine; no playing engine is bundled or required for human play.
+A Hive board for playing, exploring positions and reviewing games, with the FoulBrood engine built in. Play it yourself, against the engine, or put it online on hivegame.com with a bot account. Any UHP engine can be connected too.
 
 ## Downloads
 
-- [Mac — Apple Silicon, Beta 3](https://github.com/georgeyanceyjr-hash/Foulbrood/releases/tag/beta-3-macos)
-- [Windows — Intel/AMD x64, Beta 3 preview](https://github.com/georgeyanceyjr-hash/Foulbrood/releases/tag/beta-3-windows)
-
-Each release has its own download and setup instructions. Both include their Python runtime. The Windows x64 build has been tested under Windows 11 ARM compatibility in Parallels; testing on a separate Intel/AMD PC is still needed. The Mac build targets Apple Silicon. These beta packages are unsigned/not notarized for public distribution.
+FoulBrood II v1.0 for Mac (Apple Silicon) and Windows (Intel/AMD 64-bit): see [Releases](https://github.com/georgeyanceyjr-hash/Foulbrood/releases). Everything is included: nothing else to install.
 
 ## Features
 
@@ -23,9 +20,9 @@ Each release has its own download and setup instructions. Both include their Pyt
 
 ## Start here
 
-[User guide](docs/USER-GUIDE.md) · [Build from source](docs/BUILD.md) · [Beta 3 changes](docs/CHANGELOG.md) · [Validation and limits](docs/VALIDATION.md)
+[User guide](docs/USER-GUIDE.md) · [Build from source](docs/BUILD.md) · [Changes](docs/CHANGELOG.md) · [Validation and limits](docs/VALIDATION.md)
 
-For analysis, download a compatible engine separately: [Mzinga](https://github.com/jonthysell/Mzinga/releases) or [Nokamute](https://github.com/edre/nokamute/releases). Keep each engine with its companion files and connect it in the Engine panel. Arbitrary rearranged setups cannot be analyzed by engines whose interfaces require game history.
+Other UHP engines, such as [Mzinga](https://github.com/jonthysell/Mzinga/releases) or [Nokamute](https://github.com/edre/nokamute/releases), can be added in the Engine panel. Keep each engine with its companion files.
 
 The Rust rules helper is included to validate moves and maintain board state. It is separate from the playing engine you select. Search modules remain in the source because the shared Rust library references them; this repository is the viewer source snapshot.
 

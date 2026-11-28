@@ -11,12 +11,11 @@ import shutil
 import subprocess
 
 root=Path(__file__).resolve().parents[1]
-ap=argparse.ArgumentParser();ap.add_argument('destination');ap.add_argument('--beta',action='store_true');ap.add_argument('--python-distribution',type=Path)
+ap=argparse.ArgumentParser();ap.add_argument('destination');ap.add_argument('--python-distribution',type=Path)
 # A release carries everything prebuilt, so nothing is built or downloaded on the user's computer: Python,
 # the two FoulBrood engines (with their nets and books) and the hivegame.com bot client.
 ap.add_argument('--release',action='store_true');ap.add_argument('--engines',type=Path,help='folder with ThoraxRex and ThoraxRex-NoBook')
 ap.add_argument('--bot',type=Path,help='prebuilt hive-hydra for macOS arm64');args=ap.parse_args()
-if args.beta and not args.python_distribution:ap.error('--beta requires --python-distribution')
 ENGINE_FOLDERS=('ThoraxRex','ThoraxRex-NoBook')  # FoulBrood Engine Book, FoulBrood Engine
 if args.release:
     if not (args.python_distribution and args.engines and args.bot):ap.error('--release requires --python-distribution, --engines and --bot')
@@ -26,7 +25,7 @@ if args.release:
         reply=subprocess.run([str(exe)],input='info\nexit\n',capture_output=True,text=True,timeout=60).stdout
         if 'id ' not in reply:ap.error(f'{exe} did not answer the UHP info command')
     if not args.bot.is_file():ap.error(f'missing prebuilt bot client: {args.bot}')
-app=Path(args.destination)/('FoulBrood GUI Beta.app' if args.beta else 'FoulBrood II.app' if args.release else 'FoulBrood.app');contents=app/'Contents'
+app=Path(args.destination)/('FoulBrood II.app' if args.release else 'FoulBrood.app');contents=app/'Contents'
 if app.exists():raise SystemExit('Destination app already exists; use a new staging directory.')
 (contents/'MacOS').mkdir(parents=True,exist_ok=True)
 resources=contents/'Resources'
@@ -38,7 +37,7 @@ for name in sorted(p.name for p in (root/'ui').iterdir() if p.is_file() and p.su
 html=resources/'ui/index.html'
 html.write_text(html.read_text().replace('/foulbrood-hive.png','data:image/png;base64,'+base64.b64encode((root/'ui/foulbrood-hive.png').read_bytes()).decode()))
 shutil.copytree(root/'ui/vendor',resources/'ui/vendor',dirs_exist_ok=True,ignore=shutil.ignore_patterns('__pycache__'))
-for name in (['board_view'] if args.beta else ['board_view','bench_search','foulbrood']):
+for name in (['board_view'] if args.release else ['board_view','bench_search','foulbrood']):
     shutil.copy2(root/'target/release'/name,resources/'target/release'/name)
 shutil.copy2(root/'ui/FoulBrood.icns',resources/'FoulBrood.icns')  # Finder, Launchpad and Dock icon
 launcher=contents/'MacOS/FoulBrood'
@@ -47,16 +46,16 @@ shutil.copy2(root/'ui/launcher.py',resources/'launcher.py')
 subprocess.run(['/usr/bin/clang',str(root/'ui/launcher.m'),'-fobjc-arc','-framework','Cocoa','-Os','-mmacosx-version-min=11.0','-o',str(launcher)],check=True)
 launcher.chmod(0o755)
 with (contents/'Info.plist').open('wb') as f:
-    plistlib.dump(dict(CFBundleExecutable='FoulBrood',CFBundleIdentifier='local.foulbrood.gui.beta' if args.beta else 'local.foulbrood.board',
+    plistlib.dump(dict(CFBundleExecutable='FoulBrood',CFBundleIdentifier='local.foulbrood.board',
                       CFBundleName='FoulBrood II',CFBundleIconFile='FoulBrood',CFBundleDisplayName='FoulBrood II',CFBundlePackageType='APPL',
                       CFBundleVersion=VIEWER_VERSION,CFBundleShortVersionString=VIEWER_VERSION,LSMinimumSystemVersion='11.0'),f)
 if args.release:
     shutil.copytree(args.engines,resources/'engines/macos-arm64',ignore=lambda d,names:[n for n in names if d==str(args.engines) and n not in ENGINE_FOLDERS])
     (resources/'bot/macos-arm64').mkdir(parents=True);shutil.copy2(args.bot,resources/'bot/macos-arm64/hive-hydra')
-if args.beta or args.release:
+if args.release:
     distribution=args.python_distribution
     metadata=json.loads((distribution/'PYTHON.json').read_text())
-    if metadata['target_triple']!='aarch64-apple-darwin':raise SystemExit('Beta 3 requires Apple Silicon Python.')
+    if metadata['target_triple']!='aarch64-apple-darwin':raise SystemExit('FoulBrood II for Mac needs the Apple Silicon Python distribution.')
     runtime=resources/'python';(runtime/'bin').mkdir(parents=True)
     version=metadata['python_major_minor_version']
     shutil.copy2(distribution/'install/bin'/('python'+version),runtime/'bin/python3')
@@ -66,11 +65,9 @@ if args.beta or args.release:
     shutil.copytree(distribution/'licenses',licenses/'Python')
     shutil.copy2(distribution/'PYTHON.json',licenses/'Python-distribution.json')
     (licenses/'Visual-Hive.txt').write_text('Analytic notation converter. Source included in Resources/ui/vendor/visual_hive.\n')
-    if args.beta:(resources/'ui/index.html').write_text((resources/'ui/index.html').read_text().replace('<title>FoulBrood · Hive</title>','<title>FoulBrood GUI · Beta 3</title>'))
     files={str(p.relative_to(resources)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(resources.rglob('*')) if p.is_file()}
     build_id=hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()[:16]
-    if args.release:(resources/'release.json').write_text(json.dumps(dict(version=VIEWER_VERSION,build_id=build_id,architecture='arm64',engines_included=True,python_version=metadata['python_version']),indent=2)+'\n')
-    else:(resources/'beta.json').write_text(json.dumps(dict(version='0.1.0-beta.3',build_id=build_id,architecture='arm64',engines_included=False,python_version=metadata['python_version']),indent=2)+'\n')
+    (resources/'release.json').write_text(json.dumps(dict(version=VIEWER_VERSION,build_id=build_id,architecture='arm64',engines_included=True,python_version=metadata['python_version']),indent=2)+'\n')
     # Ad-hoc integrity signatures are local and do not claim Developer ID/notarization.
     for path in sorted(app.rglob('*')):
         if path.is_file() and not path.is_symlink():
@@ -79,7 +76,4 @@ if args.beta or args.release:
                 subprocess.run(['/usr/bin/codesign','--force','--sign','-',str(path)],check=True,capture_output=True)
     subprocess.run(['/usr/bin/codesign','--force','--deep','--sign','-',str(app)],check=True,capture_output=True)
     subprocess.run(['/usr/bin/codesign','--verify','--deep','--strict',str(app)],check=True,capture_output=True)
-if args.beta:
-    for guide in (root/'ui/beta').iterdir():
-        if guide.is_file():shutil.copy2(guide,Path(args.destination)/guide.name)
 print(app)
