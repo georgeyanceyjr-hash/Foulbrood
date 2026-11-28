@@ -457,7 +457,7 @@ function confirmViewerAction(title,message,label,payload){
 for(const [id,side]of [['resignWhite',0],['resignBlack',1]])$(id).onclick=()=>confirmViewerAction(`Resign as ${side===0?'White':'Black'}?`,`${side===0?'Black':'White'} will win this game.`,'Resign',{action:'resign',side});
 $('cancelResign').onclick=()=>$('resignDialog').close();
 $('resignDialog').addEventListener('close',()=>{confirmationRequest=null});
-$('confirmResign').onclick=()=>{const request=confirmationRequest;$('resignDialog').close();if(!request||busy)return;if(state.mode!==request.mode||state.revision!==request.revision){toast('The game changed. Please choose the action again.');return}if(typeof request.payload==='function')request.payload();else action(request.payload)};
+$('confirmResign').onclick=()=>{const request=confirmationRequest;$('resignDialog').close();if(request&&request.power){appPower(request.power,true);return}if(!request||busy)return;if(state.mode!==request.mode||state.revision!==request.revision){toast('The game changed. Please choose the action again.');return}if(typeof request.payload==='function')request.payload();else action(request.payload)};
 
 $('stopAnalysis').onclick=()=>action({action:'stop_analysis'});
 
@@ -867,3 +867,21 @@ $('pasteLink').onclick=()=>pasteInto('gameLink');$('pasteMoves').onclick=()=>pas
 })();
 // About: click (or press Enter on) the bee.
 {const bee=$('brandBee'),dlg=$('aboutDialog');if(bee&&dlg){const open=()=>{if(!dlg.open)dlg.showModal()};bee.addEventListener('click',open);bee.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});$('aboutClose').onclick=()=>dlg.close();dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.classList.contains('about-splash'))dlg.close()})}}
+// Quit (header) and Restart (About screen). Asks first while HotFrass is online or a Local game is running.
+async function appPower(kind,confirmed){
+ let data;
+ try{const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json','X-Board-Token':window.BOARD_TOKEN},body:JSON.stringify({action:kind,confirm:!!confirmed})});data=await r.json()}catch(e){toast('FoulBrood did not answer.');return}
+ if(data&&data.confirm){
+  $('resignTitle').textContent=kind==='app_quit'?'Quit FoulBrood?':'Restart FoulBrood?';$('resignMessage').textContent=data.confirm;$('confirmResign').textContent=kind==='app_quit'?'Quit':'Restart';
+  confirmationRequest={power:kind};$('resignDialog').showModal();return}
+ if(!data||!data.ok){toast((data&&data.error)||'Could not do that.');return}
+ try{$('aboutDialog').close()}catch(e){}
+ const screen=$('powerScreen');screen.hidden=false;
+ if(kind==='app_quit'){$('powerStamp').textContent='HIVE CLOSED';$('powerLine').textContent='FoulBrood has quit · You can close this tab';return}
+ $('powerStamp').textContent='RESTARTING';$('powerLine').textContent='Back in a moment';
+ await new Promise(r=>setTimeout(r,1200));
+ for(let i=0;i<120;i++){try{const r=await fetch('/health',{cache:'no-store'});if(r.ok){location.reload();return}}catch(e){}await new Promise(r=>setTimeout(r,500))}
+ $('powerLine').textContent='It did not come back · Open FoulBrood from Applications';
+}
+$('quitApp').onclick=()=>appPower('app_quit');
+$('aboutRestart').onclick=()=>appPower('app_restart');

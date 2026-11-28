@@ -32,6 +32,19 @@ def main():
     env.update(FOULBROOD_ENGINES_FILE=str(runtime/'engines.json'),FOULBROOD_ENGINE_CACHE=str(runtime/'engine-cache'),FOULBROOD_DATA_DIR=str(runtime),FOULBROOD_BUILD_ID=config.get('build_id','development'))
     runtime.mkdir(parents=True,exist_ok=True)
     state=runtime/'server.json'
+    if '--state-path' in sys.argv:  # for the Dock app: where the running board writes its address
+        print(state);return
+    if '--quit' in sys.argv:  # Quit from the Dock: ask the running board to stop (bot offline, engines closed)
+        try:
+            saved=json.loads(state.read_text())
+            if working_board(saved['url']):
+                import signal
+                os.kill(int(saved['pid']),signal.SIGTERM)
+                for _ in range(50):
+                    if not state.exists():break
+                    time.sleep(.1)
+        except Exception:pass
+        return
     url=None
     if state.exists():
         try:

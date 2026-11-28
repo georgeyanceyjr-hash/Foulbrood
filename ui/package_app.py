@@ -30,12 +30,13 @@ for name in (['board_view'] if args.beta else ['board_view','bench_search','foul
 shutil.copy2(root/'ui/FoulBrood.icns',resources/'FoulBrood.icns')  # Finder, Launchpad and Dock icon
 launcher=contents/'MacOS/FoulBrood'
 shutil.copy2(root/'ui/launcher.py',resources/'launcher.py')
-subprocess.run(['/usr/bin/clang',str(root/'ui/launcher.c'),'-Os','-mmacosx-version-min=11.0','-o',str(launcher)],check=True)
+# A Dock app: opening or clicking it shows the board; Quit stops the board cleanly (see launcher.m).
+subprocess.run(['/usr/bin/clang',str(root/'ui/launcher.m'),'-fobjc-arc','-framework','Cocoa','-Os','-mmacosx-version-min=11.0','-o',str(launcher)],check=True)
 launcher.chmod(0o755)
 with (contents/'Info.plist').open('wb') as f:
     plistlib.dump(dict(CFBundleExecutable='FoulBrood',CFBundleIdentifier='local.foulbrood.gui.beta' if args.beta else 'local.foulbrood.board',
                       CFBundleName='FoulBrood II',CFBundleIconFile='FoulBrood',CFBundleDisplayName='FoulBrood II',CFBundlePackageType='APPL',
-                      CFBundleVersion=VIEWER_VERSION,CFBundleShortVersionString=VIEWER_VERSION,LSMinimumSystemVersion='11.0',LSUIElement=True),f)
+                      CFBundleVersion=VIEWER_VERSION,CFBundleShortVersionString=VIEWER_VERSION,LSMinimumSystemVersion='11.0'),f)
 if args.beta:
     distribution=args.python_distribution
     metadata=json.loads((distribution/'PYTHON.json').read_text())

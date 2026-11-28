@@ -242,6 +242,12 @@ class App:
         a=self.engines.get(playing);b=self.engines.get(chosen)
         return bool(a and b and Path(a['path']).resolve()!=Path(b['path']).resolve())
 
+    def shutdown_engines(self):
+        """Before quitting: stop searches and reviews (engines also exit when their pipes close)."""
+        for step in (self.stop_insight_worker, lambda: self.invalidate(False), lambda: self.review and self.review.stop()):
+            try:step()
+            except Exception:pass
+
     def stop_insight_worker(self):
         worker=self.insight_worker
         if worker:
@@ -1111,10 +1117,41 @@ def main():
                     result=dict(game=game,rows=notation(game))
                 elif payload.get('action')=='notation_move':
                     result=notation_move(payload['game'],payload['move'])
+                elif payload.get('action') in ('app_quit','app_restart'):
+                    # Quit or restart FoulBrood itself. Asks first while HotFrass is online or a game is being played.
+                    import hivebot
+                    busy=[]
+                    bot=hivebot.BOT.view()
+                    if bot.get('running'):busy.append('HotFrass is online'+(' and playing a game' if bot.get('current') else '')+'; it will go offline')
+                    with app.lock:
+                        if app.mode=='play' and app.play.running and not getattr(app.play,'finished',False):busy.append('the game on the Local page is running')
+                    if busy and payload.get('confirm') is not True:
+                        result=dict(confirm=' and '.join(busy).capitalize()+'.')
+                    else:
+                        result=dict(ok=True,kind=payload['action'])
+                        threading.Thread(target=power,args=(payload['action'],),daemon=True).start()
                 else:result=app.command(payload)
                 self.send(200,json.dumps(result).encode())
             except Exception as exc:self.send(400,json.dumps(dict(error=str(exc))).encode())
     server=ThreadingHTTPServer(('127.0.0.1',args.port),Handler)
+    def power(kind):
+        """Stop the bot, the engines and this server; for a restart, start it again on the same address."""
+        time.sleep(.3)  # let the answer reach the page first
+        try:
+            import hivebot
+            hivebot.BOT.stop()
+        except Exception:pass
+        try:
+            with app.lock:app.shutdown_engines()
+        except Exception:pass
+        if kind=='app_restart':
+            argv=[sys.executable,'-E','-s','-B',str(Path(__file__).resolve()),'--state-file',str(args.state_file),'--port',str(server.server_port)]
+            try:server.socket.close()
+            except Exception:pass
+            os.execv(sys.executable,argv)
+        try:Path(args.state_file).unlink()
+        except OSError:pass
+        os._exit(0)
     Path(args.state_file).write_text(json.dumps(dict(url=f'http://127.0.0.1:{server.server_port}',pid=os.getpid())))
     def tick():
         while True:
@@ -1123,6 +1160,9 @@ def main():
             except Exception as exc:
                 with app.lock: app.error=str(exc);app.pause()
     threading.Thread(target=tick,daemon=True).start()
+    import signal
+    # Quit from the Dock (the launcher sends SIGTERM): the same clean stop as the Quit button.
+    signal.signal(signal.SIGTERM,lambda *_:threading.Thread(target=power,args=('app_quit',),daemon=True).start())
     server.serve_forever()
 
 
