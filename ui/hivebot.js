@@ -240,7 +240,7 @@
   el('hbManualRow').hidden=!connected;if(document.activeElement!==el('hbManual'))el('hbManual').checked=on;
   if('reopen' in bot&&document.activeElement!==el('hbReopen')&&Date.now()-(render.reopenAt||0)>3000)el('hbReopen').checked=!!bot.reopen;
   if('repeat' in bot&&document.activeElement!==el('hbRepeat')&&Date.now()-(render.repeatAt||0)>3000)el('hbRepeat').checked=!!bot.repeat;
-  {const r=bot&&bot.repeat&&bot.repeat_target;const w=r?` · ${r.opponent} ${Math.round(r.base/60)}+${r.increment}${r.rated?'':' casual'}`:(bot&&bot.repeat?' · next accepted':'');if(el('hbRepeatWho').textContent!==w)el('hbRepeatWho').textContent=w}
+  {const r=bot&&bot.repeat&&bot.repeat_target;const w=r?`Next: ${r.opponent} · ${Math.round(r.base/60)}+${r.increment}${r.rated?' rated':' casual'}${r.color!=='Random'?' · we play '+r.color:''}`:(bot&&bot.repeat?'Starts with the next one you accept':'');if(el('hbRepeatWho').textContent!==w)el('hbRepeatWho').textContent=w}
   if('open_all' in bot&&document.activeElement!==el('hbOpenAll')&&Date.now()-(render.openAllAt||0)>3000)el('hbOpenAll').checked=!!bot.open_all;
   el('hbOTime').disabled=el('hbOpenAll').checked; // every standard time control is already up
   el('hbResignRow').hidden=!connected||!('resign_lost' in bot);if(document.activeElement!==el('hbResignLost'))el('hbResignLost').checked=!!bot.resign_lost;

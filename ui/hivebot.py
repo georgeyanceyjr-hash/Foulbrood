@@ -363,14 +363,16 @@ class HiveBot:
                 self.log.append('Could not repeat the challenge: %s' % e)
 
     def set_repeat(self, on):
-        """'Repeat accepted challenge': on = from the game being played now, or the next challenge accepted."""
+        """'Repeat accepted open challenge': from the game being played now if it came from an open challenge we
+        accepted, or else the next open challenge accepted. Direct challenges are never repeated."""
         with self.lock:
             self.repeat = bool(on)
             self.repeat_target = None
             if self.repeat:
-                live = [g for g in self.games.values() if not g.get('finished')]
+                live = [g for g in self.games.values() if not g.get('finished') and g.get('open_color')]
                 if live:
-                    self.repeat_target = self._repeat_from(max(live, key=lambda g: g.get('updated', 0)))
+                    game = max(live, key=lambda g: g.get('updated', 0))
+                    self.repeat_target = self._repeat_from(game, game['open_color'])
         return self.view()
 
     def challenge(self, opponent, base, increment, rated, color=None, min_rating=None, max_rating=None):
@@ -742,14 +744,18 @@ class HiveBot:
             elif kind == 'accept':
                 if event.get('open'):
                     self.accepted += 1
+                # Only an OPEN challenge we accepted can be repeated (direct challenges have their own switch).
                 theirs = next((c.get('color') for c in self.lobby if str(c.get('id')) == str(event.get('id'))), None)
-                self.repeat_color = {'White': 'Black', 'Black': 'White'}.get(theirs, 'Random')
+                self.repeat_color = {'White': 'Black', 'Black': 'White'}.get(theirs, 'Random') if event.get('open') else None
                 self.log.append('Accepted a challenge%s.' % (' from ' + str(event.get('from'))[:40] if event.get('from') else ''))
             elif kind == 'game' and GAME_ID.match(str(event.get('id'))):
                 gid = event['id']
                 if gid not in self.games and not event.get('finished'):
-                    if self.repeat and self.repeat_target is None:
-                        self.repeat_target = self._repeat_from(event, self.repeat_color)
+                    if self.repeat_color:
+                        self.games.setdefault(gid, {'id': gid, 'last_move': None})['open_color'] = self.repeat_color
+                        if self.repeat and self.repeat_target is None:
+                            self.repeat_target = self._repeat_from(event, self.repeat_color)
+                        self.repeat_color = None
                     withdraws += [c['id'] for c in self.lobby if c.get('mine')]
                     self.lobby = [c for c in self.lobby if not c.get('mine')]
                     resync = True  # the list may be stale: ask again, and anything of ours still waiting goes too
