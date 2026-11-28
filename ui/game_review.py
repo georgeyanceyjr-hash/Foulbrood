@@ -69,11 +69,18 @@ class Review:
         recorded=self.source=='in_game'
         return dict(source=self.source,recorded_count=len(self.in_game_history),restored=bool(self.portable_engine),resume_engine_missing=missing and not recorded,can_resume=self.can_resume(),engine=self.engine.get('name',''),external=not self.portable_engine['builtin'] if self.portable_engine else self.engine.get('id')!='Computer',remaining_seconds=remaining,side_busy=bool(getattr(self,'side_busy',False)),working_ply=self.working_ply,active=True,status='recorded' if recorded else self.status,error=self.error,total=self.total,single_working=getattr(self,'single_working',None),single_queue=list(getattr(self,'single_queue',[]) or []),rows=[] if recorded else self.rows.copy()+[r for p,r in sorted(getattr(self,'single',{}).items()) if p>len(self.rows)],points=history_points(self.in_game_history) if recorded else self.points.copy(),milliseconds=self.milliseconds,stage=self.stage,extras=list(getattr(self,'extras',{}).values()))
 
+    def follow_time(self):
+        """Extra searches (a tried move, the engine's line, a move reviewed on its own) use the time chosen now,
+        not the time the review was started with."""
+        ms=getattr(self.app,'analysis_ms',None)
+        if isinstance(ms,int) and ms>0 and ms!=86400000:self.milliseconds=ms
+
     def side(self,kind,ply,move=None,length=4):
         """One extra search beside the finished review: the engine's line after its preferred move
         ('line'), or a different move the user wants graded ('try')."""
         if self.status=='running':raise ValueError('Stop the review first.')
         if getattr(self,'side_busy',False):raise ValueError('Still working on the last request.')
+        self.follow_time()
         row=next((r for r in self.rows if r['ply']==ply),None) or getattr(self,'single',{}).get(ply)
         if not row and not (isinstance(ply,int) and 1<=ply<=self.total):raise ValueError('Review this move first.')
         if not hasattr(self,'extras'):self.extras={}
@@ -278,6 +285,7 @@ class Review:
         """Review moves the main review has not reached yet, one at a time, in the order they were clicked."""
         if self.status=='running':return
         if not (1<=ply<=self.total) or ply<=len(self.rows) or ply in getattr(self,'single',{}):return
+        self.follow_time()
         queue=getattr(self,'single_queue',None)
         if queue is None:queue=self.single_queue=[]
         if ply in queue or ply==getattr(self,'single_working',None):return
