@@ -22,7 +22,7 @@ try:  # the History tab's store; refreshed whenever this module is reloaded
 except Exception:  # pragma: no cover - history must never stop the bot
     library = None
 
-BOT_DIR = Path(os.environ.get('FOULBROOD_BOT_DIR', str(Path.home() / 'Documents/Codex/FoulBroodData/hivegame-bot')))
+BOT_DIR = Path(os.environ.get('FOULBROOD_BOT_DIR', str(Path(os.environ.get('FOULBROOD_DATA_DIR', str(Path.home() / 'Documents/Codex/FoulBroodData'))) / 'hivegame-bot')))
 CLIENT_DIR = BOT_DIR / 'client'
 EXE = '.exe' if os.name == 'nt' else ''
 BUILT = CLIENT_DIR / 'target' / 'release' / ('hive-hydra' + EXE)

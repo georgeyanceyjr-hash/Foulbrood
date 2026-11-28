@@ -32,9 +32,20 @@ def main():
     ap.add_argument('--launcher', type=Path, required=True)
     ap.add_argument('--toolchain', type=Path, required=True)
     ap.add_argument('--rust-docs', type=Path, required=True)
+    # A release carries everything prebuilt (engines with nets and books, the bot client): nothing builds on the PC.
+    ap.add_argument('--release', action='store_true')
+    ap.add_argument('--engines', type=Path, help='folder with ThoraxRex, ThoraxRex-NoBook and ThoraxRex-Formi (thoraxrex.exe each)')
+    ap.add_argument('--bot', type=Path, help='prebuilt hive-hydra.exe for Windows x64')
     args = ap.parse_args()
+    folders = ('ThoraxRex', 'ThoraxRex-NoBook', 'ThoraxRex-Formi')
+    if args.release:
+        if not (args.engines and args.bot):
+            ap.error('--release requires --engines and --bot')
+        for name in folders:
+            pe_x64(args.engines/name/'thoraxrex.exe')
+        pe_x64(args.bot)
     root = Path(__file__).resolve().parents[1]
-    app = args.destination/'FoulBrood-GUI-Beta-3-Windows-x64'
+    app = args.destination/('FoulBrood-II-v1.0-Windows-x64' if args.release else 'FoulBrood-GUI-Beta-3-Windows-x64')
     if app.exists():
         ap.error('Use a new staging directory; destination already exists.')
     pe_x64(args.board_helper)
@@ -46,10 +57,7 @@ def main():
     resources = app/'Resources'
     (resources/'ui').mkdir(parents=True)
     (resources/'target/release').mkdir(parents=True)
-    names = ['platform_support.py','external_engines.py','engines.js','hivegame.py',
-             'game_review.py','review_file.py','live_analysis.py','review.js',
-             'opening_book.py','analytic.py','server.py','import_game.py','export_game.py',
-             'notation.py','index.html','style.css','app.js','pieces.js','foulbrood-hive.png','FoulBrood.ico']
+    names = sorted(p.name for p in (root/'ui').iterdir() if p.is_file() and p.suffix in {'.py','.js','.css','.html','.json','.png','.svg','.ico'} and not p.name.startswith('test_') and p.name not in {'package_app.py','package_windows.py','make_icons.py','check_viewer.py'})  # every runtime file, so nothing new is left out
     for name in names:
         shutil.copy2(root/'ui'/name, resources/'ui'/name)
     shutil.copytree(root/'ui/vendor', resources/'ui/vendor', ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
@@ -82,7 +90,11 @@ def main():
     unwind = args.toolchain/'x86_64-w64-mingw32/bin/libunwind.dll'
     pe_x64(unwind)
     shutil.copy2(unwind, resources/'target/release/libunwind.dll')
-    shutil.copy2(args.launcher, app/'FoulBrood GUI.exe')
+    shutil.copy2(args.launcher, app/('FoulBrood II.exe' if args.release else 'FoulBrood GUI.exe'))
+    if args.release:
+        shutil.copytree(args.engines, resources/'engines/windows-x64', ignore=lambda d, names: [n for n in names if Path(d) == args.engines and n not in folders])
+        (resources/'bot/windows-x64').mkdir(parents=True)
+        shutil.copy2(args.bot, resources/'bot/windows-x64/hive-hydra.exe')
     licenses = resources/'Licenses'
     licenses.mkdir()
     shutil.copy2(root/'LICENSE', licenses/'FoulBrood-MIT.txt')
@@ -93,7 +105,10 @@ def main():
     (licenses/'Visual-Hive.txt').write_text('Analytic notation converter. Source included in Resources/ui/vendor/visual_hive.\n', encoding='utf-8')
     files = {str(p.relative_to(app)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(app.rglob('*')) if p.is_file()}
     build_id = hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()[:16]
-    (resources/'beta.json').write_text(json.dumps(dict(version='0.1.0-beta.3-windows-preview', build_id=build_id, architecture='x86_64', engines_included=False),indent=2)+'\n',encoding='utf-8')
+    if args.release:
+        (resources/'release.json').write_text(json.dumps(dict(version='1.0', build_id=build_id, architecture='x86_64', engines_included=True),indent=2)+'\n',encoding='utf-8')
+    else:
+        (resources/'beta.json').write_text(json.dumps(dict(version='0.1.0-beta.3-windows-preview', build_id=build_id, architecture='x86_64', engines_included=False),indent=2)+'\n',encoding='utf-8')
     (app/'START-HERE.txt').write_text('''FoulBrood GUI — Beta 3 Windows preview
 
 1. Right-click the ZIP and choose Extract All.

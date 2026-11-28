@@ -11,15 +11,28 @@ import shutil
 import subprocess
 
 root=Path(__file__).resolve().parents[1]
-ap=argparse.ArgumentParser();ap.add_argument('destination');ap.add_argument('--beta',action='store_true');ap.add_argument('--python-distribution',type=Path);args=ap.parse_args()
+ap=argparse.ArgumentParser();ap.add_argument('destination');ap.add_argument('--beta',action='store_true');ap.add_argument('--python-distribution',type=Path)
+# A release carries everything prebuilt, so nothing is built or downloaded on the user's computer: Python,
+# the three FoulBrood engines (with their nets and books) and the hivegame.com bot client.
+ap.add_argument('--release',action='store_true');ap.add_argument('--engines',type=Path,help='folder with ThoraxRex, ThoraxRex-NoBook and ThoraxRex-Formi')
+ap.add_argument('--bot',type=Path,help='prebuilt hive-hydra for macOS arm64');args=ap.parse_args()
 if args.beta and not args.python_distribution:ap.error('--beta requires --python-distribution')
-app=Path(args.destination)/('FoulBrood GUI Beta.app' if args.beta else 'FoulBrood.app');contents=app/'Contents'
+ENGINE_FOLDERS=('ThoraxRex','ThoraxRex-NoBook','ThoraxRex-Formi')
+if args.release:
+    if not (args.python_distribution and args.engines and args.bot):ap.error('--release requires --python-distribution, --engines and --bot')
+    for name in ENGINE_FOLDERS:
+        exe=args.engines/name/'thoraxrex'
+        if not exe.is_file():ap.error(f'missing prebuilt engine: {exe}')
+        reply=subprocess.run([str(exe)],input='info\nexit\n',capture_output=True,text=True,timeout=60).stdout
+        if 'id ' not in reply:ap.error(f'{exe} did not answer the UHP info command')
+    if not args.bot.is_file():ap.error(f'missing prebuilt bot client: {args.bot}')
+app=Path(args.destination)/('FoulBrood GUI Beta.app' if args.beta else 'FoulBrood II.app' if args.release else 'FoulBrood.app');contents=app/'Contents'
 if app.exists():raise SystemExit('Destination app already exists; use a new staging directory.')
 (contents/'MacOS').mkdir(parents=True,exist_ok=True)
 resources=contents/'Resources'
 (resources/'ui').mkdir(parents=True,exist_ok=True)
 (resources/'target/release').mkdir(parents=True,exist_ok=True)
-for name in ['platform_support.py','external_engines.py','engines.js','hivegame.py','game_review.py','review_file.py','live_analysis.py','review.js','opening_book.py','draft_opening_book.json','analytic.py','server.py','import_game.py','export_game.py','notation.py','index.html','style.css','app.js','pieces.js','foulbrood-hive.png']:
+for name in sorted(p.name for p in (root/'ui').iterdir() if p.is_file() and p.suffix in {'.py','.js','.css','.html','.json','.png','.svg','.ico'} and not p.name.startswith('test_') and p.name not in {'package_app.py','package_windows.py','make_icons.py','check_viewer.py'}):
     shutil.copy2(root/'ui'/name,resources/'ui'/name)
 # Inline header art so existing running app versions can refresh without losing games.
 html=resources/'ui/index.html'
@@ -37,7 +50,10 @@ with (contents/'Info.plist').open('wb') as f:
     plistlib.dump(dict(CFBundleExecutable='FoulBrood',CFBundleIdentifier='local.foulbrood.gui.beta' if args.beta else 'local.foulbrood.board',
                       CFBundleName='FoulBrood II',CFBundleIconFile='FoulBrood',CFBundleDisplayName='FoulBrood II',CFBundlePackageType='APPL',
                       CFBundleVersion=VIEWER_VERSION,CFBundleShortVersionString=VIEWER_VERSION,LSMinimumSystemVersion='11.0'),f)
-if args.beta:
+if args.release:
+    shutil.copytree(args.engines,resources/'engines/macos-arm64',ignore=lambda d,names:[n for n in names if d==str(args.engines) and n not in ENGINE_FOLDERS])
+    (resources/'bot/macos-arm64').mkdir(parents=True);shutil.copy2(args.bot,resources/'bot/macos-arm64/hive-hydra')
+if args.beta or args.release:
     distribution=args.python_distribution
     metadata=json.loads((distribution/'PYTHON.json').read_text())
     if metadata['target_triple']!='aarch64-apple-darwin':raise SystemExit('Beta 3 requires Apple Silicon Python.')
@@ -50,10 +66,11 @@ if args.beta:
     shutil.copytree(distribution/'licenses',licenses/'Python')
     shutil.copy2(distribution/'PYTHON.json',licenses/'Python-distribution.json')
     (licenses/'Visual-Hive.txt').write_text('Analytic notation converter. Source included in Resources/ui/vendor/visual_hive.\n')
-    (resources/'ui/index.html').write_text((resources/'ui/index.html').read_text().replace('<title>FoulBrood · Hive</title>','<title>FoulBrood GUI · Beta 3</title>'))
+    if args.beta:(resources/'ui/index.html').write_text((resources/'ui/index.html').read_text().replace('<title>FoulBrood · Hive</title>','<title>FoulBrood GUI · Beta 3</title>'))
     files={str(p.relative_to(resources)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(resources.rglob('*')) if p.is_file()}
     build_id=hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()[:16]
-    (resources/'beta.json').write_text(json.dumps(dict(version='0.1.0-beta.3',build_id=build_id,architecture='arm64',engines_included=False,python_version=metadata['python_version']),indent=2)+'\n')
+    if args.release:(resources/'release.json').write_text(json.dumps(dict(version=VIEWER_VERSION,build_id=build_id,architecture='arm64',engines_included=True,python_version=metadata['python_version']),indent=2)+'\n')
+    else:(resources/'beta.json').write_text(json.dumps(dict(version='0.1.0-beta.3',build_id=build_id,architecture='arm64',engines_included=False,python_version=metadata['python_version']),indent=2)+'\n')
     # Ad-hoc integrity signatures are local and do not claim Developer ID/notarization.
     for path in sorted(app.rglob('*')):
         if path.is_file() and not path.is_symlink():
