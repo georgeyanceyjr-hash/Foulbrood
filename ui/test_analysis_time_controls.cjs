@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 let writes=0;
 function tracked(initial){return new Proxy(initial,{set(o,k,v){writes++;o[k]=v;return true}})}
-const matchTiming=tracked({disabled:false}),select=tracked({disabled:false,value:'60000',title:'',querySelector:()=>matchTiming});
+const matchTiming=tracked({disabled:false}),select=tracked({disabled:false,value:'60000',title:'',querySelector:q=>q.includes('"-1"')?matchTiming:null});
 const document={activeElement:null};
 const ctx=vm.createContext({$:()=>select,document});
 const code=fs.readFileSync(__dirname+'/engines.js','utf8');
@@ -44,5 +44,5 @@ for(const ms of [600000,3600000,86400000]){render({analysis_ms:ms});assert.equal
 const html=fs.readFileSync(__dirname+'/index.html','utf8');
 const choices=html.match(/<select id="analysisTime">([\s\S]*?)<\/select>/)[1];
 assert(!choices.includes('Until stopped'));
-assert(choices.endsWith('<option value="-1">Match timing</option>'));
+assert(choices.startsWith('<option value="-1">Match timing</option>')); // Match timing is the first choice (Local's default)
 console.log('PASS: long fixed times and Play-only Match timing; unavailable in Position and Review.');
