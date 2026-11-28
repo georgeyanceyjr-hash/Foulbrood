@@ -29,14 +29,16 @@ window.renderEngines=s=>{
  const connected=[...(s.engines||[]).filter(e=>e.connected)];
  const arranged=String(s.review_game||s.game||'').split(';')[0].includes('~'),canReview=e=>!!e?.review_supported&&(!arranged||e.setup_supported===true); // an arranged position needs an engine that can start from one
  const selectedEngine=connected.find(e=>e.id===s.analysis_engine),available=!!selectedEngine,reviewUnsupported=!!s.game_review&&!canReview(selectedEngine);
+ const startsArranged=e=>!!e&&(e.id==='Computer'||e.setup_supported===true),positionUnsupported=s.mode==='analysis'&&!s.game_review&&arranged&&available&&!startsArranged(selectedEngine); // Position page: this engine can't start from the arranged position
  const choices=s.game_review?connected.filter(canReview):connected;
- const select=$('insightEngine'),choiceKey=JSON.stringify([!!s.game_review,arranged,reviewUnsupported?selectedEngine?.id:null,choices.map(e=>[e.id,e.name])]);
+ const select=$('insightEngine'),choiceKey=JSON.stringify([!!s.game_review,arranged,s.mode,reviewUnsupported?selectedEngine?.id:null,choices.map(e=>[e.id,e.name])]);
  if(select.dataset.choices!==choiceKey){select.replaceChildren();if(s.game_review&&selectedEngine&&!canReview(selectedEngine)){const option=document.createElement('option');option.value=selectedEngine.id;option.textContent=selectedEngine.name+(selectedEngine.review_supported?' · no arranged positions':' · no game review');option.disabled=true;select.append(option)}for(const e of choices){const option=document.createElement('option');option.value=e.id;option.textContent=e.name;select.append(option)}if(!choices.length){const option=document.createElement('option');option.textContent=s.game_review?'No game review engine connected':'No engine connected';select.append(option)}select.dataset.choices=choiceKey;}select.disabled=!choices.length;if(available&&document.activeElement!==select&&select.value!==s.analysis_engine)select.value=s.analysis_engine;
  $('insightEngineChoice').hidden=!(choices.length>1||s.game_review&&choices.length>0&&!canReview(selectedEngine));
  $('insightEngineName').hidden=!$('insightEngineChoice').hidden||!selectedEngine;$('insightEngineName').textContent=selectedEngine?.name||'';
- const panel=$('engineInsightContent');panel.classList.toggle('engine-disconnected',!available||reviewUnsupported);
+ const panel=$('engineInsightContent');panel.classList.toggle('engine-disconnected',!available||reviewUnsupported||positionUnsupported);
  let notice=$('engineDisconnectedNotice');if(!notice){notice=document.createElement('div');notice.id='engineDisconnectedNotice';notice.setAttribute('role','status');panel.append(notice)}
- notice.hidden=available&&!reviewUnsupported;notice.textContent=reviewUnsupported&&available?(selectedEngine.review_supported?'This engine can\'t review an arranged position.':'Current engine does not support game review.'):'No engine connected. Connect an engine in the Engine tab.';
+ if(positionUnsupported)$('analyze').disabled=true;
+ notice.hidden=available&&!reviewUnsupported&&!positionUnsupported;notice.textContent=reviewUnsupported&&available?(selectedEngine.review_supported?'This engine can\'t review an arranged position.':'Current engine does not support game review.'):positionUnsupported?'This engine can\'t start from an arranged position.':'No engine connected. Connect an engine in the Engine tab.';
  if(s.game_review&&(!available||reviewUnsupported&&!choices.length))notice.textContent+=' Verified for game review: Mzinga and Nokamute.';
  $('engineReviewWarning').hidden=s.mode==='analysis'||!!s.game_review||!available||!!selectedEngine?.review_supported;$('engineReviewWarning').textContent='This engine does not support game review.';
  $('bookEnabled').closest('label').hidden=!!s.game_review||s.analysis_engine!=='Computer';
