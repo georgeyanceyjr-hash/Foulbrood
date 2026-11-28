@@ -19,6 +19,15 @@ $('analysisTab').onclick=async()=>{await action({action:'mode',mode:'analysis'})
  if(want==='review'&&state?.mode==='analysis'&&!state.game_review)await action({action:'review_enter'});
  else if(want!=='review'&&state?.game_review)await action({action:'review_exit'});
  if(want==='arrange'&&!editorDraft&&state?.mode==='analysis')openPositionSetup(false)};
+// Opening FoulBrood (or reloading the page) while Analysis is showing: back to the section that was chosen, the same
+// as clicking the Analysis tab does.
+function restoreAnalysisWorkspace(s){
+ if(restoreAnalysisWorkspace.done||!s)return;restoreAnalysisWorkspace.done=true;if(s.mode!=='analysis')return;
+ const want=analysisWorkspace();
+ setTimeout(async()=>{try{
+  if(want==='review'&&!state?.game_review)await action({action:'review_enter'});
+  else if(want!=='review'&&state?.game_review)await action({action:'review_exit'});
+  if(want==='arrange'&&!editorDraft&&state?.mode==='analysis')openPositionSetup(false)}catch(e){}},0)}
 $('inGameAnalysis').onchange=()=>action({action:'review_source',source:$('inGameAnalysis').checked?'in_game':'review'});
 for(const [id,w] of [['cancelSetup','position'],['applySetup','position'],['startSetup','arrange'],['rearrangeSetup','arrange']])$(id)?.addEventListener('click',e=>{if(e.isTrusted)analysisWorkspace(w)}); // only the person's own clicks (leaving the page also closes Arrange)
 $('modeReview').onclick=()=>{if(editorDraft)$('cancelSetup').click();analysisWorkspace('review');action({action:'review_enter'})};
@@ -78,6 +87,7 @@ function renderReviewMarks(s){
 }
 
 window.renderGameReview=s=>{
+ try{restoreAnalysisWorkspace(s)}catch(e){}
  const review=s.game_review,active=!!review,editing=!!editorDraft;
  $('analysisModes').hidden=s.mode!=='analysis';$('startSetup').hidden=true;
  for(const [id,on]of [['modeAnalyze',!active&&!editing],['modeSetup',editing],['modeReview',active]])$(id).setAttribute('aria-pressed',String(on));
@@ -95,7 +105,7 @@ window.renderGameReview=s=>{
  $('stopAnalysis').textContent=active?'Stop review':'Stop analysis';$('stopAnalysis').onclick=()=>action({action:active?'review_stop':'stop_analysis'});
  if(!active)return;
  $('analysisSetup').hidden=false;$('historyPanel').hidden=false;
- $('analyze').disabled=!review.total;$('stopAnalysis').hidden=true;
+ $('analyze').disabled=!review.total||(String(s.review_game||s.game||'').split(';')[0].includes('~')&&!((s.engines||[]).find(e=>e.id===s.analysis_engine)||{}).setup_supported&&review.status!=='running');$('stopAnalysis').hidden=true;
  $('hintsLabel').hidden=true;$('bookEnabled').closest('label').hidden=true;$('calculateInstead').hidden=true;
  {const rp=$('reviewProgress'),txt=review.source==='in_game'?`In-game analysis · ${review.recorded_count}`:review.resume_engine_missing?'Engine not connected':review.error||(!review.total?'':review.status==='running'?(review.working_ply&&review.total?`Move ${Math.min(review.working_ply,review.total)} of ${review.total}`:'Starting review…'):review.status==='complete'?`${review.total} moves reviewed`:review.status==='stopped'?`Stopped · ${reviewDone(review)} of ${review.total}`:`${review.total} moves`);if(txt||!rp.querySelector('.start-links')){rp.textContent=txt;rp.title=txt}}
  if(!review.total&&!review.error&&review.source!=='in_game'&&!review.resume_engine_missing)reviewStartLinks();

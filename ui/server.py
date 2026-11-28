@@ -644,6 +644,7 @@ class App:
             if action=='review_start':
                 selected=self.engines.get(self.engines.analysis_engine)
                 if not selected or not selected.get('connected') or not selected.get('review_supported'):raise ValueError('Select an engine that supports game review.')
+                if '~' in s.review_game.split(';')[0] and not self.engines.supports_setup(selected['id']):raise ValueError("This engine can't review an arranged position.")
                 self.engines.check_variant(selected['id'],s.data['game'].split(';')[0])
             if action in ('analyze','hints','continuous_hints','calculate_instead') and not self.engines.connected(self.engines.analysis_engine):
                 raise ValueError('Connect an engine in Engine to use analysis.')
@@ -713,6 +714,7 @@ class App:
                 if self.mode!='analysis' or self.review:raise ValueError('Open the Position page first.')
                 kind=payload.get('kind');move=payload.get('move')
                 if kind not in ('line','try') or (kind=='try' and not isinstance(move,str)):raise ValueError('Invalid request.')
+                if '~' in s.data['game'].split(';')[0] and not self.engines.supports_setup(self.engines.analysis_engine):raise ValueError("This engine can't start from an arranged position.")
                 if self.position_try is None:self.position_try=PositionTry(self,snapshot,ROOT)
                 self.stop_insight_worker()  # one engine search at a time
                 length=payload.get('length') if type(payload.get('length')) is int else 4

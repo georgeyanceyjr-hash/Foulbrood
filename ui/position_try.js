@@ -46,7 +46,8 @@
  const button=(label,title,click,pressed)=>{const b=document.createElement('button');b.type='button';b.className='small';b.textContent=label;if(title)b.title=title;b.onclick=click;if(pressed)b.setAttribute('aria-pressed','true');return b};
  const text=m=>{try{return shownMove(m)}catch(e){return m}};
  function renderPositionExtra(s){
-  const usable=active(s)&&!!s.analysis_engine&&s.state!=='WhiteWins'&&s.state!=='BlackWins'&&s.state!=='Draw'&&!(s.engines||[]).every(e=>!e.connected);
+  const engine=(s.engines||[]).find(e=>e.id===s.analysis_engine),arranged=String(s.game||'').split(';')[0].includes('~');
+  const usable=active(s)&&!!engine&&!(arranged&&engine.id!=='Computer'&&engine.setup_supported!==true)&&s.state!=='WhiteWins'&&s.state!=='BlackWins'&&s.state!=='Draw'&&!(s.engines||[]).every(e=>!e.connected);
   if(ptTry&&(!usable||s.game!==ptTry))ptTry=null;
   if(ptOn&&(!usable||s.game!==ptOn))ptOn=null;
   if(ptPreview&&(!usable||s.game!==ptPreview.game)){ptPreview=null;lastBoardKey=''}
