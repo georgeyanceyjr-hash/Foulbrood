@@ -1,6 +1,7 @@
 from external_engines import EngineLibrary, UHP, inspect_engine, configure_reporting, parse_score, discover_engines, canonical_move
 from opening_book import OpeningBook
 from game_review import Review
+from position_try import PositionTry
 #!/usr/bin/env python3
 """Loopback-only local board. Python standard library; no accounts or services."""
 from import_game import read_export, reported_result, player_names
@@ -161,6 +162,7 @@ class App:
             self.play.players = ['Human', 'Human']
         self.analysis = None
         self.review = None
+        self.position_try = None  # Try a move and Engine line on the Position page
         self.saved_reviews = {}
         self.mode = 'play'
         self.revision = 0
@@ -607,7 +609,7 @@ class App:
                 self.launch_search('computer',match_budget_ms(s.clock.values()[s.data['side']],s.clock.increment,s.data['ply']))
                 if self.job=='computer' and self.hints and not self.hint_paused and not self.error:
                     self.launch_parallel_insight(self.analysis_ms)
-            elif self.hints and not self.hint_paused and self.hint is None and not self.error:
+            elif self.hints and not self.hint_paused and self.hint is None and not self.error and not (self.mode=='analysis' and self.position_try and self.position_try.busy):  # one engine search at a time
                 self.launch_search('hint',self.analysis_ms)
 
     def view(self):
@@ -627,7 +629,7 @@ class App:
             insight=self.insight_worker or self
             recorded=reviewing or self.mode=='play' and s.finished or self.review and self.review.source=='in_game'
             finished=shown['ply']==len(s.review_game.split(';')[3:]) and (s.finished or s.reported_result in (*TERMINAL,'1-0','0-1','1/2-1/2'))
-            return dict(**shown,move_ratings=self.move_ratings(s),saved_review_rows=self.saved_review_rows(s),recorded_analysis=visible_history(s.analysis_history,shown['ply'],finished=finished) if recorded else None,use_recorded_analysis=bool(recorded),review_work_available=bool(self.reviews_with_work()),analysis_review_available=self.analysis_review_available(),parallel_insight_allowed=self.parallel_insight_allowed(),insight_job=insight.job if insight.job=='hint' else None,engine_thoughts=[dict(t,elapsed=max(0,time.monotonic()-t['started']) if t['status']=='thinking' else (t.get('evaluation') or {}).get('seconds',0)) if t else None for t in s.thoughts],engines=[dict(e,connected=bool(e.get('connected')) and (e['id']=='Computer' or not e.get('path') or Path(e['path']).exists())) for e in self.engines.entries],builtin_connected=self.engines.builtin_connected,builtin_present=self.engines.builtin_present,analysis_engine=self.engines.analysis_engine,game_review=self.review.view() if self.review else None,setup_placed=s.setup_placed,reviewing=reviewing,review_game=s.review_game,live_game=s.data['game'],live_side=s.data['side'],mode=self.mode,players=s.players,time_control=s.time_control,
+            return dict(**shown,move_ratings=self.move_ratings(s),saved_review_rows=self.saved_review_rows(s),recorded_analysis=visible_history(s.analysis_history,shown['ply'],finished=finished) if recorded else None,use_recorded_analysis=bool(recorded),review_work_available=bool(self.reviews_with_work()),analysis_review_available=self.analysis_review_available(),parallel_insight_allowed=self.parallel_insight_allowed(),insight_job=insight.job if insight.job=='hint' else None,engine_thoughts=[dict(t,elapsed=max(0,time.monotonic()-t['started']) if t['status']=='thinking' else (t.get('evaluation') or {}).get('seconds',0)) if t else None for t in s.thoughts],engines=[dict(e,connected=bool(e.get('connected')) and (e['id']=='Computer' or not e.get('path') or Path(e['path']).exists())) for e in self.engines.entries],builtin_connected=self.engines.builtin_connected,builtin_present=self.engines.builtin_present,analysis_engine=self.engines.analysis_engine,game_review=self.review.view() if self.review else None,position_try=self.position_try.view(s.data['game']) if self.position_try and self.mode=='analysis' and not self.review else None,setup_placed=s.setup_placed,reviewing=reviewing,review_game=s.review_game,live_game=s.data['game'],live_side=s.data['side'],mode=self.mode,players=s.players,time_control=s.time_control,
                         clocks=s.clock.values(),running=s.running,timeout_side=s.timeout_side,resigned_side=s.resigned_side,
                         import_info=s.import_info,player_names=s.player_names,reported_result=s.reported_result,play_finished=self.mode=='play' and s.finished,
                         completed_state='Draw' if getattr(s,'draw_agreed',False) else s.review_game.split(';')[1],draw_agreed=bool(getattr(s,'draw_agreed',False)),review_total=len(s.review_game.split(';')[3:]),
@@ -652,6 +654,7 @@ class App:
             if warning and payload.get('confirm_review_clear') is not True:
                 return dict(review_confirmation=warning)
             if action=='engine_select':
+                if self.position_try:self.position_try.stop()  # a different engine: what it was working on stops
                 self.capture_live_insights()
                 key=payload.get('id')
                 if not self.engines.connected(key):raise ValueError('Connect this engine first.')
@@ -705,6 +708,19 @@ class App:
                 script=Path.home()/'Documents'/'Codex'/'FoulBroodData'/'hivegame-bot'/'restart-viewer.sh'
                 if not script.exists():raise ValueError('The restart helper is missing.')
                 subprocess.Popen(['/bin/bash',str(script)],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True)
+            elif action=='position_side':
+                # Position page: grade a move tried on the board, or find the engine line, from the position shown.
+                if self.mode!='analysis' or self.review:raise ValueError('Open the Position page first.')
+                kind=payload.get('kind');move=payload.get('move')
+                if kind not in ('line','try') or (kind=='try' and not isinstance(move,str)):raise ValueError('Invalid request.')
+                if self.position_try is None:self.position_try=PositionTry(self,snapshot,ROOT)
+                self.stop_insight_worker()  # one engine search at a time
+                length=payload.get('length') if type(payload.get('length')) is int else 4
+                self.position_try.side(kind,s.data['game'],move,length);self.revision+=1
+            elif action=='position_stop':
+                if self.position_try:self.position_try.stop()
+            elif action=='position_try_forget':
+                if self.position_try and isinstance(payload.get('move'),str):self.position_try.forget(s.data['game'],payload['move'])
             elif action=='review_side':
                 if not self.review or self.mode!='analysis':raise ValueError('Open Game review first.')
                 kind=payload.get('kind');ply=payload.get('ply');move=payload.get('move')
@@ -953,6 +969,7 @@ class App:
                     raise ValueError('This game has already ended.')
                 self.pause();s.resigned_side=side
             elif action in ('hints','insight_time','continuous_hints','analyze','stop_analysis'):
+                if self.position_try and (action in ('stop_analysis','insight_time','analyze') or action in ('hints','continuous_hints') and payload.get('enabled')):self.position_try.stop()  # Stop, a new thinking time or new analysis: Try a move and the engine line stop
                 if action=='insight_time' and (self.job=='hint' or (self.insight_worker and self.insight_worker.job=='hint') or (self.review and self.review.status=='running')):
                     raise ValueError('Stop analysis before changing the thinking time.')
                 milliseconds=int(payload.get('milliseconds',self.analysis_ms))
@@ -1124,7 +1141,7 @@ def main():
             elif path=='/api/state':self.send(200,json.dumps(app.view()).encode())
             elif path=='/health':self.send(200,json.dumps(dict(app='foulbrood-local-board',bundle_path=str(ROOT),build_id=os.environ.get('FOULBROOD_BUILD_ID','development'))).encode())
             elif path=='/foulbrood-hive.png':self.send(200,(ROOT/'ui/foulbrood-hive.png').read_bytes(),'image/png')
-            elif path in ('/app.js','/pieces.js','/review.js','/engines.js','/hivebot.js','/style.css'):
+            elif path in ('/app.js','/pieces.js','/review.js','/engines.js','/hivebot.js','/position_try.js','/style.css'):
                 self.send(200,(ROOT/'ui'/path[1:]).read_bytes(),'text/javascript' if path.endswith('js') else 'text/css')
             else:self.send(404,b'{}')
         def do_POST(self):

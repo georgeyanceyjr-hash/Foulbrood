@@ -1270,3 +1270,23 @@ aside label.hb-unavailable{opacity:.45;cursor:default}
 body.hb-live #playerActions{display:none!important}
 #hbBoardActions[hidden]{display:none}
 body:not(.hb-live) #hbBoardActions{display:none!important}
+
+/* Try a move and Engine line on the Position page: the same look as in Game review */
+#positionExtra{display:grid;gap:6px;margin:8px 0 0}
+#positionExtra .review-extra-row{display:flex;gap:6px;flex-wrap:wrap}
+aside #positionExtra button{width:auto;margin:0;min-height:28px;padding:5px 9px;font-size:10px}
+aside #positionExtra button[aria-pressed="true"]{background:var(--hazard);border-color:var(--hazard);color:var(--pitch)}
+#positionExtra .review-line{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#positionExtra .review-line-label{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);min-width:3.6em}
+aside #positionExtra .review-line button{font-family:ui-monospace,monospace;font-size:11px;letter-spacing:0;text-transform:none;font-weight:600}
+#positionExtra .review-try-verdict{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;--verdict-good:#2fae52;--verdict-mid:#d9a900;--verdict-poor:#e8842a;--verdict-bad:#e0392b}
+#positionExtra .review-try-verdict[data-verdict="good"]{color:var(--verdict-good)}#positionExtra .review-try-verdict[data-verdict="mid"]{color:var(--verdict-mid)}
+#positionExtra .review-try-verdict[data-verdict="poor"]{color:var(--verdict-poor)}#positionExtra .review-try-verdict[data-verdict="bad"]{color:var(--verdict-bad)}
+#positionExtra .review-line-title{display:block;min-width:0;margin-top:2px}
+aside #positionExtra .review-line-clear{display:inline-block;width:auto;min-height:0;height:auto;margin:0 0 0 6px;padding:0 3px;border:0;background:none;color:var(--muted);font-size:12px;font-weight:700;line-height:1;letter-spacing:0;vertical-align:baseline;cursor:pointer}
+aside #positionExtra .review-line-clear:hover{color:var(--ink);background:none}
+#positionExtra .review-tried{flex-wrap:nowrap}
+#positionExtra .review-tried .review-try-verdict{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+aside #positionExtra .review-tried .review-line-clear{margin-left:auto;font-size:14px}
+aside #positionExtra select.review-line-length{width:auto;min-height:0;height:28px;padding:2px 6px;font-size:12px;margin:0}
+#positionExtra{display:grid;gap:8px;margin-top:12px}
