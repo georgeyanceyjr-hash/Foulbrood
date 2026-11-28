@@ -383,7 +383,7 @@
  // The bot's messages are shown as banners on the board (while Online is open), not as text in its box.
  {const last={};const banner=id=>{const text=(el(id).textContent||'').trim();if(!text||text===last[id])return;
    if(!document.body.classList.contains('hb-live'))return; // shown when Online is open
-   last[id]=text;if(typeof toast==='function')toast(text.replace(/\s*\n\s*/g,' · '))};
+   last[id]=text;if(typeof toast==='function'){toast(text.replace(/\s*\n\s*/g,' · '));const n=document.getElementById('toast');if(n)n.dataset.bot='1'}};
   for(const id of ['hbStatus','hbLog'])new MutationObserver(()=>banner(id)).observe(el(id),{childList:true,characterData:true,subtree:true});
   new MutationObserver(()=>{if(document.body.classList.contains('hb-live')){banner('hbLog');banner('hbStatus')}}).observe(document.body,{attributes:true,attributeFilter:['class']})}
  window.foulbroodLiveEvals=s=>{try{const card=boardCard(s);if(!card)return null;return {side:card.white===bot.user?0:1,evals:card.evals||{},hand:card.hand||[],opp:oppRatings[card.id]||{}}}catch(e){return null}};
@@ -1023,7 +1023,9 @@ window.foulbroodSfx=(()=>{
   // One message on the board, everywhere: the move being shown when stepped back, else the result, else the game in progress.
   const ply=s.ply||0,total=s.review_total??ply,br=document.getElementById('boardResult');
   let text='';
-  if(typeof editorDraft!=='undefined'&&editorDraft)text='Arrange a position';
+  const note=document.getElementById('toast'); // every board announcement goes in this gold tag (the toast itself is not shown)
+  if(note&&!note.hidden&&note.textContent.trim()&&!(note.dataset.bot==='1'&&!document.body.classList.contains('hb-live')))text=note.textContent.trim().replace(/\.$/,'');
+  else if(typeof editorDraft!=='undefined'&&editorDraft)text='Arrange a position';
   else if(ply<total)text=`Move ${ply} of ${total}`;
   else if(br&&!br.hidden&&br.textContent)text=br.textContent+' · move '+total;
   else if(state&&!state.progress&&card&&card.result)text=card.result+' · move '+total;
@@ -1046,4 +1048,5 @@ window.foulbroodSfx=(()=>{
  const earlier=window.renderBotThoughts;
  window.renderBotThoughts=s=>{if(earlier)earlier(s);try{look(s)}catch(e){}};
  setInterval(()=>{try{if(typeof state!=='undefined'&&state)look(state)}catch(e){}},1000);
+ {const note=document.getElementById('toast');if(note)new MutationObserver(()=>{try{if(typeof state!=='undefined'&&state)look(state)}catch(e){}}).observe(note,{attributes:true,childList:true,characterData:true,subtree:true})}
 })();
