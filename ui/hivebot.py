@@ -1277,6 +1277,14 @@ def _ensure_built_in(engines):
             elif not entry.get('connected'):
                 entry['connected'] = True
                 engines.save()
+        # A fresh install: FoulBrood Engine Book is the engine for insight, review and Local play.
+        chosen = engines.get(engines.analysis_engine) or {}
+        missing = chosen.get('path') and engines.analysis_engine != 'Computer' and not Path(chosen['path']).exists()  # its program was moved or deleted
+        if engines.analysis_engine in (None, 'Computer') or missing or not engines.connected(engines.analysis_engine):
+            book = next((e for e in engines.entries if e.get('path') == str(BUILT_IN[0]) and e.get('connected')), None)
+            if book:
+                engines.analysis_engine = book['id']
+                engines.save()
     except Exception:
         pass
 

@@ -37,7 +37,7 @@ window.renderEngines=s=>{
  $('insightEngineName').hidden=!$('insightEngineChoice').hidden||!selectedEngine;$('insightEngineName').textContent=selectedEngine?.name||'';
  const panel=$('engineInsightContent');panel.classList.toggle('engine-disconnected',!available||reviewUnsupported||positionUnsupported);
  let notice=$('engineDisconnectedNotice');if(!notice){notice=document.createElement('div');notice.id='engineDisconnectedNotice';notice.setAttribute('role','status');panel.append(notice)}
- if(positionUnsupported)$('analyze').disabled=true;
+ if(positionUnsupported||s.mode==='analysis'&&!s.game_review&&['WhiteWins','BlackWins','Draw'].includes(s.state)&&s.insight_job!=='hint')$('analyze').disabled=true; // nothing to analyze: this engine can't start here, or the game is over
  notice.hidden=available&&!reviewUnsupported&&!positionUnsupported;notice.textContent=reviewUnsupported&&available?(selectedEngine.review_supported?'This engine can\'t review an arranged position.':'Current engine does not support game review.'):positionUnsupported?'This engine can\'t start from an arranged position.':'No engine connected. Connect an engine in the Engine tab.';
  if(s.game_review&&(!available||reviewUnsupported&&!choices.length))notice.textContent+=' Verified for game review: Mzinga and Nokamute.';
  $('engineReviewWarning').hidden=s.mode==='analysis'||!!s.game_review||!available||!!selectedEngine?.review_supported;$('engineReviewWarning').textContent='This engine does not support game review.';

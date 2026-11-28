@@ -187,6 +187,13 @@ class App:
     @property
     def session(self): return self.play if self.mode=='play' else self.analysis
 
+    def fallback_engine(self):
+        """When the selected engine is gone or disconnected: FoulBrood Engine Book, else the first connected engine
+        (one that supports game review while a review is open)."""
+        usable=[e for e in self.engines.entries if e.get('connected') and (not self.review or e.get('review_supported')) and (e.get('id')=='Computer' or Path(e.get('path') or '').exists())]
+        book=next((e for e in usable if Path(e.get('path') or '').parent.name=='ThoraxRex'),None)
+        return (book or (usable[0] if usable else {})).get('id')
+
     def restore_setup(self):
         """Local's players, time control and pieces, and the thinking times, as they were last chosen.
         Each is used only if it still makes sense (a removed engine falls back to the default)."""
@@ -636,6 +643,16 @@ class App:
                         book_available=self.book.data is not None,book_enabled=self.book_enabled,last_move_source=s.move_sources.get(shown['game']),search_elapsed=max(0,time.monotonic()-insight.search_started) if insight.job and insight.search_started is not None else None,search_finished=insight.search_finished,analysis_ms=self.analysis_ms,hints=self.hints,continuous_hints=self.continuous_hints,hint=None if reviewing else insight.hint,job=self.job,error=self.error or insight.error,revision=self.revision)
 
     def command(self, payload):
+        # What if searches belong to the position they started on: a new position (load, clear, a move, another move
+        # in the history, an arranged position, another page) ends them.
+        before=self.session.data.get('game') if self.session else None
+        try:return self._command(payload)
+        finally:
+            try:
+                if self.position_try and self.position_try.busy and (self.session is None or self.session.data.get('game')!=before or self.mode!='analysis' or self.review):self.position_try.stop()
+            except Exception:pass
+
+    def _command(self, payload):
         with self.lock:
             action=payload['action'];s=self.session
             self.last_seen=time.monotonic();self.error=''
@@ -687,7 +704,7 @@ class App:
                         self.hints=False;self.continuous_hints=False;self.invalidate()
                         if self.review:self.review.stop()
                 if not self.engines.connected(self.engines.analysis_engine):
-                    self.engines.analysis_engine='Computer' if self.engines.builtin_connected else next((e['id'] for e in self.engines.entries if e['connected'] and (not self.review or e.get('review_supported'))),None)
+                    self.engines.analysis_engine=self.fallback_engine()
                     self.invalidate()
                     if self.review:self.review.stop()
                 if self.engines.analysis_engine is None:self.hints=False
@@ -697,7 +714,7 @@ class App:
                     self.leave_review();self.command(dict(action='review_enter'))
             elif action=='engine_add':
                 entry=self.engines.add(payload['entry'])
-                if self.engines.analysis_engine is None:self.engines.analysis_engine=entry['id'];self.engines.save()
+                if not self.engines.connected(self.engines.analysis_engine):self.engines.analysis_engine=self.fallback_engine() or entry['id'];self.engines.save()
             elif action=='engine_remove':
                 key=payload.get('id')
                 if key in self.play.players:raise ValueError('Choose different players and reset the board before removing this engine.')
@@ -1023,13 +1040,20 @@ class App:
                     for number,move in enumerate(moves,1):
                         try:data=snapshot('play',data['game'],move)
                         except ValueError as exc:raise ValueError(f'Import stopped at move {number} ({move}): {exc}') from exc
-                elif ';' in text: data=snapshot('snapshot',text)
+                elif ';' in text:
+                    try:data=snapshot('snapshot',text)
+                    except ValueError as exc:raise ValueError("That isn't a Hive game or move list.") from exc
                 else:
                     lines=[x.strip() for x in text.splitlines() if x.strip()]
                     variant=payload.get('variant','Base+MLP')
                     if lines[0].startswith('Base'):variant=lines.pop(0)
                     data=snapshot('snapshot',variant)
-                    for move in lines:data=snapshot('play',data['game'],move)
+                    for number,move in enumerate(lines,1):
+                        try:data=snapshot('play',data['game'],move)
+                        except ValueError as exc:
+                            # Plain words: what could not be read, and where.
+                            if number==1:raise ValueError("That isn't a Hive game or move list.") from exc
+                            raise ValueError(f'Import stopped at move {number} ({move[:30]}): that move is not possible here.') from exc
                 placed=None
                 if text.startswith('{'):placed=json.loads(text).get('setup_placed')
                 else:
