@@ -239,6 +239,8 @@
   document.body.classList.toggle('hb-insight',connected&&el('hbInsight').checked);
   el('hbManualRow').hidden=!connected;if(document.activeElement!==el('hbManual'))el('hbManual').checked=on;
   if('reopen' in bot&&document.activeElement!==el('hbReopen')&&Date.now()-(render.reopenAt||0)>3000)el('hbReopen').checked=!!bot.reopen;
+  if('repeat' in bot&&document.activeElement!==el('hbRepeat')&&Date.now()-(render.repeatAt||0)>3000)el('hbRepeat').checked=!!bot.repeat;
+  {const r=bot&&bot.repeat&&bot.repeat_target;const w=r?` · ${r.opponent} ${Math.round(r.base/60)}+${r.increment}${r.rated?'':' casual'}`:(bot&&bot.repeat?' · next accepted':'');if(el('hbRepeatWho').textContent!==w)el('hbRepeatWho').textContent=w}
   if('open_all' in bot&&document.activeElement!==el('hbOpenAll')&&Date.now()-(render.openAllAt||0)>3000)el('hbOpenAll').checked=!!bot.open_all;
   el('hbOTime').disabled=el('hbOpenAll').checked; // every standard time control is already up
   el('hbResignRow').hidden=!connected||!('resign_lost' in bot);if(document.activeElement!==el('hbResignLost'))el('hbResignLost').checked=!!bot.resign_lost;
@@ -255,6 +257,7 @@
  el('hbOpenAll').onchange=async()=>{render.openAllAt=Date.now();const on=el('hbOpenAll').checked;
   try{bot=await post({action:'hivebot_open_all',on,rated:el('hbORated').checked,color:el('hbOColor').value})}
   catch(e){el('hbOpenAll').checked=!on;el('hbStatus').textContent=(window.plainMessage?window.plainMessage(e.message):e.message);el('hbStatus').hidden=false}render()};
+ el('hbRepeat').onchange=async()=>{render.repeatAt=Date.now();const on=el('hbRepeat').checked;try{bot=await post({action:'hivebot_repeat',on})}catch(e){el('hbRepeat').checked=!on;el('hbStatus').textContent=e.message;el('hbStatus').hidden=false}render()};
  el('hbReopen').onchange=async()=>{render.reopenAt=Date.now();try{bot=await post({action:'hivebot_reopen',on:el('hbReopen').checked})}catch(e){el('hbStatus').textContent=e.message;el('hbStatus').hidden=false}render()};
  el('hbResignLost').onchange=async()=>{try{bot=await post({action:'hivebot_resign_lost',on:el('hbResignLost').checked})}catch(e){el('hbStatus').textContent=e.message;el('hbStatus').hidden=false}render()};
  // Handing back to the engine on our turn: if the engine (the bot's own) already finished thinking about this

@@ -257,6 +257,9 @@ class HiveBot:
         self.clock = None
         self.lobby = []
         self.online = []
+        self.repeat = False        # 'Repeat accepted challenge': challenge the same opponent again after each game
+        self.repeat_target = None  # dict(opponent, base, increment, rated, color)
+        self.repeat_color = None   # our colour in the challenge just accepted
         self.lobby_at = 0.0
         self.lobby_asked = 0.0
 
@@ -322,6 +325,52 @@ class HiveBot:
                 proc.wait(timeout=3)
             except subprocess.TimeoutExpired:
                 proc.kill()
+        return self.view()
+
+    def _repeat_from(self, game, color=None):
+        """The challenge to repeat, from a game of ours: the other player, same time control and rated."""
+        white, black = str(game.get('white') or ''), str(game.get('black') or '')
+        opponent = black if white == self.user else white if black == self.user else ''
+        if not NAME.match(opponent) or not game.get('base'):
+            return None
+        return dict(opponent=opponent, base=int(game['base']), increment=int(game.get('increment') or 0),
+                    rated=game.get('rated') is not False, color=color or 'Random')
+
+    def _repeat_after(self, game):
+        """A game ended while repeating (lock held). Aborted: stop repeating. Otherwise: the challenge to send."""
+        target = self.repeat_target
+        if not target or target['opponent'] not in (game.get('white'), game.get('black')):
+            return None
+        if str(game.get('result') or '').startswith('Aborted'):
+            self.repeat, self.repeat_target = False, None
+            self.log.append('The game was aborted: stopped repeating the challenge to %s.' % target['opponent'])
+            return None
+        return dict(target)
+
+    def _repeat_challenge(self, target, generation):
+        with self.lock:
+            if generation != self.generation or not self.repeat or self.repeat_target != target:
+                return
+            if any(not g.get('finished') for g in self.games.values()):
+                return
+        try:
+            self.challenge(target['opponent'], target['base'], target['increment'], target['rated'], target['color'])
+            with self.lock:
+                self.log.append('Repeating: challenged %s again (%d+%d%s).' % (
+                    target['opponent'], target['base'] // 60, target['increment'], '' if target['rated'] else ', casual'))
+        except ValueError as e:
+            with self.lock:
+                self.log.append('Could not repeat the challenge: %s' % e)
+
+    def set_repeat(self, on):
+        """'Repeat accepted challenge': on = from the game being played now, or the next challenge accepted."""
+        with self.lock:
+            self.repeat = bool(on)
+            self.repeat_target = None
+            if self.repeat:
+                live = [g for g in self.games.values() if not g.get('finished')]
+                if live:
+                    self.repeat_target = self._repeat_from(max(live, key=lambda g: g.get('updated', 0)))
         return self.view()
 
     def challenge(self, opponent, base, increment, rated, color=None, min_rating=None, max_rating=None):
@@ -608,6 +657,7 @@ class HiveBot:
         resign = None
         withdraws, resync = [], False  # our other waiting challenges are taken back once a game starts: one game at a time
         creates = []  # and put back when the game is over
+        repeat_send = None  # the same challenge again, to the same opponent
         with self.lock:
             if generation != self.generation:
                 return
@@ -659,7 +709,9 @@ class HiveBot:
                 if not game.get('finished'):
                     game.update(finished=True, result='Aborted or ended', our_turn=False, updated=time.time())
                     self.log.append('The game %s vs %s was aborted.' % (game.get('white') or 'White', game.get('black') or 'Black'))
-                    if standing_get() and reopen_get() and not any(not g.get('finished') for g in self.games.values()):
+                    if self.repeat:
+                        self._repeat_after(game)
+                    if not self.repeat and standing_get() and reopen_get() and not any(not g.get('finished') for g in self.games.values()):
                         self.reopen, resync = True, True
                 if self.thinking == event['id']:
                     self.thinking = None
@@ -690,10 +742,14 @@ class HiveBot:
             elif kind == 'accept':
                 if event.get('open'):
                     self.accepted += 1
+                theirs = next((c.get('color') for c in self.lobby if str(c.get('id')) == str(event.get('id'))), None)
+                self.repeat_color = {'White': 'Black', 'Black': 'White'}.get(theirs, 'Random')
                 self.log.append('Accepted a challenge%s.' % (' from ' + str(event.get('from'))[:40] if event.get('from') else ''))
             elif kind == 'game' and GAME_ID.match(str(event.get('id'))):
                 gid = event['id']
                 if gid not in self.games and not event.get('finished'):
+                    if self.repeat and self.repeat_target is None:
+                        self.repeat_target = self._repeat_from(event, self.repeat_color)
                     withdraws += [c['id'] for c in self.lobby if c.get('mine')]
                     self.lobby = [c for c in self.lobby if not c.get('mine')]
                     resync = True  # the list may be stale: ask again, and anything of ours still waiting goes too
@@ -740,7 +796,9 @@ class HiveBot:
                     timer = threading.Timer(ABORT_AFTER, self._abort_if_idle, args=(gid, self.generation))
                     timer.daemon = True
                     timer.start()
-                if game['finished'] and not was_finished and standing_get() and reopen_get() and not any(not g.get('finished') for g in self.games.values()):
+                if game['finished'] and not was_finished and self.repeat:
+                    repeat_send = self._repeat_after(game)
+                if game['finished'] and not was_finished and not self.repeat and standing_get() and reopen_get() and not any(not g.get('finished') for g in self.games.values()):
                     self.reopen, resync = True, True
                 if game['finished'] and self.thinking == gid:
                     self.thinking = None
@@ -814,6 +872,10 @@ class HiveBot:
                     self._send(dict(cmd='resync'))
             except ValueError:
                 pass
+        if repeat_send:
+            timer = threading.Timer(3, self._repeat_challenge, args=(repeat_send, self.generation))
+            timer.daemon = True
+            timer.start()
         if resign:
             try:
                 self._send(dict(cmd='control', id=resign[0], what='Resign', color=resign[1]))
@@ -910,7 +972,8 @@ class HiveBot:
                         online=list(getattr(self, 'online', [])) if self.state == 'connected' else [],
                         site=True if self.state == 'connected' else site_online(),
                         manual=bool(self.manual) and self.state == 'connected', refused=self.refused, cleared=cleared_get(),
-                        resign_lost=resign_lost_get(), standing=len(standing_get()), reopen=reopen_get(), open_all=open_all_get())
+                        resign_lost=resign_lost_get(), standing=len(standing_get()), reopen=reopen_get(), open_all=open_all_get(),
+                        repeat=bool(self.repeat), repeat_target=dict(self.repeat_target) if self.repeat_target else None)
 
 
 _CLEARED = {}
@@ -1166,6 +1229,8 @@ def hivebot_action(payload, engines):
     if action == 'hivebot_open_all':
         return BOT.open_all(payload.get('on') is True, payload.get('rated') is not False, payload.get('color'),
                             payload.get('min_rating'), payload.get('max_rating'))
+    if action == 'hivebot_repeat':
+        return BOT.set_repeat(payload.get('on') is True)
     if action == 'hivebot_reopen':
         reopen_set(payload.get('on'))
         return BOT.view()
