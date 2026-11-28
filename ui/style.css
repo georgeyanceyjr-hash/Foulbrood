@@ -259,7 +259,7 @@ header{padding-inline:calc(max(0px, (100% - 1480px) / 2) + 4%)}
 @media(max-width:850px){header{padding-inline:18px}}
 @media(max-width:520px){header{padding-inline:12px}}
 
-#timeHelp{margin-bottom:4px}#countdownHelp{margin-top:0;font-size:12px;white-space:nowrap}
+#timeHelp{display:none!important}#countdownHelp{margin-top:0;font-size:12px;white-space:nowrap}
 
 #setup select:disabled{opacity:.65;cursor:not-allowed}
 
