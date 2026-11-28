@@ -938,10 +938,13 @@ window.foulbroodSfx=(()=>{
   ending(result,s){
    const on=n=>window.foulbroodSoundOn?window.foulbroodSoundOn(n):true;
    if(result==='draw')return on('draw')?sfx.draw():true;
-   if(result!=='win')return false;
+   if(!['win','resignation','timeout'].includes(result))return false;
+   // Every decisive ending (queen surrounded, resignation, time) gets the win or the loss sound. Two people at
+   // the board: someone at the board won, so the win sound. Human vs engine: from the human's side.
    let won=true;
    if(s&&s.live_bot)won=s.bot_won!==false;
-   else if(s&&Array.isArray(s.players)){const humans=s.players.map((p,i)=>p==='Human'?i:-1).filter(i=>i>=0);if(humans.length===1){const winner=(s.completed_state||'')==='WhiteWins'?0:1;won=winner===humans[0]}}
+   else if(s&&Array.isArray(s.players)){const humans=s.players.map((p,i)=>p==='Human'?i:-1).filter(i=>i>=0);if(humans.length===1){
+    const winner=result==='resignation'?1-s.resigned_side:result==='timeout'?1-s.timeout_side:(s.completed_state||'')==='WhiteWins'?0:1;won=winner===humans[0]}}
    return won?(on('win')?sfx.win():true):(on('loss')?sfx.loss():true);
   },
  };

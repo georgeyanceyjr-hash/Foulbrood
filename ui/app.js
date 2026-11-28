@@ -832,7 +832,7 @@ $('pasteLink').onclick=()=>pasteInto('gameLink');$('pasteMoves').onclick=()=>pas
   if(previous&&(previous.key!==next.key||previous.mode!==next.mode||!next.running)&&!scheduledTimeout){stop();timeoutCueKey=null;}
   if(previous?.mode==='play'&&previous.running&&!previous.result&&result){
    const endings={resignation:[[0,523.25],[.24,392],[.48,261.63]],draw:[[0,392],[.24,523.25],[.48,392]],win:[[0,523.25],[.18,659.25],[.36,783.99],[.6,1046.5]]};
-   if(result==='timeout'){if(!scheduledTimeout){timeoutSound();timeoutCueKey=next.key;}}else if(!(window.foulbroodSfx&&window.foulbroodSfx.ending(result,s)))chime(endings[result]);
+   if(result==='timeout'){if(!scheduledTimeout){timeoutSound();timeoutCueKey=next.key;}setTimeout(()=>{window.foulbroodSfx&&window.foulbroodSfx.ending('timeout',s)},900)}else if(!(window.foulbroodSfx&&window.foulbroodSfx.ending(result,s)))chime(endings[result]);
   }
   // Opening/reloading the page and browsing Analysis must not announce old turns.
   if(previous&&previous.mode==='play'&&playing&&(!previous.playing||previous.key!==next.key)){
