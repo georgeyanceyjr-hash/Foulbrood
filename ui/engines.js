@@ -47,7 +47,7 @@ window.renderEngines=s=>{
  const key=JSON.stringify(entries);if(key===engineListKey)return;engineListKey=key;
  $('engineList').replaceChildren();
  for(const e of entries){
-  const row=document.createElement('div');row.className='engine-entry';const info=document.createElement('div'),name=document.createElement('strong'),path=document.createElement('small'),status=document.createElement('span');name.textContent=e.name;path.textContent=e.path;status.textContent=(e.connected?'Connected':'Disconnected')+' · Game review: '+(e.review_supported?'yes':'no')+' · Set-up positions: '+(e.setup_supported===true?'yes':'no');status.className='engine-connection'+(e.connected?' connected':'');info.append(name,path,status);
+  const row=document.createElement('div');row.className='engine-entry';const info=document.createElement('div'),name=document.createElement('strong'),path=document.createElement('small'),status=document.createElement('span');name.textContent=e.name;path.textContent=e.path;status.textContent=(e.connected?'Connected':'Disconnected')+' · Game review: '+(e.review_supported?'yes':'no')+' · Rearrange positions: '+(e.setup_supported===true?'yes':'no');status.className='engine-connection'+(e.connected?' connected':'');info.append(name,path,status);
   const controls=document.createElement('div');controls.className='engine-entry-controls';
   // The two FoulBrood engines (Book and no book) are part of the viewer: always installed, never removed.
   if(/^FoulBrood Engine( v\d+\.\d+)?( Book)?$/.test(e.name||'')){const built=document.createElement('span');built.className='caption';built.textContent='Built in';controls.append(built)}
