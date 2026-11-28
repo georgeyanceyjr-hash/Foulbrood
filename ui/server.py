@@ -1119,7 +1119,6 @@ def main():
                     result=notation_move(payload['game'],payload['move'])
                 elif payload.get('action') in ('app_quit','app_restart'):
                     # Quit or restart FoulBrood itself. Asks first while HotFrass is online or a game is being played.
-                    import hivebot
                     busy=[]
                     bot=hivebot.BOT.view()
                     if bot.get('running'):busy.append('HotFrass is online'+(' and playing a game' if bot.get('current') else '')+'; it will go offline')
@@ -1138,7 +1137,6 @@ def main():
         """Stop the bot, the engines and this server; for a restart, start it again on the same address."""
         time.sleep(.3)  # let the answer reach the page first
         try:
-            import hivebot
             hivebot.BOT.stop()
         except Exception:pass
         try:

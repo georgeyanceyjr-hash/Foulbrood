@@ -661,7 +661,7 @@ header .brand-image,.brand-image{width:64px;height:64px;border-radius:2px}
 .header-tools>button,.header-tools .sound-settings>summary{height:30px;border:0;background:none;border-radius:0;padding:0 14px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);box-shadow:none}
 .header-tools>button:hover,.header-tools .sound-settings>summary:hover{color:var(--ink);background:none}
 .header-tools .sound-settings>summary{padding:0 14px 0 0;font-size:15px;letter-spacing:0;width:auto;margin-left:-6px}
-.header-tools #themeToggle{border-left:1px solid var(--line);padding-right:0}
+.header-tools #themeToggle{border-left:1px solid var(--line)}
 .header-tools .hb-site{padding-right:14px;border-right:1px solid var(--line);height:30px}
 header .header-tools>button,header .header-tools .sound-settings>summary{font-size:11px!important;color:var(--muted)!important;font-weight:700!important}
 header .header-tools>button:hover,header .header-tools .sound-settings>summary:hover{color:var(--ink)!important}
@@ -1260,7 +1260,7 @@ aside label.hb-unavailable{opacity:.45;cursor:default}
 .about-dialog .fb-buttons button.go{background:var(--hazard);color:var(--pitch);border-color:var(--hazard)}
 .about-dialog .about-link:hover,.about-dialog .fb-buttons button:hover{border-color:var(--hazard)}
 /* Quit (header) and Restart (About) */
-.header-tools #quitApp{border-left:1px solid var(--line)}
+.header-tools #quitApp{border-left:1px solid var(--line);padding-right:0}
 .power-screen{position:fixed;inset:0;z-index:1000;background:rgb(13,14,12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
 .power-screen[hidden]{display:none}
 .power-screen .fb-stamp{font-size:clamp(36px,7vw,80px)}
