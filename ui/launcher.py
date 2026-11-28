@@ -47,7 +47,7 @@ def check_space(runtime, resources):
 def main():
     resources=Path(__file__).resolve().parents[1]/'Resources'
     config=json.loads((resources/'release.json').read_text()) if (resources/'release.json').exists() else {}
-    default=Path.home()/'Documents'/'FoulBroodData'
+    default=Path.home()/'Library'/'Application Support'/'FoulBrood II' if config else Path.home()/'Documents'/'FoulBroodData'  # a release keeps its data where macOS asks no permission
     dev=Path.home()/'Documents'/'Codex'/'FoulBroodData'
     if not config and dev.is_dir():default=dev  # the development Mac keeps its data here
     runtime=Path(os.environ.get('FOULBROOD_DATA_DIR',str(default)))
