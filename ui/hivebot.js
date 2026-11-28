@@ -383,6 +383,7 @@
  // The bot's messages are shown as banners on the board (while Online is open), not as text in its box.
  {const last={};const banner=id=>{const text=(el(id).textContent||'').trim();if(!text||text===last[id])return;
    if(!document.body.classList.contains('hb-live'))return; // shown when Online is open
+   if(/^(Not running|Last game:)/.test(text)){last[id]=text;return} // standing status: the gold tag shows it steadily instead
    last[id]=text;if(typeof toast==='function'){toast(text.replace(/\s*\n\s*/g,' · '));const n=document.getElementById('toast');if(n)n.dataset.bot='1'}};
   for(const id of ['hbStatus','hbLog'])new MutationObserver(()=>banner(id)).observe(el(id),{childList:true,characterData:true,subtree:true});
   new MutationObserver(()=>{if(document.body.classList.contains('hb-live')){banner('hbLog');banner('hbStatus')}}).observe(document.body,{attributes:true,attributeFilter:['class']})}
@@ -1031,6 +1032,8 @@ window.foulbroodSfx=(()=>{
   else if(state&&!state.progress&&card&&card.result)text=card.result+' · move '+total;
   else if(state&&state.progress)text='In progress · move '+state.moves;
   else if(total)text=`Move ${ply} of ${total}`;
+  // Online with nothing on the board: the bot's standing status (stays until it changes).
+  if(!text&&live){const sum=(document.getElementById('hbSummary')?.textContent||'').trim();text=sum==='Connected'?'Waiting for a game':sum}
   tag.hidden=!text;if(text&&tag.textContent!==text)tag.textContent=text;
   if(!state||state.progress){over.hidden=true;return}
   const side=['White','Black'],w=state.winner,winName=w==null?'':[state.white,state.black][w],loseName=w==null?'':[state.white,state.black][1-w];
