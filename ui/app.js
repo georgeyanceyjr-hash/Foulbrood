@@ -865,3 +865,5 @@ $('pasteLink').onclick=()=>pasteInto('gameLink');$('pasteMoves').onclick=()=>pas
  t.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();set(d.hidden)});
  let on=false;try{on=localStorage.getItem('foulbrood_hist_export')==='1'}catch(e){}set(on);
 })();
+// About: click (or press Enter on) the bee.
+{const bee=$('brandBee'),dlg=$('aboutDialog');if(bee&&dlg){const open=()=>{if(!dlg.open)dlg.showModal()};bee.addEventListener('click',open);bee.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});$('aboutClose').onclick=()=>dlg.close();dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.classList.contains('about-splash'))dlg.close()})}}

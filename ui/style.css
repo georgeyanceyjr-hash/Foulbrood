@@ -1241,3 +1241,21 @@ aside .hb-repeat{margin:10px 0 2px;display:flex;align-items:center;flex-wrap:wra
 .hb-repeat-who{flex-basis:100%;margin:0 0 0 28px;font-size:11px;letter-spacing:.04em;color:var(--hazard,var(--accent));font-weight:600}
 .hb-repeat-who:empty{display:none}
 aside label.hb-unavailable{opacity:.45;cursor:default}
+/* About (click the bee) */
+#brandBee{cursor:pointer}
+.about-dialog{width:100vw;max-width:100vw;height:100vh;max-height:100vh;margin:0;padding:0;border:0;background:transparent;color:#eeecdf}
+.about-dialog::backdrop{background:rgba(13,14,12,.86)}
+.about-splash{min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px 24px;text-align:center}
+.about-bee{width:96px;height:96px;border-radius:4px;object-fit:cover}
+.about-stamp{margin:0;font-size:clamp(36px,6vw,72px)}
+.about-dialog .fb-names{margin-top:2px}
+.about-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 16px;margin:6px 0 0;max-width:560px;text-align:left}
+.about-facts dt{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--hazard);padding-top:2px;white-space:nowrap}
+.about-facts dd{margin:0;line-height:1.45;color:#d9d7c9;font-size:14px}
+.about-more{max-width:560px;width:100%;text-align:left;border-top:1px solid #3a3f34;padding-top:10px}
+.about-more summary{cursor:pointer;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#a6a897;text-align:center}
+.about-more p{margin:8px 0 0;font-size:12px;line-height:1.45;color:#a6a897}
+.about-dialog .fb-buttons{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.about-dialog .fb-buttons button,.about-dialog .about-link{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;background:#181a16;color:#eeecdf;border:1px solid #3a3f34;border-radius:2px;box-sizing:border-box}
+.about-dialog .fb-buttons button.go{background:var(--hazard);color:var(--pitch);border-color:var(--hazard)}
+.about-dialog .about-link:hover,.about-dialog .fb-buttons button:hover{border-color:var(--hazard)}
