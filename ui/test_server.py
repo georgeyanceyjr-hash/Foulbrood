@@ -280,13 +280,14 @@ class BoardTests(unittest.TestCase):
         with patch.object(self.app,'launch_search') as launch:self.app.tick();launch.assert_not_called()
 
     def test_analysis_times_and_play_only_matching(self):
-        self.assertEqual(self.app.analysis_ms,-1)
+        self.assertEqual(self.app.analysis_ms,2000)  # a fresh install starts on the first choice
+        self.app.analysis_ms=-1  # Match timing
         self.app.play.clock.remaining=[60,300]
-        self.assertEqual(self.app.analysis_budget_ms(),match_budget_ms(60,4,self.app.play.data['ply']))
+        self.assertEqual(self.app.analysis_budget_ms(),match_budget_ms(60,2,self.app.play.data['ply']))
         self.app.play.data['side']=1
-        self.assertEqual(self.app.analysis_budget_ms(),match_budget_ms(300,4,self.app.play.data['ply']))
+        self.assertEqual(self.app.analysis_budget_ms(),match_budget_ms(300,2,self.app.play.data['ply']))
         self.app.command(dict(action='mode',mode='analysis'))
-        self.assertEqual(self.app.analysis_ms,60000)
+        self.assertEqual(self.app.analysis_ms,2000)
         with self.assertRaisesRegex(ValueError,'only on Play'):
             self.app.command(dict(action='insight_time',milliseconds=-1))
         for ms in [300000,900000,3600000,86400000]:

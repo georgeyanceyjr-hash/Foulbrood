@@ -115,7 +115,7 @@ def notation_move(game,move):
 
 
 class Session:
-    def __init__(self, data, time_control='5+4', players=None):
+    def __init__(self, data, time_control='1+2', players=None):
         self.data = data
         self.time_control = time_control
         self.players = players or ['Human','Computer']
@@ -170,7 +170,7 @@ class App:
         self.hints = False
         self.hint_paused = False
         self.continuous_hints = False
-        self.analysis_times = {'play': -1, 'analysis': 60000}
+        self.analysis_times = {'play': 2000, 'analysis': 2000}  # a fresh install starts on the first choice in each list
         self.hint = None
         self.job = None
         self.search_started = None

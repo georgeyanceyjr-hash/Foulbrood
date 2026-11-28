@@ -72,7 +72,7 @@ class ReviewTests(unittest.TestCase):
         with patch.object(Review,'evaluate',evaluate):
             self.app.command(dict(action='review_start'));review=self.app.review;review.thread.join(5)
         self.assertEqual(review.status,'complete');self.assertEqual(len(review.rows),3);self.assertEqual(len(review.points),4)
-        self.assertEqual(self.app.session.data['ply'],3);self.assertEqual({ms for _,ms in calls},{60000})
+        self.assertEqual(self.app.session.data['ply'],3);self.assertEqual({ms for _,ms in calls},{2000})
         self.assertEqual([r['ply'] for r in review.rows],[1,2,3])
     def test_stop_cannot_publish_late_results(self):
         started=threading.Event();release=threading.Event()
@@ -132,10 +132,10 @@ class ReviewTests(unittest.TestCase):
         with patch('game_review.subprocess.Popen',return_value=Process()) as popen:
             before=r.remaining_units;result=r.evaluate(data,r.generation)
             self.assertEqual(result['score'],20);self.assertEqual(r.remaining_units,before-1)
-            self.assertEqual(popen.call_args[0][0][-1],'60000')
+            self.assertEqual(popen.call_args[0][0][-1],'2000')
         r.phase_started=100
         with patch('game_review.time.monotonic',return_value=115):
-            self.assertEqual(r.view()['remaining_seconds'],r.remaining_units*60-15)
+            self.assertEqual(r.view()['remaining_seconds'],max(0,r.remaining_units*2-15))
         r.phase_started=None
 
     def test_external_score_scales_and_forced_results(self):

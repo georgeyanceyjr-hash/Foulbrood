@@ -86,10 +86,10 @@ class Review:
         if not hasattr(self,'extras'):self.extras={}
         key=(kind,ply) if kind=='line' else (kind,ply,move) # every tried move is kept (until its x is pressed)
         self.extra_seq=getattr(self,'extra_seq',0)+1
-        # A rough time for the countdown: a short search for each move of the line (2 s at most), or one full
+        # A rough time for the countdown: one search at the selected time for each move of the line, or one
         # search for a tried move, plus the move's own review first when the review has not reached it.
         ms=self.milliseconds or 5000;count=max(2,min(int(length or 4),16))
-        expected=(count-(1 if row and row.get('reply') else 0))*(min(ms,2000)/1000+.4) if kind=='line' else ms/1000+.4
+        expected=(count-(1 if row and row.get('reply') else 0))*(ms/1000+.4) if kind=='line' else ms/1000+.4
         if not row:expected+=3*(ms/1000+.4)
         self.extras[key]=dict(kind=kind,ply=ply,status='running',move=move,expected=round(expected),seq=self.extra_seq)
         self.side_busy=True;generation=self.generation;units=self.remaining_units
@@ -111,7 +111,7 @@ class Review:
                             scores.append(0 if position['state']=='Draw' else 100000 if position['state']=='WhiteWins' else -100000);break
                         if k==0 and row.get('reply'):
                             scores.append(row.get('best_score',row.get('score')));following=row['reply'];continue
-                        found=self.evaluate(position,generation,min(self.milliseconds,2000))
+                        found=self.evaluate(position,generation)  # each move of the line gets the selected time
                         scores.append(white_score(found) if found.get('move') else (scores[-1] if scores else None))
                         if k==count-1 or not found.get('move'):break
                         following=found['move']
