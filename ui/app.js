@@ -552,6 +552,8 @@ function syncAutomaticPreview(){
  const context=state.mode+'|'+state.game+'|'+state.analysis_engine;
  if(context!==suggestionPreviewContext||!state.hints){if(pendingMove?.suggestion){pendingMove=null;lastBoardKey='';}suggestionPreviewContext=context;suggestionPreviewDismissed=false;}
  if(!state.hints){if(pendingMove?.suggestion){pendingMove=null;lastBoardKey='';}return;}
+ // A suggestion left from an earlier position or for the other side, or one that can no longer be played here, comes off the board.
+ if(pendingMove?.suggestion&&!pendingMove.confirming&&(!canMove()||(state.hint&&state.hint.side!==state.side)||!state.legal.some(m=>m.move===pendingMove.move))){pendingMove=null;lastBoardKey='';}
  if(suggestionPreviewDismissed||(pendingMove&&!pendingMove.suggestion)||pendingMove?.confirming||selected||pieceDrag||editorDraft||state.game_review||!canMove())return;
  const move=state.legal.find(m=>m.move===state.hint?.move&&m.to);
  if(move&&pendingMove?.move!==move.move){pendingMove={...move,suggestion:true};lastBoardKey='';}
