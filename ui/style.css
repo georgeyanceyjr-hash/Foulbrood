@@ -1328,3 +1328,4 @@ body.hb-live #engineInsightPanel #hbInsightRow{margin:0 0 10px}
 .engine-resources summary{cursor:pointer;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#8a8a7a)}
 .engine-resources-body{display:grid;gap:3px;margin-top:6px;font-size:.85rem}
 .engine-resources-body>div{display:grid;grid-template-columns:130px 1fr;gap:8px;align-items:baseline}
+[data-theme="dark"] .zoom-controls #zoomAuto[aria-pressed="true"],[data-theme="dark"] .zoom-controls #engineChoice[aria-pressed="true"]{color:var(--pitch)}
