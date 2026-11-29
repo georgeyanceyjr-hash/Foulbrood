@@ -79,7 +79,7 @@ function engineResourcesBox(e){
    rows.push(line('Programmed to use',[pThreads?pThreads+' threads':(d.seen_cores?d.seen_cores+' thread'+(d.seen_cores>1?'s':'')+' (seen while running)':''),pMem?pMem+' MB memory':''].filter(Boolean).join(' · ')||'Not stated by the engine'));
    // How much of that this computer can give it: never more than it is programmed for, less where the computer is smaller.
    {const pT=pThreads||d.seen_cores||null,cT=pT&&m.cores?Math.min(pT,m.cores):pT,cM=pMem&&m.memory_gb?Math.min(pMem,m.memory_gb*1024):pMem;
-    if(cT||cM)rows.push(line('Can use here',[cT?cT+' thread'+(cT>1?'s':'')+(pT&&cT<pT?' (this computer has '+m.cores+' cores)':''):'',cM?cM+' MB memory':''].filter(Boolean).join(' · ')))}
+    rows.push(line('Can use here',!(cT||cM)?'Not stated by the engine':[cT?cT+' thread'+(cT>1?'s':'')+(pT&&cT<pT?' (this computer has '+m.cores+' cores)':''):'',cM?cM+' MB memory':''].filter(Boolean).join(' · ')))}
    // How much of that it is using right now.
    const run=d.running||[];
    if(!run.length)rows.push(line('Using now','Not running'));
