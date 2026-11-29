@@ -308,9 +308,6 @@ class HiveBot:
                  '    accept_open_from: []', '    min_base_secs: %d' % min_base, '    max_auto_games: 0']
         (BOT_DIR / 'hive-hydra.yaml').write_text('\n'.join(lines) + '\n')
         env = dict(os.environ, HIVE_HYDRA_BOT_HOTFRASS_EMAIL=login, HIVE_HYDRA_BOT_HOTFRASS_PASSWORD=password)
-        # The engine gets the whole machine: every core (FoulBrood otherwise stops at 8) and a bigger hash table.
-        env.setdefault('TR_MAXTHREADS', str(max(1, min(64, os.cpu_count() or 1))))
-        env.setdefault('TR_HASHMB', '1024')
         threading.Thread(target=self._run, args=(generation, env), daemon=True).start()
         return self.view()
 

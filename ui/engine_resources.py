@@ -67,12 +67,6 @@ def options(path):
     return found
 
 
-def viewer_settings(entry, opts):
-    """What the viewer raises when it runs this engine (external_engines.resource_targets)."""
-    from external_engines import resource_targets
-    return [dict(name=k, value=v) for k, v in resource_targets(opts, include_same=True).items()]  # also what it already had
-
-
 def running(path):
     """Copies of this engine running now: CPU (100% = one core), memory, threads."""
     rows = []
@@ -123,5 +117,4 @@ def view(entry):
         raise ValueError('That engine is no longer available.')
     path = entry['path']
     opts = options(path) if Path(path).exists() else []
-    return dict(id=entry.get('id'), machine=machine(), options=opts, viewer=viewer_settings(entry, opts),
-                running=running(path), at=time.time())
+    return dict(id=entry.get('id'), machine=machine(), options=opts, running=running(path), at=time.time())

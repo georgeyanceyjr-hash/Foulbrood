@@ -177,40 +177,7 @@ def configure_reporting(engine,entry,scoring=False,preserve_opening=False):
         if scoring:
             if not preserve_opening:engine.command('options set RandomOpening False')
             engine.command('options set Verbose True')
-    maximize_resources(engine)
     return adapter
-
-
-def _ram_mb():
-    try:
-        import engine_resources
-        gb=engine_resources.machine().get('memory_gb')
-        return int(gb*1024) if gb else None
-    except Exception:
-        return None
-
-
-def resource_targets(rows,include_same=False):
-    """What the viewer raises an engine's options to: thread options up to every core, memory options up to a
-    sixteenth of the RAM (at most 1 GB, since engines start fresh for each search). rows: dicts from UHP `options`
-    (name, type, value, min, max, choices). Returns {name: value} for the options it raises."""
-    cores=os.cpu_count() or 1;ram=_ram_mb();out={}
-    for r in rows:
-        name=r.get('name') or '';kind=(r.get('type') or '').lower();low=name.lower()
-        threads=(bool(re.search(r'thread|worker|parallel',low)) or bool(re.search(r'(?:^|[a-z0-9_])(?:Cores?|CPUs?)$',name))) and 'ponder' not in low;memory=not threads and bool(re.search(r'hash|memory|cache|table|mib|mb$',low))
-        if not(threads or memory):continue
-        try:
-            if kind=='int' and r.get('max') not in (None,''):
-                lo,hi,now=int(r.get('min') or 1),int(r['max']),int(r['value'])
-                target=min(hi,cores) if threads else (min(hi,max(lo,min(ram//16,1024))) if ram else None)
-                if target is not None and (target>now or include_same and target==now):out[name]=str(max(target,now))
-            elif kind=='enum' and threads:
-                choices=r.get('choices') or [];nums=[int(c) for c in choices if c.isdigit() and int(c)<=cores]
-                if 'Auto' in choices and (r['value']!='Auto' or include_same):out[name]='Auto'
-                elif nums and (not str(r['value']).isdigit() or max(nums)>int(r['value'])):out[name]=str(max(nums))
-        except (ValueError,KeyError):
-            continue
-    return out
 
 
 def option_rows(lines):
@@ -225,15 +192,6 @@ def option_rows(lines):
             if len(p)>5:row['max']=p[5]
         rows.append(row)
     return rows
-
-
-def maximize_resources(engine):
-    """Let any engine use the whole computer (see resource_targets). Options an engine lacks are skipped."""
-    try:lines=engine.command('options',4)
-    except Exception:return
-    for name,value in resource_targets(option_rows(lines)).items():
-        try:engine.command('options set %s %s'%(name,value),4)
-        except Exception:pass
 
 
 def foulbrood_v2_record(line):

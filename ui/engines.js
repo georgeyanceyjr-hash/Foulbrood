@@ -71,18 +71,17 @@ function engineResourcesBox(e){
   try{
    const res=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json','X-Board-Token':window.BOARD_TOKEN},body:JSON.stringify({action:'engine_resources',id:e.id})});
    const d=await res.json();if(!res.ok||d.error){body.replaceChildren(line('',d.error||'Not available'));return}
-   const m=d.machine||{},rows=[];
+   const m=d.machine||{},rows=[],opts=d.options||[];
    rows.push(line('This computer',[m.cores?m.cores+' cores'+(m.performance_cores?' ('+m.performance_cores+' performance)':''):'',m.memory_gb?m.memory_gb+' GB memory':''].filter(Boolean).join(' · ')||'—'));
-   // One line: what the engine runs with here (the viewer's setting where it raised one, else the engine's own).
-   {const set=Object.fromEntries((d.viewer||[]).map(o=>[o.name,o.value]));
-    const val=o=>set[o.name]??o.value,thr=(d.options||[]).find(o=>/thread|worker|parallel/i.test(o.name)||/(^|[a-z0-9_])(Cores?|CPUs?)$/.test(o.name));
-    rows.push(line('Viewer sets',(d.options||[]).length?d.options.map(o=>o.name+' '+val(o)).join(' · '):'No thread or memory settings'));
-    // Fewer threads than this computer has cores (the engine allows no more): say so.
-    if(thr&&/^\d+$/.test(String(val(thr)))&&m.cores&&+val(thr)<m.cores)rows.push(line('','Uses '+val(thr)+' of the '+m.cores+' cores (the most this engine allows)'))}
+   // What the engine is programmed to use (its own settings; the viewer leaves them as they are).
+   const thr=opts.find(o=>/thread|worker|parallel/i.test(o.name)||/(^|[a-z0-9_])(Cores?|CPUs?)$/.test(o.name)),mem=opts.find(o=>o!==thr);
+   const pThreads=thr&&/^\d+$/.test(String(thr.value))?+thr.value:null,pMem=mem&&/^\d+$/.test(String(mem.value))?+mem.value:null;
+   rows.push(line('Programmed to use',[pThreads?pThreads+' threads':'',pMem?pMem+' MB memory':''].filter(Boolean).join(' · ')||'Not stated by the engine'));
+   // How much of that it is using right now.
    const run=d.running||[];
    if(!run.length)rows.push(line('Using now','Not running'));
-   else{const cpu=run.reduce((a,r)=>a+(r.cpu||0),0),mem=run.reduce((a,r)=>a+(r.memory_mb||0),0),th=run.reduce((a,r)=>a+(r.threads||0),0),anyCpu=run.some(r=>r.cpu!=null);
-    rows.push(line('Using now',[run.length>1?run.length+' copies':'',anyCpu?(cpu/100).toFixed(1)+' of '+(m.cores||'?')+' cores busy':'',th?th+' threads':'',mem+' MB'].filter(Boolean).join(' · ')))}
+   else{const cpu=run.reduce((a,r)=>a+(r.cpu||0),0),mb=run.reduce((a,r)=>a+(r.memory_mb||0),0),anyCpu=run.some(r=>r.cpu!=null);
+    rows.push(line('Using now',[anyCpu?(pThreads?(cpu/100).toFixed(1)+' of '+pThreads+' threads busy':(cpu/100).toFixed(1)+' cores busy'):'',mb+' MB memory'].filter(Boolean).join(' · ')))}
    body.replaceChildren(...rows);
   }catch(err){body.replaceChildren(line('','Not available'))}
  };
