@@ -70,7 +70,7 @@ def options(path):
 def viewer_settings(entry, opts):
     """What the viewer raises when it runs this engine (external_engines.resource_targets)."""
     from external_engines import resource_targets
-    return [dict(name=k, value=v) for k, v in resource_targets(opts).items()]
+    return [dict(name=k, value=v) for k, v in resource_targets(opts, include_same=True).items()]  # also what it already had
 
 
 def running(path):

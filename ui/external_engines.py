@@ -190,7 +190,7 @@ def _ram_mb():
         return None
 
 
-def resource_targets(rows):
+def resource_targets(rows,include_same=False):
     """What the viewer raises an engine's options to: thread options up to every core, memory options up to a
     sixteenth of the RAM (at most 1 GB, since engines start fresh for each search). rows: dicts from UHP `options`
     (name, type, value, min, max, choices). Returns {name: value} for the options it raises."""
@@ -203,10 +203,10 @@ def resource_targets(rows):
             if kind=='int' and r.get('max') not in (None,''):
                 lo,hi,now=int(r.get('min') or 1),int(r['max']),int(r['value'])
                 target=min(hi,cores) if threads else (min(hi,max(lo,min(ram//16,1024))) if ram else None)
-                if target is not None and target>now:out[name]=str(target)
+                if target is not None and (target>now or include_same and target==now):out[name]=str(max(target,now))
             elif kind=='enum' and threads:
                 choices=r.get('choices') or [];nums=[int(c) for c in choices if c.isdigit() and int(c)<=cores]
-                if 'Auto' in choices and r['value']!='Auto':out[name]='Auto'
+                if 'Auto' in choices and (r['value']!='Auto' or include_same):out[name]='Auto'
                 elif nums and (not str(r['value']).isdigit() or max(nums)>int(r['value'])):out[name]=str(max(nums))
         except (ValueError,KeyError):
             continue
