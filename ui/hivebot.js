@@ -862,7 +862,10 @@
    return;
   }
   const importKey=(s.import_info||'')+'|'+s.review_total;
-  if(s.import_info&&!/^Set-up position/.test(s.import_info)&&importKey!==lastImport&&s.ply===s.review_total){
+  // Not the bot's game being played (the Online board loads it on every move; it is kept when it ends), and only the
+  // window being looked at saves (another open window would save each of those loads as a new game).
+  const liveLoad=bot&&bot.current&&!bot.current.finished&&/^(InProgress|NotStarted)$/.test(s.completed_state||'')&&(s.player_names||[]).some(n=>n&&bot.user&&String(n).toLowerCase()===String(bot.user).toLowerCase());
+  if(s.import_info&&!/^Set-up position/.test(s.import_info)&&importKey!==lastImport&&s.ply===s.review_total&&!liveLoad&&document.visibilityState==='visible'){
    lastImport=importKey;
    save({game:s.review_game,white:names[0]||'',black:names[1]||'',result:outcome(s),source:'Imported',note:String(s.import_info).slice(0,150)});
   }
