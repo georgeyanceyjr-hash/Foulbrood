@@ -56,6 +56,7 @@ function renderReviewMarks(s){
  }
  // The engine's choice for the move that led here (Local, Online, Position, Game review).
  if(!(s.ply>=1)||editorDraft)return; // shown whether or not the highlighter is on (the highlighter only fades the other pieces)
+ if(document.body.classList.contains('hb-live')&&document.body.classList.contains('hb-live-game')&&s.ply===String(s.game||'').split(';').length-3)return; // a live Online game's latest move: the board shows only the game and the insight (stepping back shows it)
  const rowsKey=(s.game_review?.rows||[]).map(r=>r.ply+(r.alternative||'')).join(',')+'|'+(s.saved_review_rows||[]).length+'|'+(s.move_ratings||[]).map(r=>r[0]+':'+r[2]).join(',')+'|'+JSON.stringify(s.recorded_analysis||null).length;
  const key=s.game+'|'+s.ply+'|'+rowsKey;
  if(!reviewMarksCache.has(key)){

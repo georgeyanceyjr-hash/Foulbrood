@@ -241,6 +241,7 @@
   const on=!!(bot&&bot.manual),card=handCard();
   document.body.classList.toggle('hb-manual',on);
   document.body.classList.toggle('hb-insight',connected&&el('hbInsight').checked);
+  document.body.classList.toggle('hb-live-game',!!(bot&&bot.current&&!bot.current.finished)); // a game is being played on hivegame.com
   el('hbManualRow').hidden=!connected;if(document.activeElement!==el('hbManual'))el('hbManual').checked=on;
   if('reopen' in bot&&document.activeElement!==el('hbReopen')&&Date.now()-(render.reopenAt||0)>3000)el('hbReopen').checked=!!bot.reopen;
   if('repeat' in bot&&document.activeElement!==el('hbRepeat')&&Date.now()-(render.repeatAt||0)>3000)el('hbRepeat').checked=!!bot.repeat;
