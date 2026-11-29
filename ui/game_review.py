@@ -159,6 +159,13 @@ class Review:
             if session.data['game']!=data['game']:
                 session.data=data;self.app.revision+=1
 
+    def same_move(self,data,a,b):
+        """Two notations for one move (e.g. 'bA3 \\wA3' and 'bA3 wB2-': same bug, same cell) count as the same move."""
+        if not a or not b:return False
+        if a==b:return True
+        try:return canonical_move(self.snapshot,data,a)==canonical_move(self.snapshot,data,b)
+        except Exception:return False
+
     def evaluate(self,data,generation,ms=None):
         with self.app.lock:
             self.check(generation)
@@ -328,7 +335,8 @@ class Review:
             row=dict(ply=ply,move=move,side=data['side'],label='Book move',symbol='',score=None,best_score=None,alternative=None,reply=None,depth=0,best_depth=0)
         else:
             before=self.evaluate(data,generation);played=self.evaluate(after,generation)
-            alternative=before['move'];same=alternative==move;best=played
+            alternative=before['move'];same=self.same_move(data,alternative,move);best=played
+            if same:alternative=move
             if data['ply']<2 and len(data['pieces'])<2 and '~' not in data['game'].split(';')[0] and alternative:
                 legal={m['move']:m for m in data['legal']}
                 a=legal.get(alternative);b=legal.get(move)
@@ -482,7 +490,8 @@ class Review:
                         played=self.evaluate(after,generation)
                         with self.app.lock:self.check(generation);self.pending_played=played
                     alternative=before['move'];best=played
-                    same=alternative==move
+                    same=self.same_move(data,alternative,move)
+                    if same:alternative=move
                     # The first placements only establish an origin and axis.
                     # Different landing directions for the same bug are equivalent.
                     if data['ply']<2 and len(data['pieces'])<2 and '~' not in data['game'].split(';')[0] and alternative:
