@@ -283,9 +283,9 @@ function syncThinkingTimeSelector(s,available,reviewUnsupported){
  const busy=s.insight_job==='hint'||s.game_review?.status==='running';
  const disabled=!available||reviewUnsupported||!!s.reviewing||busy;
  if(select.disabled!==disabled)select.disabled=disabled;
- const noMatchTiming=s.mode!=='play'||!!s.game_review,noClock=s.mode==='play'&&(s.time_control==='untimed'||$('time')?.value==='untimed'); // no clock: no time strategy, so no Match timing
+ const noMatchTiming=(s.mode!=='play'&&!(typeof document!=='undefined'&&document.body?.classList?.contains('hb-live')))||!!s.game_review,noClock=s.mode==='play'&&(s.time_control==='untimed'||$('time')?.value==='untimed'); // no clock: no time strategy, so no Match timing
  if(matchTiming.disabled!==(noMatchTiming||noClock))matchTiming.disabled=noMatchTiming||noClock;
- if(matchTiming.hidden!==(noMatchTiming||noClock))matchTiming.hidden=noMatchTiming||noClock; // only on Local with a clock
+ if(matchTiming.hidden!==(noMatchTiming||noClock))matchTiming.hidden=noMatchTiming||noClock; // Local with a clock, and Online (the hivegame.com game's clocks)
  const untilStop=select.querySelector('option[value="86400000"]'),noUntil=!!s.game_review; // a review needs a time per move
  if(untilStop&&untilStop.hidden!==noUntil){untilStop.hidden=noUntil;untilStop.disabled=noUntil}
  const value=String(s.analysis_ms??2000);

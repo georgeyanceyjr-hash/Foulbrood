@@ -39,7 +39,7 @@ class FreshInstallTests(unittest.TestCase):
                     self.assertEqual(app.play.players, ['uhp:ThoraxRex-NoBook', 'Human'])
                     self.assertEqual(app.play.time_control, '10+10')
                     self.assertEqual(app.play.data['game'].split(';')[0], 'Base')
-                    self.assertEqual(app.analysis_times, {'play': 15000, 'analysis': 60000})
+                    self.assertEqual(app.analysis_times, {'play': 15000, 'analysis': 60000, 'live': -1})
                     prefs.write_text('{"foulbrood_local_setup":"{\\"players\\":[\\"Human\\",\\"uhp:gone\\"],\\"time\\":\\"9+9\\"}"}')
                     app.restore_setup()  # a removed engine and an unknown time are ignored
                     self.assertEqual(app.play.players, ['uhp:ThoraxRex-NoBook', 'Human'])

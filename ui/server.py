@@ -172,7 +172,8 @@ class App:
         self.hints = False
         self.hint_paused = False
         self.continuous_hints = False
-        self.analysis_times = {'play': -1, 'analysis': 2000}  # Local starts on Match timing; Analysis on the first choice
+        self.analysis_times = {'play': -1, 'analysis': 2000, 'live': -1}  # Local and Online start on Match timing; Analysis on the first choice
+        self.live_view = False  # the Online page is showing
         if engines is None:self.restore_setup()  # the choices from last time (a fresh install keeps the defaults above)
         self.hint = None
         self.job = None
@@ -213,17 +214,35 @@ class App:
         self.play.player_names=names
         allowed=(-1,2000,5000,15000,30000,60000,300000,900000,3600000,86400000)
         if isinstance(times,dict):
-            for mode in ('play','analysis'):
+            for mode in ('play','analysis','live'):
                 if times.get(mode) in allowed and not (mode=='analysis' and times[mode]==-1):self.analysis_times[mode]=times[mode]
 
     @property
-    def analysis_ms(self): return self.analysis_times[self.mode]
+    def analysis_ms(self): return self.analysis_times[self.time_key()]
 
     @analysis_ms.setter
-    def analysis_ms(self, value): self.analysis_times[self.mode] = value
+    def analysis_ms(self, value): self.analysis_times[self.time_key()] = value
+
+    def time_key(self):
+        # The Online page has its own thinking time (Match timing there follows the hivegame.com game's clocks).
+        return 'live' if self.mode=='analysis' and getattr(self,'live_view',False) and not self.review else self.mode
+
+    def live_clock(self):
+        """The game HotFrass is playing on hivegame.com, when it is the one on the board: (seconds left for the side to
+        move, increment, ply), else None."""
+        try:
+            game=hivebot.BOT.view().get('current')
+            if not game or game.get('finished') or not game.get('timed'):return None
+            s=self.session;side=s.data['side'];left=game.get('white_left' if side==0 else 'black_left')
+            if left is None or s.data['ply']!=int(game.get('turn') or 0):return None
+            return float(left),int(game.get('increment') or 0),s.data['ply']
+        except Exception:return None
 
     def analysis_budget_ms(self):
         if self.analysis_ms != -1:return self.analysis_ms
+        if self.mode=='analysis':  # Online: the live game's clock for the side to move
+            clock=self.live_clock()
+            return match_budget_ms(*clock) if clock else 2000
         s=self.play
         if s.clock.untimed:return 15000  # no clock, no time strategy: the same 10 s a computer turn gets
         # Use the same clock allocation as a player, with UHP's one-second floor.
@@ -726,6 +745,9 @@ class App:
                 script=Path.home()/'Documents'/'Codex'/'FoulBroodData'/'hivegame-bot'/'restart-viewer.sh'
                 if not script.exists():raise ValueError('The restart helper is missing.')
                 subprocess.Popen(['/bin/bash',str(script)],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True)
+            elif action=='live_view':
+                self.live_view=payload.get('on') is True  # the Online page opened or closed (its thinking time is its own)
+                self.invalidate()
             elif action=='position_side':
                 # Position page: grade a move tried on the board, or find the engine line, from the position shown.
                 if self.mode!='analysis' or self.review:raise ValueError('Open the Position page first.')
@@ -994,9 +1016,9 @@ class App:
                 milliseconds=int(payload.get('milliseconds',self.analysis_ms))
                 if (self.review or self.engines.analysis_engine!='Computer') and milliseconds==0:milliseconds=60000
                 if milliseconds==500:milliseconds=2000
-                if milliseconds==-1 and (self.mode!='play' or self.review):raise ValueError('Match timing is available only on Play.')
+                if milliseconds==-1 and (self.review or (self.mode!='play' and self.time_key()!='live')):raise ValueError('Match timing is available on Local and Online.')
                 if milliseconds==86400000 and self.review:raise ValueError('Game review needs a time per move.')
-                if milliseconds==-1 and self.play.clock.untimed:raise ValueError('Match timing needs a clock: choose a timed game.')
+                if milliseconds==-1 and self.mode=='play' and self.play.clock.untimed:raise ValueError('Match timing needs a clock: choose a timed game.')
                 if milliseconds not in (-1,0,2000,5000,10000,15000,30000,60000,300000,600000,900000,3600000,86400000):raise ValueError('Invalid analysis duration.')
                 if self.review and action=='insight_time':self.review.stop();self.review.status='ready'
                 if action=='analyze' and self.job=='computer' and not self.parallel_insight_allowed():raise ValueError('The selected engine is choosing its move.')

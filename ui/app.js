@@ -498,7 +498,7 @@ $('board').addEventListener('click',e=>{if(suppressBoardClick){e.preventDefault(
 $('analysisTime').onchange=()=>{rememberThinkingTime();action({action:'insight_time',milliseconds:Number($('analysisTime').value)})};
 // Choices kept for next time (the server restores them when it starts): Local's game settings and the thinking times.
 function rememberLocalSetup(){try{localStorage.setItem('foulbrood_local_setup',JSON.stringify({players:[$('whitePlayer').value,$('blackPlayer').value],time:$('time').value,variant:$('variant').value}))}catch(e){}}
-function rememberThinkingTime(){try{const mode=state?.mode==='analysis'?'analysis':'play',t=JSON.parse(localStorage.getItem('foulbrood_thinking_times')||'{}');t[mode]=Number($('analysisTime').value);localStorage.setItem('foulbrood_thinking_times',JSON.stringify(t))}catch(e){}}
+function rememberThinkingTime(){try{const mode=state?.mode==='analysis'?(document.body.classList.contains('hb-live')?'live':'analysis'):'play',t=JSON.parse(localStorage.getItem('foulbrood_thinking_times')||'{}');t[mode]=Number($('analysisTime').value);localStorage.setItem('foulbrood_thinking_times',JSON.stringify(t))}catch(e){}}
 for(const id of ['whitePlayer','blackPlayer','time','variant'])$(id).addEventListener('change',rememberLocalSetup);
 $('resetPlay').onclick=()=>{const payload={action:'reset_play'};if(state?.pieces.length||state?.review_total)confirmViewerAction('Clear the game?','This will clear the board and game history.','Clear game',payload);else action(payload)};
 

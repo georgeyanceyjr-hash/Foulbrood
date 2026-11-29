@@ -287,7 +287,7 @@ class BoardTests(unittest.TestCase):
         self.assertEqual(self.app.analysis_budget_ms(),match_budget_ms(300,2,self.app.play.data['ply']))
         self.app.command(dict(action='mode',mode='analysis'))
         self.assertEqual(self.app.analysis_ms,2000)
-        with self.assertRaisesRegex(ValueError,'only on Play'):
+        with self.assertRaisesRegex(ValueError,'Local and Online'):
             self.app.command(dict(action='insight_time',milliseconds=-1))
         for ms in [300000,900000,3600000,86400000]:
             self.app.command(dict(action='insight_time',milliseconds=ms))
@@ -299,7 +299,7 @@ class BoardTests(unittest.TestCase):
         self.app.command(dict(action='mode',mode='analysis'))
         self.assertEqual(self.app.analysis_ms,86400000)
         self.app.command(dict(action='review_enter'))
-        with self.assertRaisesRegex(ValueError,'only on Play'):
+        with self.assertRaisesRegex(ValueError,'Local and Online'):
             self.app.command(dict(action='insight_time',milliseconds=-1))
         self.assertEqual(self.app.analysis_ms,60000)  # "Until it stops" is not a review time
         with self.assertRaisesRegex(ValueError,'time per move'):

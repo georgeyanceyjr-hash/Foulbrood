@@ -242,6 +242,7 @@
   document.body.classList.toggle('hb-manual',on);
   document.body.classList.toggle('hb-insight',connected&&el('hbInsight').checked);
   document.body.classList.toggle('hb-live-game',!!(bot&&bot.current&&!bot.current.finished)); // a game is being played on hivegame.com
+  {const on=document.body.classList.contains('hb-live');if(handPanel.liveView!==on&&document.visibilityState==='visible'){handPanel.liveView=on;post({action:'live_view',on}).catch(()=>{})}} // the Online page has its own thinking time
   {const c=bot&&((bot.games||[]).find(g=>g.id===shown.id)||bot.current);document.body.dataset.hbBotSide=c&&bot.user?(c.white===bot.user?'0':c.black===bot.user?'1':''):'';document.body.dataset.hbBotEngine=bot&&bot.engine||''} // which side the bot plays, and with what engine
   el('hbManualRow').hidden=!connected;if(document.activeElement!==el('hbManual'))el('hbManual').checked=on;
   if('reopen' in bot&&document.activeElement!==el('hbReopen')&&Date.now()-(render.reopenAt||0)>3000)el('hbReopen').checked=!!bot.reopen;
