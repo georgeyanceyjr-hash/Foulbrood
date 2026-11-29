@@ -4,7 +4,7 @@
  const box=document.createElement('div');box.id='positionExtra';box.hidden=true;
  $('positionTryHost').append(box); // its own panel, under Engine insight (which sets its engine and thinking time)
  let ptTry=null,ptOn=null,ptPreview=null,ptShow=null;const ptLineHidden=new Set(),ptDismissed=new Set();
- const active=s=>!!s&&s.mode==='analysis'&&!s.game_review&&!editorDraft&&!$('analysisSetup').hidden;
+ const active=s=>!!s&&s.mode==='analysis'&&!s.game_review&&!editorDraft&&!$('analysisSetup').hidden&&!document.body.classList.contains('hb-live'); // not on the Online page
  const extras=s=>(s&&s.position_try&&s.position_try.extras)||[];
  const busyNow=s=>!!(s&&s.position_try&&s.position_try.busy);
  const post=b=>action(b);

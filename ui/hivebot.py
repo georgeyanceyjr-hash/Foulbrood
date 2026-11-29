@@ -364,8 +364,9 @@ class HiveBot:
                 self.log.append('Could not repeat the challenge: %s' % e)
 
     def _repeat_candidate(self):
-        """The game an open challenge we accepted led to: the one being played, else the latest (lock held)."""
-        games = [g for g in self.games.values() if g.get('open_color')]
+        """The game to repeat: the one being played, else the latest, however it started (an open challenge we
+        accepted, one of ours someone took, or a direct challenge). Lock held."""
+        games = [g for g in self.games.values() if self._repeat_from(g)]
         live = [g for g in games if not g.get('finished')]
         pool = live or games
         return max(pool, key=lambda g: g.get('updated', 0)) if pool else None
@@ -413,9 +414,9 @@ class HiveBot:
         with self.lock:
             if on:
                 game = self._repeat_candidate()
-                target = self._repeat_from(game, game['open_color']) if game else None
+                target = self._repeat_from(game, game.get('open_color')) if game else None
                 if not target:
-                    raise ValueError('Accept an open challenge first: that is the one repeated.')
+                    raise ValueError('Play a game first: that is the one repeated.')
                 if not self.repeat:
                     self.repeat_restore_direct = bool(getattr(self, 'direct', False))  # put back when repeating stops
                 self.repeat, self.repeat_target, self.direct = True, target, False
