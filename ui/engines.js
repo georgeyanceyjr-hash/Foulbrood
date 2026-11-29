@@ -51,7 +51,7 @@ window.renderEngines=s=>{
  const key=JSON.stringify(entries);if(key===engineListKey)return;engineListKey=key;
  $('engineList').replaceChildren();
  for(const e of entries){
-  const row=document.createElement('div');row.className='engine-entry';const info=document.createElement('div'),name=document.createElement('strong'),path=document.createElement('small'),status=document.createElement('span');name.textContent=e.name;path.textContent=e.path;status.textContent=(e.connected?'Connected':'Disconnected')+' · Game review: '+(e.review_supported?'yes':'no')+' · Rearrange positions: '+(e.setup_supported===true?'yes':'no');status.className='engine-connection'+(e.connected?' connected':'');info.append(name,path,status);
+  const row=document.createElement('div');row.className='engine-entry';const info=document.createElement('div'),name=document.createElement('strong'),path=document.createElement('small'),status=document.createElement('span');name.textContent=e.name;path.textContent=e.path;status.textContent=(e.connected?'Connected':'Disconnected')+' · Game review: '+(e.review_supported?'yes':'no')+' · Rearrange positions: '+(e.setup_supported===true?'yes':'no');status.className='engine-connection'+(e.connected?' connected':'');info.append(name,path,status,engineResourcesBox(e));
   const controls=document.createElement('div');controls.className='engine-entry-controls';
   // The two FoulBrood engines (Book and no book) are part of the viewer: always installed, never removed.
   if(/^FoulBrood Engine( v\d+\.\d+)?( Book)?$/.test(e.name||'')){const built=document.createElement('span');built.className='caption';built.textContent='Built in';controls.append(built)}
@@ -59,6 +59,34 @@ window.renderEngines=s=>{
   const remove=document.createElement('button');remove.textContent='Remove';remove.disabled=e.connected;remove.title=e.connected?'Disconnect before removing':'';remove.onclick=()=>engineRequest({action:'engine_remove',id:e.id});controls.append(remove)}row.append(info,controls);$('engineList').append(row);
  }
 };
+// Resources: what the engine may use (its own thread/memory options, and any the viewer sets) and what it is using
+// on this computer right now. Opens on request and refreshes while open.
+const resourcesOpen=new Set();
+function engineResourcesBox(e){
+ const box=document.createElement('details');box.className='engine-resources';
+ const sum=document.createElement('summary');sum.textContent='Resources';const body=document.createElement('div');body.className='engine-resources-body';box.append(sum,body);
+ let timer=null;
+ const line=(label,value)=>{const r=document.createElement('div');const a=document.createElement('span');a.className='caption';a.textContent=label;const b=document.createElement('span');b.textContent=value;r.append(a,b);return r};
+ const load=async()=>{
+  try{
+   const res=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json','X-Board-Token':window.BOARD_TOKEN},body:JSON.stringify({action:'engine_resources',id:e.id})});
+   const d=await res.json();if(!res.ok||d.error){body.replaceChildren(line('',d.error||'Not available'));return}
+   const m=d.machine||{},rows=[];
+   rows.push(line('This computer',[m.cores?m.cores+' cores'+(m.performance_cores?' ('+m.performance_cores+' performance)':''):'',m.memory_gb?m.memory_gb+' GB memory':''].filter(Boolean).join(' · ')||'—'));
+   const opt=o=>o.name+' '+o.value+(o.max!=null&&o.max!==''?' (up to '+o.max+')':'');
+   rows.push(line('Engine can use',(d.options||[]).length?d.options.map(opt).join(' · '):'No thread or memory settings'));
+   if((d.viewer||[]).length)rows.push(line('Viewer sets',d.viewer.map(o=>o.name+' '+o.value).join(' · ')));
+   const run=d.running||[];
+   if(!run.length)rows.push(line('Using now','Not running'));
+   else{const cpu=run.reduce((a,r)=>a+(r.cpu||0),0),mem=run.reduce((a,r)=>a+(r.memory_mb||0),0),th=run.reduce((a,r)=>a+(r.threads||0),0),anyCpu=run.some(r=>r.cpu!=null);
+    rows.push(line('Using now',[run.length>1?run.length+' copies':'',anyCpu?(cpu/100).toFixed(1)+' of '+(m.cores||'?')+' cores busy':'',th?th+' threads':'',mem+' MB'].filter(Boolean).join(' · ')))}
+   body.replaceChildren(...rows);
+  }catch(err){body.replaceChildren(line('','Not available'))}
+ };
+ box.ontoggle=()=>{clearInterval(timer);timer=null;if(box.open){resourcesOpen.add(e.id);body.replaceChildren(line('','Checking…'));load();timer=setInterval(()=>{if(!box.isConnected){clearInterval(timer);return}load()},3000)}else resourcesOpen.delete(e.id)};
+ if(resourcesOpen.has(e.id))setTimeout(()=>{box.open=true},0);
+ return box;
+}
 async function engineRequest(payload){
  if(busy)return;busy=true;actionEpoch++;const status=$(payload.action==='engine_select'?'insightEngineStatus':'engineStatus');status.textContent=(payload.action==='engine_add'||payload.action==='engine_toggle'&&payload.connected)?'Checking connection and game review support…':payload.action==='engine_discover'?'Looking in Downloads, Applications and your other common folders…':'';
  for(const id of ['browseEngine','addEngine','discoverEngines'])$(id).disabled=true;

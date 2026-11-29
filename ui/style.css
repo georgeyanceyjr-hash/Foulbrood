@@ -1322,3 +1322,9 @@ body.hb-live #engineInsightPanel #hbInsightRow{margin:0 0 10px}
 #positionExtra .pt-line{max-height:none;margin-top:4px;overflow:visible}
 /* The engine-line move being shown on the board: same mark as the engine line in Game review */
 #positionExtra .pt-line .history-move.current{border-color:var(--hazard)!important;background:color-mix(in srgb,var(--hazard) 30%,transparent)!important;box-shadow:inset 0 0 0 2px var(--hazard)}
+
+/* Engine page: Resources (what the engine may use / is using) */
+.engine-resources{margin-top:6px}
+.engine-resources summary{cursor:pointer;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#8a8a7a)}
+.engine-resources-body{display:grid;gap:3px;margin-top:6px;font-size:.85rem}
+.engine-resources-body>div{display:grid;grid-template-columns:130px 1fr;gap:8px;align-items:baseline}

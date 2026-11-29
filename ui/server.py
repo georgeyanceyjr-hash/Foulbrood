@@ -1213,6 +1213,11 @@ def main():
                     self.send(200,json.dumps(library.library_action(payload)).encode());return
                 if payload.get('action')=='prefs_save':
                     self.send(200,json.dumps(save_prefs(payload.get('prefs'))).encode());return
+                if payload.get('action')=='engine_resources':
+                    # What an engine may use and is using now (Engine page): read-only, no board state.
+                    import engine_resources
+                    with app.lock:entry=app.engines.get(payload.get('id'))
+                    self.send(200,json.dumps(engine_resources.view(entry)).encode());return
                 if payload.get('action')=='engine_discover':
                     self.send(200,json.dumps(discover_engines()).encode());return
                 if payload.get('action')=='engine_browse':
