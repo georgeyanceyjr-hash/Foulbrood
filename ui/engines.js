@@ -252,7 +252,7 @@ function renderReviewThought(strip,s,side,engine){
 }
 window.renderBotThoughts=s=>{
  const players=seatPreviewPlayers||s.players,duel=s.mode==='play'&&players?.length===2&&players.every(p=>p!=='Human');
- const visible=window.insightSuggestionsVisible(s,players)&&!editorDraft,review=!!s.game_review&&s.game_review.source!=='in_game';
+ const visible=window.insightSuggestionsVisible(s,players)&&!editorDraft,review=!!s.game_review&&s.game_review.source!=='in_game'&&!document.body.classList.contains('hb-live');
  if(!duel&&!review&&!editorDraft)insightMemory(s,players);
  $('hints').checked=window.insightSuggestionsVisible(s,players);
  $('engineInsightPanel').hidden=!!editorDraft;

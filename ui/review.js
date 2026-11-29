@@ -22,12 +22,16 @@ $('analysisTab').onclick=async()=>{await action({action:'mode',mode:'analysis'})
 // Opening FoulBrood (or reloading the page) while Analysis is showing: back to the section that was chosen, the same
 // as clicking the Analysis tab does.
 function restoreAnalysisWorkspace(s){
- if(restoreAnalysisWorkspace.done||!s)return;restoreAnalysisWorkspace.done=true;if(s.mode!=='analysis')return;
+ if(restoreAnalysisWorkspace.done||!s)return;
+ // Only on the Analysis page itself: Online shares the analysis board, and a review there would take over the bot's bars.
+ {let onlinePage=document.body.classList.contains('hb-live');try{onlinePage=onlinePage||localStorage.getItem('foulbrood_live_tab')==='1'}catch(e){}if(onlinePage||(typeof enginePageOpen!=='undefined'&&enginePageOpen))return}
+ restoreAnalysisWorkspace.done=true;if(s.mode!=='analysis')return;
  const want=analysisWorkspace();
  setTimeout(async()=>{try{
   if(want==='review'&&!state?.game_review)await action({action:'review_enter'});
   else if(want!=='review'&&state?.game_review)await action({action:'review_exit'});
   if(want==='arrange'&&!editorDraft&&state?.mode==='analysis')openPositionSetup(false)}catch(e){}},0)}
+$('analysisTab')?.addEventListener('click',()=>setTimeout(()=>{try{restoreAnalysisWorkspace(state)}catch(e){}},600)); // opening Analysis itself puts its section back
 $('inGameAnalysis').onchange=()=>action({action:'review_source',source:$('inGameAnalysis').checked?'in_game':'review'});
 for(const [id,w] of [['cancelSetup','position'],['applySetup','position'],['startSetup','arrange'],['rearrangeSetup','arrange']])$(id)?.addEventListener('click',e=>{if(e.isTrusted)analysisWorkspace(w)}); // only the person's own clicks (leaving the page also closes Arrange)
 $('modeReview').onclick=()=>{if(editorDraft)$('cancelSetup').click();analysisWorkspace('review');action({action:'review_enter'})};
