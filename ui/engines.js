@@ -72,7 +72,7 @@ function engineResourcesBox(e){
    const res=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json','X-Board-Token':window.BOARD_TOKEN},body:JSON.stringify({action:'engine_resources',id:e.id})});
    const d=await res.json();if(!res.ok||d.error){body.replaceChildren(line('',d.error||'Not available'));return}
    const m=d.machine||{},rows=[],opts=d.options||[];
-   rows.push(line('This computer',[m.cores?m.cores+' cores'+(m.performance_cores?' ('+m.performance_cores+' performance)':''):'',m.memory_gb?m.memory_gb+' GB memory':''].filter(Boolean).join(' · ')||'—'));
+   rows.push(line('This computer',[m.cores?m.cores+' cores'+(m.performance_cores?' ('+m.performance_cores+' performance)':''):'',m.memory_gb?m.memory_gb+' GB memory':'',...(m.gpus||[]).map(g=>g+' graphics')].filter(Boolean).join(' · ')||'—'));
    // What the engine is programmed to use (its own settings; the viewer leaves them as they are).
    const thr=opts.find(o=>/thread|worker|parallel/i.test(o.name)||/(^|[a-z0-9_])(Cores?|CPUs?)$/.test(o.name)),mem=opts.find(o=>o!==thr);
    const pThreads=thr&&/^\d+$/.test(String(thr.value))?+thr.value:null,pMem=mem&&/^\d+$/.test(String(mem.value))?+mem.value:null;
@@ -84,7 +84,7 @@ function engineResourcesBox(e){
    const run=d.running||[];
    if(!run.length)rows.push(line('Using now','Not running'));
    else{const cpu=run.reduce((a,r)=>a+(r.cpu||0),0),mb=run.reduce((a,r)=>a+(r.memory_mb||0),0),anyCpu=run.some(r=>r.cpu!=null);
-    rows.push(line('Using now',[anyCpu?((pThreads||d.seen_cores)?(cpu/100).toFixed(1)+' of '+(m.cores?Math.min(pThreads||d.seen_cores,m.cores):(pThreads||d.seen_cores))+' threads busy':(cpu/100).toFixed(1)+' cores busy'):'',mb+' MB memory'].filter(Boolean).join(' · ')))}
+    rows.push(line('Using now',[anyCpu?((pThreads||d.seen_cores)?(cpu/100).toFixed(1)+' of '+(m.cores?Math.min(pThreads||d.seen_cores,m.cores):(pThreads||d.seen_cores))+' threads busy':(cpu/100).toFixed(1)+' cores busy'):'',mb+' MB memory',run.some(r=>r.gpu!=null)?'graphics '+Math.min(100,run.reduce((a,r)=>a+(r.gpu||0),0))+'% busy':d.gpu_whole!=null?'graphics '+d.gpu_whole+'% busy (whole computer)':''].filter(Boolean).join(' · ')))}
    body.replaceChildren(...rows);
   }catch(err){body.replaceChildren(line('','Not available'))}
  };

@@ -42,6 +42,45 @@ def machine():
     return out
 
 
+_GPU = {}
+
+
+def gpus():
+    """Graphics chips of this computer (names; Apple chips with their GPU core count). Read once."""
+    if 'v' in _GPU:
+        return _GPU['v']
+    found = []
+    try:
+        if sys.platform == 'darwin':
+            import json
+            r = subprocess.run(['/usr/sbin/system_profiler', 'SPDisplaysDataType', '-json'], capture_output=True, text=True, timeout=10)
+            for g in json.loads(r.stdout or '{}').get('SPDisplaysDataType', []):
+                name = g.get('sppci_model') or g.get('_name')
+                if name:
+                    cores = g.get('sppci_cores')
+                    found.append(name + (' (%s GPU cores)' % cores if cores else ''))
+        elif sys.platform.startswith('win'):
+            from platform_support import process_options
+            ps = Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
+            r = subprocess.run([str(ps), '-NoProfile', '-Command', '(Get-CimInstance Win32_VideoController).Name'],
+                               capture_output=True, text=True, timeout=10, **process_options())
+            found = [l.strip() for l in r.stdout.splitlines() if l.strip()]
+    except Exception:
+        found = []
+    _GPU['v'] = found[:4]
+    return _GPU['v']
+
+
+def gpu_busy_mac():
+    """How busy the graphics chip is right now, for the whole computer (macOS reports no per-program figure)."""
+    try:
+        r = subprocess.run(['/usr/sbin/ioreg', '-r', '-d', '1', '-w', '0', '-c', 'IOAccelerator'], capture_output=True, text=True, timeout=3)
+        m = re.search(r'"Device Utilization %"\s*=\s*(\d+)', r.stdout)
+        return int(m.group(1)) if m else None
+    except Exception:
+        return None
+
+
 def options(path):
     """The engine's own thread and memory options (UHP `options`): name, type, value, default, min, max."""
     try:
@@ -78,19 +117,21 @@ def running(path):
             script = ("$a=@{}; Get-Process | Where-Object { $_.Path -eq '%s' } | ForEach-Object { $a[$_.Id]=$_.CPU }; "
                       "Start-Sleep -Milliseconds 500; Get-Process | Where-Object { $_.Path -eq '%s' } | ForEach-Object { "
                       "$c=if($a.ContainsKey($_.Id)){[math]::Round(($_.CPU-$a[$_.Id])*200,1)}else{''}; "
-                      "'{0};{1};{2};{3}' -f $_.Id, [math]::Round($_.WorkingSet64/1MB), $_.Threads.Count, $c }") % (p, p)
+                      "$g=''; try { $s=(Get-Counter ('\\GPU Engine(pid_'+$_.Id+'_*)\\Utilization Percentage') -ErrorAction Stop).CounterSamples; "
+                      "$g=[math]::Round((($s | Measure-Object CookedValue -Sum).Sum),0) } catch {}; "
+                      "'{0};{1};{2};{3};{4}' -f $_.Id, [math]::Round($_.WorkingSet64/1MB), $_.Threads.Count, $c, $g }") % (p, p)
             ps = Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
             r = subprocess.run([str(ps), '-NoProfile', '-Command', script], capture_output=True, text=True, timeout=8,
                                **process_options())
             for line in r.stdout.split():
-                pid, mem, th, cpu = (line.split(';') + ['', '', '', ''])[:4]
+                pid, mem, th, cpu, gpu = (line.split(';') + ['', '', '', '', ''])[:5]
                 if pid.isdigit():
                     try:
                         c = float(cpu.replace(',', '.')) if cpu else None
                     except ValueError:
                         c = None
                     rows.append(dict(pid=int(pid), cpu=c, memory_mb=int(mem) if mem.isdigit() else None,
-                                     threads=int(th) if th.isdigit() else None))
+                                     threads=int(th) if th.isdigit() else None, gpu=min(100, int(gpu)) if gpu.isdigit() else None))
             return rows
         r = subprocess.run(['ps', '-axo', 'pid=,%cpu=,rss=,command='], capture_output=True, text=True, timeout=3)
         for line in r.stdout.splitlines():
@@ -189,7 +230,9 @@ def view(entry):
     path = entry['path']
     opts = options(path) if Path(path).exists() else []
     run = running(path)
+    gpu_all = gpu_busy_mac() if run and sys.platform == 'darwin' else None
     for r in run:  # seen right now too (Windows has no background sampling)
         if (r.get('cpu') or 0) >= 50:
             _seen_set(path, max(1, round(r['cpu'] / 100)))
-    return dict(id=entry.get('id'), machine=machine(), options=opts, running=run, seen_cores=seen_get(path), at=time.time())
+    mach = dict(machine(), gpus=gpus())
+    return dict(id=entry.get('id'), machine=mach, options=opts, running=run, gpu_whole=gpu_all, seen_cores=seen_get(path), at=time.time())
