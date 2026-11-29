@@ -78,13 +78,24 @@ def running(path):
     rows = []
     try:
         if sys.platform.startswith('win'):
-            script = ("Get-Process | Where-Object { $_.Path -eq '%s' } | ForEach-Object { "
-                      "'{0};{1};{2}' -f $_.Id, [math]::Round($_.WorkingSet64/1MB), $_.Threads.Count }") % path.replace("'", "''")
-            r = subprocess.run(['powershell', '-NoProfile', '-Command', script], capture_output=True, text=True, timeout=6)
+            from platform_support import process_options
+            # Two looks half a second apart: CPU time used in between = how many cores it keeps busy.
+            p = path.replace("'", "''")
+            script = ("$a=@{}; Get-Process | Where-Object { $_.Path -eq '%s' } | ForEach-Object { $a[$_.Id]=$_.CPU }; "
+                      "Start-Sleep -Milliseconds 500; Get-Process | Where-Object { $_.Path -eq '%s' } | ForEach-Object { "
+                      "$c=if($a.ContainsKey($_.Id)){[math]::Round(($_.CPU-$a[$_.Id])*200,1)}else{''}; "
+                      "'{0};{1};{2};{3}' -f $_.Id, [math]::Round($_.WorkingSet64/1MB), $_.Threads.Count, $c }") % (p, p)
+            ps = Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
+            r = subprocess.run([str(ps), '-NoProfile', '-Command', script], capture_output=True, text=True, timeout=8,
+                               **process_options())
             for line in r.stdout.split():
-                pid, mem, th = (line.split(';') + ['', '', ''])[:3]
+                pid, mem, th, cpu = (line.split(';') + ['', '', '', ''])[:4]
                 if pid.isdigit():
-                    rows.append(dict(pid=int(pid), cpu=None, memory_mb=int(mem) if mem.isdigit() else None,
+                    try:
+                        c = float(cpu.replace(',', '.')) if cpu else None
+                    except ValueError:
+                        c = None
+                    rows.append(dict(pid=int(pid), cpu=c, memory_mb=int(mem) if mem.isdigit() else None,
                                      threads=int(th) if th.isdigit() else None))
             return rows
         r = subprocess.run(['ps', '-axo', 'pid=,%cpu=,rss=,command='], capture_output=True, text=True, timeout=3)
