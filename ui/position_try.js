@@ -54,11 +54,20 @@
  const text=m=>{try{return shownMove(m)}catch(e){return m}};
  function renderPositionExtra(s){
   const engine=(s.engines||[]).find(e=>e.id===s.analysis_engine),arranged=String(s.game||'').split(';')[0].includes('~');
-  const usable=active(s)&&!!engine&&!(arranged&&engine.id!=='Computer'&&engine.setup_supported!==true)&&s.state!=='WhiteWins'&&s.state!=='BlackWins'&&s.state!=='Draw'&&!(s.engines||[]).every(e=>!e.connected);
+  const over=s.state==='WhiteWins'||s.state==='BlackWins'||s.state==='Draw';
+  const shown=active(s)&&!!engine&&!(arranged&&engine.id!=='Computer'&&engine.setup_supported!==true)&&!(s.engines||[]).every(e=>!e.connected);
+  const usable=shown&&!over;
   if(ptTry&&(!usable||s.game!==ptTry))ptTry=null;
   if(ptOn&&(!usable||s.game!==ptOn))ptOn=null;
   if(ptPreview&&(!usable||s.game!==ptPreview.game)){ptPreview=null;lastBoardKey=''}
-  box.hidden=!usable;$('positionTryPanel').hidden=!usable;if(!usable){box.dataset.key='';document.body.classList.remove('review-grading');return}
+  box.hidden=!shown;$('positionTryPanel').hidden=!shown;if(!usable)document.body.classList.remove('review-grading');
+  if(!shown){box.dataset.key='';return}
+  // The game is over on this move: the panel stays, its buttons greyed out (step back to try moves).
+  if(over){if(box.dataset.key==='over')return;box.dataset.key='over';box.replaceChildren();
+   const row=document.createElement('div');row.className='review-extra-row';const why='The game is over here. Step back to a move to use What if.';
+   const b1=button('Engine line',why,()=>{}),sel=document.createElement('select'),b2=button('Try a move',why,()=>{});
+   sel.className='review-line-length';sel.title=why;for(const n of [4,6,8,12]){const o=document.createElement('option');o.value=n;o.textContent=n+' moves';sel.append(o)}sel.value=String(reviewLineLength());
+   for(const x of [b1,sel,b2])x.disabled=true;row.append(b1,sel,b2);box.append(row);return}
   if(ptOn&&!ptTry&&!ptPreview&&!ptShow&&!busyNow(s))ptTry=ptOn; // ready for the next try
   const game=s.game,all=extras(s),line=all.find(e=>e.kind==='line'&&!ptLineHidden.has(game)),tried=all.filter(e=>e.kind==='try').sort((a,b)=>(b.seq||0)-(a.seq||0))[0];
   const kept=all.filter(e=>e.kind==='try'&&e.status==='ready'&&!ptDismissed.has(e.move));
