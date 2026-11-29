@@ -276,6 +276,7 @@
   const insight=(state.engines||[]).find(e=>e.id===state.analysis_engine);if(!insight||!bot.engine||insight.name!==bot.engine)return null;
   return {id:card.id,move:state.hint.move}};
  el('hbManual').onchange=async()=>{try{const on=el('hbManual').checked,ready=on?null:thoughtMove();bot=await post({action:'hivebot_manual',on,...(ready||{})})}catch(e){el('hbStatus').textContent=e.message;el('hbStatus').hidden=false}render()};
+ {const row=el('hbInsightRow'),panel=el('engineInsightPanel'),head=panel&&panel.querySelector('h2');if(row&&head)head.after(row)} // in the Engine insight panel, with the engine and time it uses
  try{el('hbInsight').checked=localStorage.getItem('foulbrood_live_insight')==='1'}catch(e){}
  el('hbInsight').onchange=()=>{try{localStorage.setItem('foulbrood_live_insight',el('hbInsight').checked?'1':'0')}catch(e){}render()};
  // Online keeps its own engine-insight switch. While Online is open it decides whether the engine looks at the

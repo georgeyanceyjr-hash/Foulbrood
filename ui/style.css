@@ -525,7 +525,7 @@ header{padding-inline:calc(max(0px, (100% - 1480px) / 2) + 4%)}
 .hb-bar-clock{font-variant-numeric:tabular-nums;font-size:20px;margin-right:12px;color:var(--muted)}.hb-bar-clock.ticking{color:var(--ink)}
 .hb-bar-clock{flex:0 0 auto;white-space:nowrap}
 .player.analysis-insight.hb-live-clock .clock{visibility:visible;color:var(--muted)}.player.analysis-insight.hb-live-clock .clock.hb-ticking{color:var(--ink)}
-body.hb-live #analysisSetup,body.hb-live #engineInsightPanel{display:none!important}
+body.hb-live #analysisSetup{display:none!important}
 body.hb-live #analysisModes{display:none!important}
 body.hb-live .hivebot-panel{order:-2}body.hb-live #historyPanel{order:-1;grid-column:1/-1}
 body.hb-live .player.bot-duel .player-identity>.insight-source{white-space:pre-line;overflow:visible;text-overflow:clip;overflow-wrap:normal}
@@ -879,7 +879,7 @@ aside .moves button,aside #moves button{text-transform:none;letter-spacing:0;fon
 
 .review-line{stroke:#c9c6b4}
 #toast{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;line-height:1.4;padding:8px 12px;max-width:min(520px,calc(100% - 80px))}
-body.hb-live.hb-manual.hb-insight #engineInsightPanel{display:block!important}
+
 #hbManualRow,#hbInsightRow{margin-top:12px}#hbManualRow[hidden],#hbInsightRow[hidden],#hbHandRow[hidden]{display:none}
 
 /* During a game the challenge boxes shrink to the automatic switch, so perpetual play can be stopped. */
@@ -924,7 +924,7 @@ aside #fileEntry>summary{font-size:10px;font-weight:700;letter-spacing:.12em;tex
 aside #fileEntry>summary:hover{color:var(--ink)}
 #fileEntry{margin-top:0}
 /* Online: the engine-insight controls show whenever its own switch is on (by hand or with the bot playing); the Local page's "Show suggestions" box is not part of it. */
-body.hb-live.hb-insight #engineInsightPanel{display:block!important}
+
 body.hb-live #engineInsightPanel .switch:has(#hints),body.hb-live #engineInsightPanel label:has(#hints){display:none!important}
 #hbInsightRow{margin-top:12px}
 
@@ -1290,3 +1290,8 @@ aside #positionExtra .review-line-clear:hover{color:var(--ink);background:none}
 aside #positionExtra .review-tried .review-line-clear{margin-left:auto;font-size:14px}
 aside #positionExtra select.review-line-length{width:auto;min-height:0;height:28px;padding:2px 6px;font-size:12px;margin:0}
 #positionExtra{display:grid;gap:8px;margin-top:12px}
+
+/* Online: the Engine insight panel holds 'Engine insight on the opponent' with the engine and thinking time it uses; no Analyze button during a live game */
+body:not(.hb-live) #hbInsightRow{display:none!important}
+body.hb-live #analyze{display:none!important}
+body.hb-live #engineInsightPanel #hbInsightRow{margin:0 0 10px}
