@@ -774,7 +774,10 @@ class HiveBot:
                     self.message = message
             elif kind == 'lobby':
                 rows = []
-                for c in (event.get('challenges') or [])[:60]:
+                allc = [c for c in (event.get('challenges') or []) if isinstance(c, dict)]
+                # Ours always (the site's list can be long: a cut at 60 used to hide our own open challenges), then others.
+                allc = [c for c in allc if c.get('mine')][:40] + [c for c in allc if not c.get('mine')][:60]
+                for c in allc:
                     if not isinstance(c, dict) or not GAME_ID.match(str(c.get('id'))) or c.get('id') in getattr(self, 'rejected', []):
                         continue
                     rows.append(dict(id=c['id'], who=str(c.get('from') or '')[:40], mine=bool(c.get('mine')),
