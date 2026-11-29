@@ -369,7 +369,7 @@
    const show=!!line&&!bot.current&&(Date.now()-(render.logAt||0)<30000||/^Challenge sent/.test(line));
    el('hbLog').textContent=show?line:'';el('hbLog').hidden=!show;}
   if('cleared' in bot&&(bot.cleared||null)!==cleared&&Date.now()-clearedAt>4000)keepCleared(bot.cleared||null); // every window follows the app's copy
-  if(card&&!card.finished&&cleared)setCleared(null);
+  if(card&&!card.finished&&cleared&&cleared===card.id)setCleared(null); // only the cleared game itself coming back to life undoes the clear: a new game that is then aborted or refused must not bring the old cleared game back
   // Playing by hand: after our own move the board is already right, so it is not reloaded from the site.
   if(bot.manual&&card&&card.id===shown.id&&card.turn!==shown.turn&&typeof state!=='undefined'&&state&&(state.review_total||0)===card.turn&&(state.ply||0)===card.turn)shown={id:card.id,turn:card.turn};
   if(liveOn()&&el('hbFollow').checked&&card&&cleared!==card.id&&(card.id!==shown.id||card.turn!==shown.turn))showOnBoard(card);
