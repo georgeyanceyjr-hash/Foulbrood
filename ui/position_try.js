@@ -91,12 +91,19 @@
   if(tried&&tried.status==='running'&&!ptTry)note(`Grading ${text(tried.move)} · `+reviewCountdown(tried));
   if(tried&&tried.status==='error'&&!ptTry)note(tried.error||'That move could not be graded.');
   if(line&&line.status==='ready'&&line.moves&&line.moves.length){
-   const row=document.createElement('div');row.className='review-line';
-   const label=document.createElement('span');label.className='review-line-label';label.textContent='Line';row.append(label);
+   // Numbered and drawn like the move list: the moves the engine expects from here, each with its rating.
+   const title=document.createElement('span');title.className='review-line-label review-line-title';title.textContent='Engine line';box.append(title);
+   const list=document.createElement('div');list.className='moves pt-line';
    line.moves.forEach((m,i)=>{const k='line|'+i,on=ptPreview&&ptPreview.key===k,step=line.steps&&line.steps[i];
-    const b=button(text(m),'Show the board after this move of the engine line',()=>{if(!step)return;setPreview(on?null:{game,pieces:step.pieces,last_move:step.last_move,key:k})},on);
-    const r=line.scores&&line.scores[i]!=null?reviewPoint(line.scores[i]):null;if(r!=null)b.title+=` (${r>0?'+':''}${r})`;row.append(b)});
-   box.append(row)}
+    const item=document.createElement('button');item.type='button';item.className='history-move'+(on?' current':'');
+    item.title='Show the board after this move of the engine line';item.setAttribute('aria-label',`Engine line, move ${s.ply+i+1}: ${text(m)}`);
+    item.onclick=()=>{if(!step)return;setPreview(on?null:{game,pieces:step.pieces,last_move:step.last_move,key:k})};
+    const number=document.createElement('span');number.className='move-number';number.textContent=`${s.ply+i+1}.`;
+    const move=document.createElement('span');move.textContent=text(m);item.append(number,move);
+    const r=line.scores&&line.scores[i]!=null?reviewPoint(line.scores[i]):null;
+    if(r!=null){const tag=document.createElement('span');tag.className='move-rating';tag.textContent=(r>0?'+':'')+r;item.append(tag)}
+    list.append(item)});
+   box.append(list)}
   if(kept.length){
    const title=document.createElement('span');title.className='review-line-label review-line-title';title.textContent='Tried';box.append(title);
    for(const e of kept){
