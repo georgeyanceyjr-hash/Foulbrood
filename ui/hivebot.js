@@ -477,6 +477,7 @@
  };
  // The opponent's bar: how long it has been thinking, and how long its last move took (from its clock).
  const oppClock={id:null,left:null,used:null};
+ const oppInsight={id:null,turn:null,h:null}; // the engine's last insight on the opponent's move
  const drawOpponentStrip=s=>{
   const card=boardCard(s);
   if(!card||!card.timed||typeof botThoughtFields!=='function')return;
@@ -496,8 +497,11 @@
   fields.time.value.title=toMove?'Time on this move so far':'Time the last move took';
   fields.depth.value.textContent='—';
   // Engine insight on the opponent: what our engine makes of the position while the opponent thinks.
-  const h=el('hbInsight').checked&&toMove&&typeof state!=='undefined'&&state&&state.hint&&state.hint.side===side&&(s.ply||0)===(card.turn||0)?state.hint:null;
-  if(h){fields.move.caption.textContent='Insight · Move '+moveNumber;fields.move.value.textContent=h.move||'—';fields.move.value.title='What the engine would play here';fields.depth.value.textContent=h.depth!=null?String(h.depth):'—'}
+  let h=el('hbInsight').checked&&toMove&&typeof state!=='undefined'&&state&&state.hint&&state.hint.side===side&&(s.ply||0)===(card.turn||0)?state.hint:null,shownTurn=card.turn||0;
+  if(h){oppInsight.id=card.id;oppInsight.turn=shownTurn;oppInsight.h=h}
+  // On our turn the opponent's bar keeps the insight from its last move, until its next turn.
+  else if(el('hbInsight').checked&&!toMove&&oppInsight.id===card.id&&oppInsight.h&&oppInsight.turn===(card.turn||0)-1){h=oppInsight.h;shownTurn=oppInsight.turn}
+  if(h){fields.move.caption.textContent='Insight · Move '+(shownTurn+1);fields.move.value.textContent=h.move||'—';fields.move.value.title='What the engine would play here';fields.depth.value.textContent=h.depth!=null?String(h.depth):'—'}
   if(typeof updatePositionScore==='function')updatePositionScore(fields.score,h,null,{side,label:'Position'});
  };
  // ---- Sounds: feed the viewer's own sound logic a play-style picture of the bot's game ----
