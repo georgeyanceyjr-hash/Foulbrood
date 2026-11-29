@@ -408,7 +408,7 @@ class HiveBot:
                 pass
 
     def set_repeat(self, on):
-        """'Repeat accepted open challenge'. Only after an open challenge was accepted, and never together with
+        """'Repeat accepted challenge'. Only after an open challenge was accepted, and never together with
         'Accept all direct challenges' (one game at a time): turning it on turns that off."""
         send = None
         with self.lock:
