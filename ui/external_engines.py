@@ -197,7 +197,7 @@ def resource_targets(rows):
     cores=os.cpu_count() or 1;ram=_ram_mb();out={}
     for r in rows:
         name=r.get('name') or '';kind=(r.get('type') or '').lower();low=name.lower()
-        threads=bool(re.search(r'thread|worker|parallel|cores?$|cpus?$',low)) and 'ponder' not in low;memory=not threads and bool(re.search(r'hash|memory|cache|table|mib|mb$',low))
+        threads=(bool(re.search(r'thread|worker|parallel',low)) or bool(re.search(r'(?:^|[a-z0-9_])(?:Cores?|CPUs?)$',name))) and 'ponder' not in low;memory=not threads and bool(re.search(r'hash|memory|cache|table|mib|mb$',low))
         if not(threads or memory):continue
         try:
             if kind=='int' and r.get('max') not in (None,''):

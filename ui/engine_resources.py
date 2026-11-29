@@ -10,7 +10,7 @@ from pathlib import Path
 
 _OPTIONS = {}  # (path, mtime) -> list of resource options, read once per engine build
 _LOCK = threading.Lock()
-RESOURCE = re.compile(r'thread|worker|parallel|cores?$|cpus?$|hash|memory|cache|table|ttsize|mib$|mb$', re.I)
+RESOURCE = re.compile(r'(?i:thread|worker|parallel|hash|memory|cache|table|ttsize|mib$|mb$)|(?:^|[a-z0-9_])(?:Cores?|CPUs?)$')
 
 
 def machine():
