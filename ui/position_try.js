@@ -42,7 +42,14 @@
  document.addEventListener('pointerdown',e=>{
   if(!ptPreview||!/^try/.test(ptPreview.key)||!e.target.closest||!e.target.closest('#board,.reserve'))return;
   const shown=extras(state).find(x=>'try|'+x.move===ptPreview.key);if(shown&&shown.status==='running')return;
-  e.stopPropagation();e.preventDefault();const game=ptPreview.game;setPreview(null);if(ptOn===game)ptTry=game},true);
+  e.stopPropagation();e.preventDefault();
+  // Pressing on the tried bug itself picks it up again (as in Game review): it can be dropped somewhere else at once.
+  const piece=ptPreview.last_move&&ptPreview.last_move.piece,onTried=!!piece&&e.button===0&&(!!e.target.closest('.pt-badge')||e.target.closest('.tile')?.dataset.piece===piece);
+  const game=ptPreview.game;setPreview(null);if(ptOn===game)ptTry=game;
+  if(onTried&&ptTry&&canMove()&&state.legal.some(m=>m.piece===piece)){
+   const held={id:piece,pointer:e.pointerId,x:e.clientX,y:e.clientY,moved:false,game:state.game,wasSelected:true};
+   document.addEventListener('pointerup',u=>{if(u.pointerId===held.pointer)held.released=true},{capture:true,once:true});
+   if(!held.released){pieceDrag=held;selected=piece;lastBoardKey='';renderBoard()}}},true);
  const button=(label,title,click,pressed)=>{const b=document.createElement('button');b.type='button';b.className='small';b.textContent=label;if(title)b.title=title;b.onclick=click;if(pressed)b.setAttribute('aria-pressed','true');return b};
  const text=m=>{try{return shownMove(m)}catch(e){return m}};
  function renderPositionExtra(s){
