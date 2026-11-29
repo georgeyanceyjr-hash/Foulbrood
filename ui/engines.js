@@ -73,9 +73,12 @@ function engineResourcesBox(e){
    const d=await res.json();if(!res.ok||d.error){body.replaceChildren(line('',d.error||'Not available'));return}
    const m=d.machine||{},rows=[];
    rows.push(line('This computer',[m.cores?m.cores+' cores'+(m.performance_cores?' ('+m.performance_cores+' performance)':''):'',m.memory_gb?m.memory_gb+' GB memory':''].filter(Boolean).join(' · ')||'—'));
-   const opt=o=>o.name+' '+o.value;
-   rows.push(line('Engine default',(d.options||[]).length?d.options.map(opt).join(' · '):'No thread or memory settings'));
-   if((d.viewer||[]).length)rows.push(line('Viewer sets',d.viewer.map(o=>o.name+' '+o.value).join(' · ')));
+   // One line: what the engine runs with here (the viewer's setting where it raised one, else the engine's own).
+   {const set=Object.fromEntries((d.viewer||[]).map(o=>[o.name,o.value]));
+    const val=o=>set[o.name]??o.value,thr=(d.options||[]).find(o=>/thread|worker|parallel/i.test(o.name)||/(^|[a-z0-9_])(Cores?|CPUs?)$/.test(o.name));
+    rows.push(line('Viewer sets',(d.options||[]).length?d.options.map(o=>o.name+' '+val(o)).join(' · '):'No thread or memory settings'));
+    // Fewer threads than this computer has cores (the engine allows no more): say so.
+    if(thr&&/^\d+$/.test(String(val(thr)))&&m.cores&&+val(thr)<m.cores)rows.push(line('','Uses '+val(thr)+' of the '+m.cores+' cores (the most this engine allows)'))}
    const run=d.running||[];
    if(!run.length)rows.push(line('Using now','Not running'));
    else{const cpu=run.reduce((a,r)=>a+(r.cpu||0),0),mem=run.reduce((a,r)=>a+(r.memory_mb||0),0),th=run.reduce((a,r)=>a+(r.threads||0),0),anyCpu=run.some(r=>r.cpu!=null);
