@@ -73,8 +73,8 @@ function engineResourcesBox(e){
    const d=await res.json();if(!res.ok||d.error){body.replaceChildren(line('',d.error||'Not available'));return}
    const m=d.machine||{},rows=[];
    rows.push(line('This computer',[m.cores?m.cores+' cores'+(m.performance_cores?' ('+m.performance_cores+' performance)':''):'',m.memory_gb?m.memory_gb+' GB memory':''].filter(Boolean).join(' · ')||'—'));
-   const opt=o=>o.name+' '+o.value+(o.max!=null&&o.max!==''?' (up to '+o.max+')':'');
-   rows.push(line('Engine can use',(d.options||[]).length?d.options.map(opt).join(' · '):'No thread or memory settings'));
+   const opt=o=>o.name+' '+o.value+(o.max!=null&&o.max!==''?' (max '+o.max+')':'');
+   rows.push(line('Engine default',(d.options||[]).length?d.options.map(opt).join(' · '):'No thread or memory settings'));
    if((d.viewer||[]).length)rows.push(line('Viewer sets',d.viewer.map(o=>o.name+' '+o.value).join(' · ')));
    const run=d.running||[];
    if(!run.length)rows.push(line('Using now','Not running'));
