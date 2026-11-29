@@ -77,11 +77,14 @@ function engineResourcesBox(e){
    const thr=opts.find(o=>/thread|worker|parallel/i.test(o.name)||/(^|[a-z0-9_])(Cores?|CPUs?)$/.test(o.name)),mem=opts.find(o=>o!==thr);
    const pThreads=thr&&/^\d+$/.test(String(thr.value))?+thr.value:null,pMem=mem&&/^\d+$/.test(String(mem.value))?+mem.value:null;
    rows.push(line('Programmed to use',[pThreads?pThreads+' threads':'',pMem?pMem+' MB memory':''].filter(Boolean).join(' · ')||'Not stated by the engine'));
+   // How much of that this computer can give it: never more than it is programmed for, less where the computer is smaller.
+   {const cT=pThreads&&m.cores?Math.min(pThreads,m.cores):pThreads,cM=pMem&&m.memory_gb?Math.min(pMem,m.memory_gb*1024):pMem;
+    if(cT||cM)rows.push(line('Can use here',[cT?cT+' threads'+(pThreads&&cT<pThreads?' (this computer has '+m.cores+' cores)':''):'',cM?cM+' MB memory':''].filter(Boolean).join(' · ')))}
    // How much of that it is using right now.
    const run=d.running||[];
    if(!run.length)rows.push(line('Using now','Not running'));
    else{const cpu=run.reduce((a,r)=>a+(r.cpu||0),0),mb=run.reduce((a,r)=>a+(r.memory_mb||0),0),anyCpu=run.some(r=>r.cpu!=null);
-    rows.push(line('Using now',[anyCpu?(pThreads?(cpu/100).toFixed(1)+' of '+pThreads+' threads busy':(cpu/100).toFixed(1)+' cores busy'):'',mb+' MB memory'].filter(Boolean).join(' · ')))}
+    rows.push(line('Using now',[anyCpu?(pThreads?(cpu/100).toFixed(1)+' of '+(m.cores?Math.min(pThreads,m.cores):pThreads)+' threads busy':(cpu/100).toFixed(1)+' cores busy'):'',mb+' MB memory'].filter(Boolean).join(' · ')))}
    body.replaceChildren(...rows);
   }catch(err){body.replaceChildren(line('','Not available'))}
  };
