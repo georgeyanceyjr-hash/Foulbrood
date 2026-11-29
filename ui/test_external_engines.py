@@ -188,3 +188,16 @@ class EngineFreeDistributionTests(unittest.TestCase):
                 library=EngineLibrary(Path(folder)/'engines.json')
                 self.assertEqual(library.entries,[])
                 self.assertIsNone(library.analysis_engine)
+
+
+class ResourceTargetTests(unittest.TestCase):
+    """The viewer raises any engine's thread and memory options to what the computer has."""
+    def test_threads_memory_and_unknown_engines(self):
+        from unittest import mock
+        import external_engines as ee
+        with mock.patch('os.cpu_count', return_value=12), mock.patch.object(ee, '_ram_mb', return_value=24576):
+            rows = ee.option_rows(['Threads;int;8;8;1;64', 'HashMB;int;512;512;1;4096', 'NumThreads;int;12;12;1;12',
+                                   'MaxHelperThreads;enum;None;Auto;Auto;None;1;2', 'PonderThreads;int;1;1;1;8',
+                                   'Workers;int;1;1;1;4', 'Verbose;bool;False;False'])
+            self.assertEqual(ee.resource_targets(rows), {'Threads': '12', 'HashMB': '1024', 'MaxHelperThreads': 'Auto', 'Workers': '4'})
+            self.assertEqual(ee.resource_targets([]), {})

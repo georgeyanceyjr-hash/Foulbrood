@@ -171,15 +171,69 @@ def configure_reporting(engine,entry,scoring=False,preserve_opening=False):
         if scoring:engine.command('options set ReportFoulBroodScores True')
     elif adapter=='mzinga':
         engine.command('options set PonderDuringIdle Disabled')
-        engine.command('options set MaxHelperThreads None')
         if scoring:engine.command('options set ReportIntermediateBestMoves True')
     elif adapter=='nokamute':
         engine.command('options set BackgroundPondering False')
-        engine.command('options set NumThreads 1')
         if scoring:
             if not preserve_opening:engine.command('options set RandomOpening False')
             engine.command('options set Verbose True')
+    maximize_resources(engine)
     return adapter
+
+
+def _ram_mb():
+    try:
+        import engine_resources
+        gb=engine_resources.machine().get('memory_gb')
+        return int(gb*1024) if gb else None
+    except Exception:
+        return None
+
+
+def resource_targets(rows):
+    """What the viewer raises an engine's options to: thread options up to every core, memory options up to a
+    sixteenth of the RAM (at most 1 GB, since engines start fresh for each search). rows: dicts from UHP `options`
+    (name, type, value, min, max, choices). Returns {name: value} for the options it raises."""
+    cores=os.cpu_count() or 1;ram=_ram_mb();out={}
+    for r in rows:
+        name=r.get('name') or '';kind=(r.get('type') or '').lower();low=name.lower()
+        threads=bool(re.search(r'thread|worker|parallel|cores?$|cpus?$',low)) and 'ponder' not in low;memory=not threads and bool(re.search(r'hash|memory|cache|table|mib|mb$',low))
+        if not(threads or memory):continue
+        try:
+            if kind=='int' and r.get('max') not in (None,''):
+                lo,hi,now=int(r.get('min') or 1),int(r['max']),int(r['value'])
+                target=min(hi,cores) if threads else (min(hi,max(lo,min(ram//16,1024))) if ram else None)
+                if target is not None and target>now:out[name]=str(target)
+            elif kind=='enum' and threads:
+                choices=r.get('choices') or [];nums=[int(c) for c in choices if c.isdigit() and int(c)<=cores]
+                if 'Auto' in choices and r['value']!='Auto':out[name]='Auto'
+                elif nums and (not str(r['value']).isdigit() or max(nums)>int(r['value'])):out[name]=str(max(nums))
+        except (ValueError,KeyError):
+            continue
+    return out
+
+
+def option_rows(lines):
+    rows=[]
+    for line in lines:
+        p=line.split(';')
+        if len(p)<3:continue
+        row=dict(name=p[0],type=p[1],value=p[2])
+        if p[1].lower()=='enum':row['choices']=p[4:]
+        else:
+            if len(p)>4:row['min']=p[4]
+            if len(p)>5:row['max']=p[5]
+        rows.append(row)
+    return rows
+
+
+def maximize_resources(engine):
+    """Let any engine use the whole computer (see resource_targets). Options an engine lacks are skipped."""
+    try:lines=engine.command('options',4)
+    except Exception:return
+    for name,value in resource_targets(option_rows(lines)).items():
+        try:engine.command('options set %s %s'%(name,value),4)
+        except Exception:pass
 
 
 def foulbrood_v2_record(line):

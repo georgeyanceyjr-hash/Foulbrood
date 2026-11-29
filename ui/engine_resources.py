@@ -10,7 +10,7 @@ from pathlib import Path
 
 _OPTIONS = {}  # (path, mtime) -> list of resource options, read once per engine build
 _LOCK = threading.Lock()
-RESOURCE = re.compile(r'thread|hash|memory|cache|table|ttsize|mb$', re.I)
+RESOURCE = re.compile(r'thread|worker|parallel|cores?$|cpus?$|hash|memory|cache|table|ttsize|mib$|mb$', re.I)
 
 
 def machine():
@@ -43,7 +43,7 @@ def machine():
 
 
 def options(path):
-    """The engine's own thread and memory options (UHP `options`): name, value, default, min, max."""
+    """The engine's own thread and memory options (UHP `options`): name, type, value, default, min, max."""
     try:
         key = (path, Path(path).stat().st_mtime)
     except OSError:
@@ -53,19 +53,11 @@ def options(path):
             return _OPTIONS[key]
     found = []
     try:
-        from external_engines import UHP
+        from external_engines import UHP, option_rows
         engine = UHP(path)
         try:
             engine.reply()
-            for line in engine.command('options', 6):
-                parts = line.split(';')
-                if len(parts) < 3 or not RESOURCE.search(parts[0]):
-                    continue
-                item = dict(name=parts[0][:40], type=parts[1][:10], value=parts[2][:20])
-                for k, i in (('default', 3), ('min', 4), ('max', 5)):
-                    if len(parts) > i:
-                        item[k] = parts[i][:20]
-                found.append(item)
+            found = [r for r in option_rows(engine.command('options', 6)) if RESOURCE.search(r['name'])]
         finally:
             engine.close()
     except Exception:
@@ -75,15 +67,10 @@ def options(path):
     return found
 
 
-def viewer_settings(entry):
-    """Options the viewer itself sets when it runs this engine (see external_engines.configure_reporting)."""
-    from external_engines import score_adapter
-    adapter = entry.get('score_adapter') if 'score_adapter' in entry else score_adapter(entry.get('name') or '')
-    if adapter == 'nokamute':
-        return [dict(name='NumThreads', value='1')]
-    if adapter == 'mzinga':
-        return [dict(name='MaxHelperThreads', value='None')]
-    return []
+def viewer_settings(entry, opts):
+    """What the viewer raises when it runs this engine (external_engines.resource_targets)."""
+    from external_engines import resource_targets
+    return [dict(name=k, value=v) for k, v in resource_targets(opts).items()]
 
 
 def running(path):
@@ -124,5 +111,6 @@ def view(entry):
     if not entry or not entry.get('path'):
         raise ValueError('That engine is no longer available.')
     path = entry['path']
-    return dict(id=entry.get('id'), machine=machine(), options=options(path) if Path(path).exists() else [],
-                viewer=viewer_settings(entry), running=running(path), at=time.time())
+    opts = options(path) if Path(path).exists() else []
+    return dict(id=entry.get('id'), machine=machine(), options=opts, viewer=viewer_settings(entry, opts),
+                running=running(path), at=time.time())

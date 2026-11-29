@@ -75,7 +75,7 @@ function engineResourcesBox(e){
    rows.push(line('This computer',[m.cores?m.cores+' cores'+(m.performance_cores?' ('+m.performance_cores+' performance)':''):'',m.memory_gb?m.memory_gb+' GB memory':''].filter(Boolean).join(' · ')||'—'));
    const opt=o=>o.name+' '+o.value+(o.max!=null&&o.max!==''?' (up to '+o.max+')':'');
    rows.push(line('Engine can use',(d.options||[]).length?d.options.map(opt).join(' · '):'No thread or memory settings'));
-   if((d.viewer||[]).length)rows.push(line('Viewer sets',d.viewer.map(o=>o.name+' '+o.value).join(' · ')));
+   if((d.viewer||[]).length)rows.push(line('Viewer raises to',d.viewer.map(o=>o.name+' '+o.value).join(' · ')));
    const run=d.running||[];
    if(!run.length)rows.push(line('Using now','Not running'));
    else{const cpu=run.reduce((a,r)=>a+(r.cpu||0),0),mem=run.reduce((a,r)=>a+(r.memory_mb||0),0),th=run.reduce((a,r)=>a+(r.threads||0),0),anyCpu=run.some(r=>r.cpu!=null);
