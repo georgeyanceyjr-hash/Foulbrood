@@ -903,6 +903,7 @@ class HiveBot:
                 game['last_move'] = str(event.get('move') or '')[:40]
                 game['turn'] = int(event.get('turn') or 0) + 1
                 game['our_turn'] = False
+                game['turn_at'] = time.time()  # the opponent's move begins now: its 'thinking so far' counts from here
                 game['updated'] = time.time()
                 # Our move is on its way: the opponent's clock starts now. (Counting it from the site's last
                 # update - the start of OUR turn - took our thinking time off the opponent's clock until the
