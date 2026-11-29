@@ -282,6 +282,7 @@
  let outsideHints=null,insightAt=0;
  const syncInsight=(card,manual)=>{
   if(typeof state==='undefined'||!state||typeof action!=='function')return;
+  if(document.visibilityState!=='visible')return; // only the window being looked at switches the insight (two windows would fight over it)
   if(!liveOn()){if(outsideHints!==null&&Date.now()-insightAt>800){const v=outsideHints;outsideHints=null;insightAt=Date.now();if(!!state.hints!==v)action({action:'hints',enabled:v}).catch(()=>{})}return}
   if(state.mode!=='analysis')return;
   if(outsideHints===null)outsideHints=!!state.hints;
