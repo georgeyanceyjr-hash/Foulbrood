@@ -884,7 +884,7 @@ class App:
                 self.leave_review()
                 names=s.player_names.copy()
                 self.pause();self.play=Session(data,s.time_control,s.players.copy());self.play.player_names=names
-                self.hints=False;self.hint_paused=False
+                self.hint_paused=False  # Show suggestions stays as the user left it
             elif action=='set_player_name':
                 # Local: a human player's name, typed on the player bar (before, during or after the game).
                 side=payload.get('side');name=' '.join(str(payload.get('name') or '').split())[:40]
