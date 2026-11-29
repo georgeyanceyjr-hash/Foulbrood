@@ -18,6 +18,9 @@ class UHP:
         cache.mkdir(parents=True,exist_ok=True);env['DOTNET_BUNDLE_EXTRACT_BASE_DIR']=str(cache)
         self.on_line=None;self.on_diagnostic=None;self.deadline=None;self.finish_supported=False
         self.proc=subprocess.Popen([path],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,bufsize=1,env=env,cwd=str(Path(path).parent))
+        try:
+            import engine_resources;engine_resources.watch(path,self.proc)  # how many cores it really keeps busy
+        except Exception:pass
         self.lines=queue.Queue(maxsize=2048)
         self.diagnostics=deque(maxlen=2048)
         def read_errors():

@@ -112,9 +112,60 @@ def running(path):
     return rows
 
 
+def _seen_file():
+    return Path(os.environ.get('FOULBROOD_DATA_DIR', str(Path.home() / 'Documents/Codex/FoulBroodData'))) / 'engine-seen.json'
+
+
+def seen_get(path):
+    try:
+        import json
+        return json.loads(_seen_file().read_text()).get(path)
+    except Exception:
+        return None
+
+
+def _seen_set(path, cores):
+    import json
+    with _LOCK:
+        try:
+            data = json.loads(_seen_file().read_text())
+        except Exception:
+            data = {}
+        if cores <= (data.get(path) or 0):
+            return
+        data[path] = cores
+        try:
+            _seen_file().write_text(json.dumps(data))
+        except Exception:
+            pass
+
+
+def watch(path, proc):
+    """While an engine runs, note the most cores it keeps busy (four times a second, Mac and Linux)."""
+    if sys.platform.startswith('win'):
+        return
+
+    def sample():
+        peak = 0.0
+        while proc.poll() is None:
+            time.sleep(0.25)  # quick engines search for well under a second
+            try:
+                r = subprocess.run(['ps', '-o', '%cpu=', '-p', str(proc.pid)], capture_output=True, text=True, timeout=2)
+                peak = max(peak, float(r.stdout.strip() or 0))
+            except Exception:
+                return
+            if peak >= 50:
+                _seen_set(path, max(1, round(peak / 100)))
+    threading.Thread(target=sample, daemon=True).start()
+
+
 def view(entry):
     if not entry or not entry.get('path'):
         raise ValueError('That engine is no longer available.')
     path = entry['path']
     opts = options(path) if Path(path).exists() else []
-    return dict(id=entry.get('id'), machine=machine(), options=opts, running=running(path), at=time.time())
+    run = running(path)
+    for r in run:  # seen right now too (Windows has no background sampling)
+        if (r.get('cpu') or 0) >= 50:
+            _seen_set(path, max(1, round(r['cpu'] / 100)))
+    return dict(id=entry.get('id'), machine=machine(), options=opts, running=run, seen_cores=seen_get(path), at=time.time())
