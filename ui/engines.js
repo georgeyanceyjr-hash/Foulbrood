@@ -195,8 +195,11 @@ function insightSideData(s,side,players){
  const seconds=thinking?s.search_elapsed:evaluation?.seconds;
  const caption=s.reviewing?'History':!engine?.connected?'No engine connected':!active?'Waiting':thinking?'Thinking':evaluation?'Suggested move':s.hints?'Ready to analyze':'Suggestions off';
  if(evaluation)memory.rows[side]={evaluation:{...evaluation},game:s.game,seconds,caption};
+ // An engine player's bar on the other side's turn: what it played and its own numbers for that move (as on Online).
+ const own=s.mode==='play'&&!active&&!s.reviewing&&players[side]!=='Human'&&players[side]===s.players[side]?s.engine_thoughts?.[side]:null;
+ if(own&&own.status==='played'&&own.evaluation&&own.ply===s.ply)return {engine:s.engines?.find(e=>e.id===players[side])||engine,evaluation:own.evaluation,thinking:false,caption:'Played · Move '+own.ply,moveText:botThoughtMove(s,own),seconds:own.elapsed,preview:false};
  const previous=!active&&!s.reviewing&&engine?.connected&&s.hints?memory.rows[side]:null;
- if(previous)return {engine,evaluation:previous.evaluation,thinking:false,caption:previous.caption,moveText:insightMoveText(previous.game,previous.evaluation.move,notationFollowsBoard()),seconds:previous.seconds,preview:false};
+ if(previous)return {engine,evaluation:previous.evaluation,thinking:false,caption:previous.caption==='Thinking'?'Suggested move':previous.caption,moveText:insightMoveText(previous.game,previous.evaluation.move,notationFollowsBoard()),seconds:previous.seconds,preview:false};
  return {engine,evaluation,thinking,caption,moveText:insightMoveText(s.game,evaluation?.move,notationFollowsBoard()),seconds,preview:!!evaluation&&canMove()&&!!s.legal?.some(m=>m.move===evaluation.move&&m.to)};
 }
 function reviewThoughtFields(strip){
