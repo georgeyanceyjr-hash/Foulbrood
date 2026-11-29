@@ -59,10 +59,12 @@ class UHP:
             if len(out)>2048 or time.monotonic()>end:raise ValueError('Engine response exceeded its limit.')
     def command(self,text,seconds=8):
         if '\n' in text or '\r' in text:raise ValueError('Invalid engine command.')
+        if text.startswith('bestmove'):self.searched=True;self.proc._fb_searching=True  # only real searches count for 'seen while running'
         self.proc.stdin.write(text+'\n');self.proc.stdin.flush();return self.reply(seconds)
     def close(self):
         try:
-            import engine_resources;engine_resources.finish(self.path_seen,self.proc)
+            if getattr(self,'searched',False):
+                import engine_resources;engine_resources.finish(self.path_seen,self.proc)
         except Exception:pass
         if self.proc.poll() is None:
             self.proc.terminate()

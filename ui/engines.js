@@ -76,7 +76,7 @@ function engineResourcesBox(e){
    // What the engine is programmed to use (its own settings; the viewer leaves them as they are).
    const thr=opts.find(o=>/thread|worker|parallel/i.test(o.name)||/(^|[a-z0-9_])(Cores?|CPUs?)$/.test(o.name)),mem=opts.find(o=>o!==thr);
    const pThreads=thr&&/^\d+$/.test(String(thr.value))?+thr.value:null,pMem=mem&&/^\d+$/.test(String(mem.value))?+mem.value:null;
-   rows.push(line('Programmed to use',[pThreads?pThreads+' threads':(d.seen_cores?d.seen_cores+' thread'+(d.seen_cores>1?'s':'')+' (seen while running)':''),pMem?pMem+' MB memory':''].filter(Boolean).join(' · ')||'Not stated by the engine'));
+   rows.push(line('Programmed to use',[pThreads?pThreads+' threads':thr&&thr.value&&!/^\d+$/.test(String(thr.value))?thr.name+' '+thr.value+(d.seen_cores?' ('+d.seen_cores+' thread'+(d.seen_cores>1?'s':'')+' seen while running)':''):(d.seen_cores?d.seen_cores+' thread'+(d.seen_cores>1?'s':'')+' (seen while running)':''),pMem?pMem+' MB memory':''].filter(Boolean).join(' · ')||'Not stated by the engine'));
    // How much of that this computer can give it: never more than it is programmed for, less where the computer is smaller.
    {const pT=pThreads||d.seen_cores||null,cT=pT&&m.cores?Math.min(pT,m.cores):pT,cM=pMem&&m.memory_gb?Math.min(pMem,m.memory_gb*1024):pMem;
     rows.push(line('Can use here',!(cT||cM)?'Not stated by the engine':[cT?cT+' thread'+(cT>1?'s':'')+(pT&&cT<pT?' (this computer has '+m.cores+' cores)':''):'',cM?cM+' MB memory':''].filter(Boolean).join(' · ')))}

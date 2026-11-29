@@ -150,6 +150,8 @@ def watch(path, proc):
         peak = 0.0
         while proc.poll() is None:
             time.sleep(0.25)  # quick engines search for well under a second
+            if not getattr(proc, '_fb_searching', False):
+                continue  # starting up is not searching
             try:
                 r = subprocess.run(['ps', '-o', '%cpu=', '-p', str(proc.pid)], capture_output=True, text=True, timeout=2)
                 peak = max(peak, float(r.stdout.strip() or 0))
