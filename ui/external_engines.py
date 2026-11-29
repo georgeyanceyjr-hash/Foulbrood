@@ -16,10 +16,11 @@ class UHP:
         env=os.environ.copy()
         cache=Path(os.environ.get('FOULBROOD_ENGINE_CACHE',str(Path.home()/'Documents/Codex/FoulBroodData/engine-cache')))
         cache.mkdir(parents=True,exist_ok=True);env['DOTNET_BUNDLE_EXTRACT_BASE_DIR']=str(cache)
-        self.on_line=None;self.on_diagnostic=None;self.deadline=None;self.finish_supported=False
+        self.on_line=None;self.on_diagnostic=None;self.deadline=None;self.finish_supported=False;self.path_seen=path
         self.proc=subprocess.Popen([path],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,bufsize=1,env=env,cwd=str(Path(path).parent))
         try:
             import engine_resources;engine_resources.watch(path,self.proc)  # how many cores it really keeps busy
+            self.path_seen=path
         except Exception:pass
         self.lines=queue.Queue(maxsize=2048)
         self.diagnostics=deque(maxlen=2048)
@@ -60,6 +61,9 @@ class UHP:
         if '\n' in text or '\r' in text:raise ValueError('Invalid engine command.')
         self.proc.stdin.write(text+'\n');self.proc.stdin.flush();return self.reply(seconds)
     def close(self):
+        try:
+            import engine_resources;engine_resources.finish(self.path_seen,self.proc)
+        except Exception:pass
         if self.proc.poll() is None:
             self.proc.terminate()
             try:self.proc.wait(timeout=2 if self.finish_supported else .5)

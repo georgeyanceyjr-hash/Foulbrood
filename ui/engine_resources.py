@@ -142,6 +142,7 @@ def _seen_set(path, cores):
 
 def watch(path, proc):
     """While an engine runs, note the most cores it keeps busy (four times a second, Mac and Linux)."""
+    proc._fb_started = time.monotonic()
     if sys.platform.startswith('win'):
         return
 
@@ -157,6 +158,27 @@ def watch(path, proc):
             if peak >= 50:
                 _seen_set(path, max(1, round(peak / 100)))
     threading.Thread(target=sample, daemon=True).start()
+
+
+def finish(path, proc):
+    """When an engine is closed: its CPU time over its lifetime = how many cores it kept busy on average.
+    Catches quick engines that finish before the sampling in watch() looks (Mac and Linux)."""
+    if sys.platform.startswith('win') or proc.poll() is not None:
+        return
+    started = getattr(proc, '_fb_started', None)
+    if not started:
+        return
+    try:
+        r = subprocess.run(['ps', '-o', 'time=', '-p', str(proc.pid)], capture_output=True, text=True, timeout=2)
+        parts = [float(x) for x in r.stdout.strip().replace('-', ':').split(':')]
+    except Exception:
+        return
+    cpu = 0.0
+    for x in parts:
+        cpu = cpu * 60 + x
+    wall = time.monotonic() - started
+    if cpu >= 0.005 and wall > 0 and cpu / wall >= 0.3:  # even a search of a few milliseconds counts
+        _seen_set(path, max(1, round(cpu / wall)))
 
 
 def view(entry):
