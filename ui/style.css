@@ -1320,3 +1320,5 @@ body.hb-live #engineInsightPanel #hbInsightRow{margin:0 0 10px}
 #positionExtra .pt-line .history-move .move-rating.reviewing{color:var(--hazard);font-style:italic;font-size:10px;letter-spacing:0;animation:fbTryWait 1s ease-in-out infinite}
 #positionExtra .pt-line .history-move .move-rating.reviewing.queued{animation:none;color:var(--muted)}
 #positionExtra .pt-line{max-height:none;margin-top:4px;overflow:visible}
+/* The engine-line move being shown on the board: same mark as the engine line in Game review */
+#positionExtra .pt-line .history-move.current{border-color:var(--hazard)!important;background:color-mix(in srgb,var(--hazard) 30%,transparent)!important;box-shadow:inset 0 0 0 2px var(--hazard)}

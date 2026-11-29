@@ -94,6 +94,8 @@
    // Numbered and drawn like the move list: the moves the engine expects from here, each with its rating.
    const title=document.createElement('span');title.className='review-line-label review-line-title';title.textContent='Engine line';box.append(title);
    const list=document.createElement('div');list.className='moves pt-line';
+   // White's moves sit in the left column, Black's in the right, as in History.
+   if((s.ply+1)%2===0){const gap=document.createElement('span');gap.className='pt-line-gap';gap.setAttribute('aria-hidden','true');list.append(gap)}
    line.moves.forEach((m,i)=>{const k='line|'+i,on=ptPreview&&ptPreview.key===k,step=line.steps&&line.steps[i];
     const item=document.createElement('button');item.type='button';item.className='history-move'+(on?' current':'');
     item.title='Show the board after this move of the engine line';item.setAttribute('aria-label',`Engine line, move ${s.ply+i+1}: ${text(m)}`);
