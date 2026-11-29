@@ -247,6 +247,8 @@
   el('hbManualRow').hidden=!connected;if(document.activeElement!==el('hbManual'))el('hbManual').checked=on;
   if('reopen' in bot&&document.activeElement!==el('hbReopen')&&Date.now()-(render.reopenAt||0)>3000)el('hbReopen').checked=!!bot.reopen;
   if('repeat' in bot&&document.activeElement!==el('hbRepeat')&&Date.now()-(render.repeatAt||0)>3000)el('hbRepeat').checked=!!bot.repeat;
+  // Repeating stopped by the bot itself (game aborted, challenge not taken): the open-challenge switches come back.
+  if('repeat' in bot){if(render.wasRepeat&&!bot.repeat&&Date.now()-(render.repeatAt||0)>3000)repeatSwapsOpen(false);render.wasRepeat=!!bot.repeat}
   {const r=bot&&bot.repeat&&bot.repeat_target;const w=r?`Next: ${r.opponent} · ${Math.round(r.base/60)}+${r.increment}${r.rated?' rated':' casual'}${r.color!=='Random'?' · we play '+r.color:''}`:'';if(el('hbRepeatWho').textContent!==w)el('hbRepeatWho').textContent=w}
   if('open_all' in bot&&document.activeElement!==el('hbOpenAll')&&Date.now()-(render.openAllAt||0)>3000)el('hbOpenAll').checked=!!bot.open_all;
   el('hbOTime').disabled=el('hbOpenAll').checked; // every standard time control is already up

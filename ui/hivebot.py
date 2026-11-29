@@ -354,14 +354,49 @@ class HiveBot:
                 return
             if any(not g.get('finished') for g in self.games.values()):
                 return
+            if self.online and target['opponent'] not in {u['name'] for u in self.online}:
+                self._repeat_off()
+                self.log.append('%s left: stopped repeating the challenge.' % target['opponent'])
+                self._send_rules()
+                return
         try:
             self.challenge(target['opponent'], target['base'], target['increment'], target['rated'], target['color'])
             with self.lock:
                 self.log.append('Repeating: challenged %s again (%d+%d%s).' % (
                     target['opponent'], target['base'] // 60, target['increment'], '' if target['rated'] else ', casual'))
+                known = set(self.games)
+            # Not taken within the time an opponent gets to make a first move: stop repeating.
+            timer = threading.Timer(ABORT_AFTER, self._repeat_unanswered, args=(target, generation, known))
+            timer.daemon = True
+            timer.start()
         except ValueError as e:
             with self.lock:
-                self.log.append('Could not repeat the challenge: %s' % e)
+                self._repeat_off()
+                self.log.append('Could not repeat the challenge (%s): stopped repeating it.' % e)
+                self._send_rules()
+
+    def _repeat_unanswered(self, target, generation, known):
+        """ABORT_AFTER seconds after a repeated challenge: if no new game came of it, take it back and stop repeating."""
+        with self.lock:
+            if generation != self.generation or not self.repeat or self.repeat_target != target:
+                return
+            if set(self.games) - known:
+                return  # it was taken (or another game began)
+            mine = [c for c in self.lobby if c.get('mine') and c.get('to') == target['opponent'] and GAME_ID.match(str(c.get('id')))]
+            self.cancelled = (getattr(self, 'cancelled', []) + [str(c['id']) for c in mine])[-40:]
+            self.lobby = [c for c in self.lobby if c not in mine]
+            self._repeat_off()
+            self.log.append('%s did not take the challenge: stopped repeating it.' % target['opponent'])
+        for c in mine:
+            try:
+                self._send(dict(cmd='withdraw', id=str(c['id'])))
+            except ValueError:
+                pass
+        try:
+            with self.lock:
+                self._send_rules()
+        except ValueError:
+            pass
 
     def _repeat_candidate(self):
         """The game to repeat: the one being played, else the latest, however it started (an open challenge we
@@ -769,6 +804,21 @@ class HiveBot:
                                         ratings={k: int(v) for k, v in (u.get('ratings') or {}).items()
                                                  if k in ('Bullet', 'Blitz', 'Rapid', 'Classic') and isinstance(v, (int, float))})
                                    for u in event['online'][:400] if isinstance(u, dict) and NAME.match(str(u.get('name') or ''))]
+                    # Repeating, between games, and the opponent has left the site: stop repeating.
+                    tgt = self.repeat_target if self.repeat else None
+                    if tgt and self.online and tgt['opponent'] not in {u['name'] for u in self.online} \
+                            and not any(not g.get('finished') for g in self.games.values()):
+                        gone_mine = [c for c in self.lobby if c.get('mine') and c.get('to') == tgt['opponent'] and GAME_ID.match(str(c.get('id')))]
+                        self.cancelled = (getattr(self, 'cancelled', []) + [str(c['id']) for c in gone_mine])[-40:]
+                        self.lobby = [c for c in self.lobby if c not in gone_mine]
+                        for c in gone_mine:
+                            try:
+                                self._send(dict(cmd='withdraw', id=str(c['id'])))
+                            except ValueError:
+                                pass
+                        self._repeat_off()
+                        self.log.append('%s left: stopped repeating the challenge.' % tgt['opponent'])
+                        self._send_rules()
             elif kind == 'gone' and str(event.get('id')) in self.games:
                 game = self.games[event['id']]
                 if not game.get('finished'):
