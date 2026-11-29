@@ -569,9 +569,11 @@ function restoreSuggestionPreview(){
 $('insightSuggestedMove').onclick=restoreSuggestionPreview;
 function pointOnBoard(e){const matrix=$('board').getScreenCTM();if(!matrix)return null;return new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse())}
 function dropMove(e,piece){const tile=document.elementFromPoint(e.clientX,e.clientY)?.closest('.tile'),target=state.pieces.find(p=>p.id===tile?.dataset.piece);if(target){const move=state.legal.find(m=>m.piece===piece&&m.to&&m.to[0]===target.q&&m.to[1]===target.r);if(move)return move}const p=pointOnBoard(e);if(!p)return null;const box=$('board').getBoundingClientRect();if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)return null;return state.legal.find(m=>{if(m.piece!==piece||!m.to)return false;const[x,y]=xy(...m.to),dx=Math.abs(p.x-x),dy=Math.abs(p.y-y);return dx<=Math.sqrt(3)*18&&dy<=36-dx/Math.sqrt(3)})||null}
-function isViewerControl(target){return !target.closest('#board,.reserve')&&!!target.closest('button,input,select,label,a,summary,[role=button]')}
+// The board's view buttons (Flip, rotate, zoom, Fit, Auto, highlighter) only change the view: a move or suggestion on the board stays.
+function isViewerControl(target){return !target.closest('#board,.reserve,.zoom-controls')&&!!target.closest('button,input,select,label,a,summary,[role=button]')}
 document.addEventListener('pointerdown',e=>{
  ignoreDropClick=false;
+ if(e.target.closest('.zoom-controls'))return;
  if(e.target.closest('#insightSuggestedMove,.bot-move .bot-field-value'))return;
  if(!editorDraft&&isViewerControl(e.target)){if(pendingMove)cancelPendingMove();return}
  if(editorDraft){setupPointerDown(e);return;}
@@ -603,6 +605,7 @@ document.addEventListener('pointerup',e=>{
  if(m)stageMove(m);else {selected=!d.moved&&!d.wasSelected&&d.game===state.game&&canMove()?d.id:null;lastBoardKey='';renderBoard()}e.preventDefault();
 });
 document.addEventListener('click',e=>{
+ if(e.target.closest('.zoom-controls')){ignoreDropClick=false;return}
  if(e.target.closest('#insightSuggestedMove,.bot-move .bot-field-value')){ignoreDropClick=false;return}
  if(!editorDraft&&isViewerControl(e.target)){ignoreDropClick=false;if(pendingMove)cancelPendingMove();return}
  if(ignoreDropClick){ignoreDropClick=false;e.preventDefault();e.stopImmediatePropagation();return}
