@@ -736,9 +736,8 @@
   if(data){allGames=data.games||[];draw.total=data.total||0}
   const {shown,totals}=applyFilters();data={games:shown,total:shown.length};
   shownGames=shown;el('histReportGo').disabled=!el('histMe').value||!shown.length;
-  // Batch delete: only once something narrows the list (the Player choice alone does not), and never starred games.
-  {const narrowed=['histOpp','histColour','histResult','histOpening','histBefore'].some(id=>el(id).value)||!!el('histSearch').value.trim();
-   const doomed=shown.filter(g=>!g.starred),btn=el('histDeleteShown');btn.hidden=!narrowed||!doomed.length;
+  // Batch delete: every game in the list as it is shown, whatever the filters; starred games are always kept.
+  {const doomed=shown.filter(g=>!g.starred),btn=el('histDeleteShown');btn.hidden=!doomed.length;
    btn.textContent=`Delete ${doomed.length} shown game${doomed.length===1?'':'s'}`;
    btn.onclick=()=>{const kept=shown.length-doomed.length;L().ask(`Delete ${doomed.length} game${doomed.length===1?'':'s'}?`,`Every game in the list will be removed from the archive, with its review results. This can't be undone.`+(kept?` ${kept} starred game${kept===1?' is':'s are'} kept.`:' Starred games are always kept.'),'Delete',async()=>{try{const r=await call('delete_many',{ids:doomed.map(g=>g.id)});toast(`Deleted ${r.deleted} game${r.deleted===1?'':'s'}.`);refresh()}catch(e){toast(window.plainMessage?window.plainMessage(e.message):e.message)}})}}
   el('histFilters').hidden=!allGames.length;

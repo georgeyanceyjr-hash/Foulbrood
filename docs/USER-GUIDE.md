@@ -15,7 +15,7 @@ Your settings, games and logs are kept in Documents/FoulBroodData (Mac) or %LOCA
 - **Local:** play a game on this computer, against a person or an engine. Engine insight shows the engine's suggestions and score.
 - **Online:** log in with a hivegame.com **bot account** and let an engine play there: accept challenges, open your own, or challenge a player. Only bot accounts can log in this way; ask hivegame.com to make an account a bot. While the bot is playing a game, the computer is kept awake.
 - **Analysis:** study a position, review a whole game (each move graded against the engine's choice), or arrange pieces freely.
-- **Archive:** every finished game is saved here. Filter by player, opponent, colour, result, opening or date, open a game in Analysis, or get a report on patterns across the games shown. Star games to keep them; **Delete shown games** removes everything in the filtered list except starred games.
+- **Archive:** every finished game is saved here. Filter by player, opponent, colour, result, opening or date, open a game in Analysis, or get a report on patterns across the games shown. Star games to keep them; **Delete shown games** removes every game in the list as shown (all of them, if nothing is filtered) except starred games.
 - **Engine:** the engines this board can use. The two FoulBrood engines are built in. Add any other UHP engine (for example Mzinga or Nokamute, downloaded separately) with Browse and Add & connect. Resources shows what this computer has, what each engine is programmed to use, and what it is using now.
 
 ## Scores
