@@ -690,13 +690,15 @@
   fill(el('histOpening'),[['','Any'],...tally(mine.map(g=>g.opening)).map(([n,c])=>[n,`${n} (${c})`])]);
   for(const id of ['histColour','histResult'])el(id).disabled=!me;if(!me){el('histColour').value='';el('histResult').value=''}
   const opp=el('histOpp').value,colour=el('histColour').value,result=el('histResult').value,opening=el('histOpening').value;
-  const before=el('histBefore').value,cut=before?new Date(before+'T00:00:00').getTime():null;
-  const shown=mine.filter(g=>(cut==null||(t=>!isNaN(t)&&t<cut)(new Date(g.played||g.saved||'').getTime()))&&(!opp||g.white===opp||g.black===opp)&&(!colour||g[colour]===me)&&(!opening||g.opening===opening)&&(!result||outcomeFor(g,me)===result));
+  // Played between: From (from the start of that day) and To (to the end of that day); either can be empty.
+  const fromV=el('histFrom').value,toV=el('histTo').value,lo=fromV?new Date(fromV+'T00:00:00').getTime():null,hi=toV?new Date(toV+'T00:00:00').getTime()+864e5:null;
+  const inRange=g=>{if(lo==null&&hi==null)return true;const t=new Date(g.played||g.saved||'').getTime();return !isNaN(t)&&(lo==null||t>=lo)&&(hi==null||t<hi)};
+  const shown=mine.filter(g=>inRange(g)&&(!opp||g.white===opp||g.black===opp)&&(!colour||g[colour]===me)&&(!opening||g.opening===opening)&&(!result||outcomeFor(g,me)===result));
   const n=k=>shown.filter(g=>outcomeFor(g,me)===k).length;
   const totals=me?`${n('won')} won · ${n('lost')} lost`+(n('draw')?` · ${n('draw')} drawn`:''):`White won ${n('white')} · Black won ${n('black')}`+(n('draw')?` · ${n('draw')} drawn`:'');
   return {shown,totals};
  };
- for(const id of ['histMe','histOpp','histColour','histResult','histOpening','histBefore'])el(id).addEventListener('change',()=>{if(id==='histMe')meChosen=true;draw(null)});
+ for(const id of ['histMe','histOpp','histColour','histResult','histOpening','histFrom','histTo'])el(id).addEventListener('change',()=>{if(id==='histMe')meChosen=true;draw(null)});
  // Report: patterns across the games shown, from the chosen player's side. Every line carries its counts and links to its games.
  let shownGames=[];
  const day=text=>{const d=new Date(text);return isNaN(d)?'':d.toLocaleDateString(undefined,{month:'short',day:'numeric'})};
@@ -729,7 +731,7 @@
   section('Rated itself winning, then lost',r.ahead,(t,b)=>{b.append(make('span','',`Move ${t.move} · ${where(t)}`),make('strong','',signed(t.peak)));b.title='Open this game at that move';b.onclick=()=>openGame(t.id,t.move).catch(e=>toast(e.message))});
  };
  el('histReset').onclick=()=>{el('histSearch').value='';meChosen=true; // Reset means everything empty: Player too (not the bot's name again)
- for(const id of ['histOpp','histColour','histResult','histOpening','histBefore'])el(id).value='';el('histMe').value='';refresh().catch(()=>draw(null))};
+ for(const id of ['histOpp','histColour','histResult','histOpening','histFrom','histTo'])el(id).value='';el('histMe').value='';refresh().catch(()=>draw(null))};
  el('histReportGo').onclick=async()=>{const me=el('histMe').value;if(!me){toast('Choose a player first.');return}
   try{showReport(await call('report',{me,ids:shownGames.map(g=>g.id)}))}catch(e){toast(window.plainMessage?window.plainMessage(e.message):e.message)}};
  const draw=data=>{
