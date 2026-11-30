@@ -1417,3 +1417,4 @@ body.hb-live #engineInsightPanel #hbInsightRow{margin:0 0 10px}
 #enginePage .engine-download strong{display:block}
 #enginePage .engine-download>div:last-child{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #enginePage .engine-download a{display:inline-block;margin:0}
+.eng-meter i.full.eff{background:color-mix(in srgb,var(--hazard) 45%,transparent)}

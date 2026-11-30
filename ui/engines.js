@@ -74,10 +74,11 @@ function engineCard(e){
  return card;
 }
 // A row of hive cells: one per core of this computer; `lit` cells filled (fractions fill part of a cell), `over` adds a +N tag.
-function hexMeter(total,lit,{over=0,dim=false}={}){
+function hexMeter(total,lit,{over=0,dim=false,eff=0}={}){
  const m=document.createElement('span');m.className='eng-meter'+(dim?' dim':'');m.setAttribute('aria-hidden','true');
  const n=Math.max(0,Math.min(32,Math.round(total||0)));
  for(let i=0;i<n;i++){const c=document.createElement('i');const f=Math.max(0,Math.min(1,(lit||0)-i));if(f>=.999)c.className='full';else if(f>0){c.className='part';c.style.setProperty('--f',Math.round(f*100)+'%')}m.append(c)}
+ if(eff>0)[...m.children].slice(-eff).forEach(c=>c.classList.add('eff')); // efficiency cores: the lighter cells at the end
  if(over>0){const t=document.createElement('b');t.textContent='+'+over;m.append(t)}
  return m;
 }
@@ -94,7 +95,7 @@ function engineResourcesBox(e){
    const res=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json','X-Board-Token':window.BOARD_TOKEN},body:JSON.stringify({action:'engine_resources',id:e.id})});
    const d=await res.json();if(!res.ok||d.error){body.replaceChildren(line('',d.error||'Not available'));return}
    const m=d.machine||{},rows=[],opts=d.options||[],cores=m.cores||0;
-   rows.push(line('This computer',[m.cores?m.cores+' cores'+(m.performance_cores?' ('+m.performance_cores+' performance)':''):'',m.memory_gb?m.memory_gb+' GB memory':'',...(m.gpus||[]).map(g=>g+' graphics')].filter(Boolean).join(' · ')||'—',cores?hexMeter(cores,cores,{dim:true}):null));
+   rows.push(line('This computer',[m.cores?m.cores+' cores'+(m.performance_cores?' ('+m.performance_cores+' performance)':''):'',m.memory_gb?m.memory_gb+' GB memory':'',...(m.gpus||[]).map(g=>g+' graphics')].filter(Boolean).join(' · ')||'—',cores?hexMeter(cores,cores,{eff:m.performance_cores&&m.performance_cores<cores?cores-m.performance_cores:0}):null));
    // What the engine is programmed to use (its own settings; the viewer leaves them as they are).
    const thr=opts.find(o=>/thread|worker|parallel/i.test(o.name)||/(^|[a-z0-9_])(Cores?|CPUs?)$/.test(o.name)),mem=opts.find(o=>o!==thr);
    const pThreads=thr&&/^\d+$/.test(String(thr.value))?+thr.value:null,pMem=mem&&/^\d+$/.test(String(mem.value))?+mem.value:null;
