@@ -1506,3 +1506,9 @@ label.switch:has(input:disabled){color:var(--muted)}
 .analysis-modes button[aria-pressed="true"]{box-shadow:inset 0 -3px 0 var(--pitch)}
 /* The rare long tagline: smaller and tighter so the header keeps its layout */
 header .brand .tagline.egg{font-size:9.5px;letter-spacing:.05em;white-space:nowrap}
+/* Header: never break the title; when the window is too narrow for one row, the tabs get a row of their own */
+header .brand h1,header .brand .tagline{white-space:nowrap}
+@media(min-width:651px){.header-tools{flex-wrap:nowrap}.header-tools>*{white-space:nowrap}}
+@media(min-width:651px) and (max-width:1420px){header{height:auto;min-height:103px;flex-wrap:wrap;row-gap:4px}header nav{order:3;flex-basis:100%;display:flex;justify-content:center;margin-inline:0}.header-tools{margin-left:auto}}
+@media(max-width:650px){header nav{max-width:100%;overflow-x:auto;scrollbar-width:none}header nav::-webkit-scrollbar{display:none}.header-tools{flex-wrap:wrap}}
+@media(max-width:820px){#historyPage .hist-filters label:has(#histOpening){grid-column:1/-1}}
