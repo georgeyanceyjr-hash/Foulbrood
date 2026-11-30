@@ -711,6 +711,15 @@
   const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
   const head=make('div','hist-report-head');head.append(make('h3','',`${r.me}${r.opponents.length===1?' vs '+r.opponents[0]:''} · ${r.total.games} game${r.total.games===1?'':'s'}`));
   const close=make('button','small','Close');close.type='button';close.onclick=()=>{box.hidden=true;box.replaceChildren()};head.append(close);box.append(head);
+  // Scoreboard: the big W / D / L, a hazard bar of wins and losses, and the same split for White and Black.
+  {const t=r.total||{},board=make('div','rep-board');
+   const tally=(cls,n,label)=>{const c=make('div','rep-tally '+cls);c.append(make('b','',String(n||0)),make('span','',label));return c};
+   const bar=(x,cls)=>{const g=Math.max(1,x.games||0),w=make('div','rep-bar'+(cls?' '+cls:''));for(const [k,n] of [['won',x.won],['drawn',x.drawn],['lost',x.lost]])if(n){const seg=make('i','rep-'+k);seg.style.flexGrow=n;w.append(seg)}return w};
+   const tallies=make('div','rep-tallies');tallies.append(tally('won',t.won,'won'),tally('drawn',t.drawn,'drawn'),tally('lost',t.lost,'lost'));
+   const pct=t.games?Math.round(100*((t.won||0)+0.5*(t.drawn||0))/t.games):0;const score=make('div','rep-score');score.append(make('b','',pct+'%'),make('span','','score'));tallies.append(score);
+   board.append(tallies,bar(t));
+   const cols=make('div','rep-colours');for(const c of r.colours||[]){const row=make('div','rep-colour '+c.colour);row.append(make('span','rep-colour-name',c.colour==='white'?'As White':'As Black'),bar(c,'thin'),make('span','rep-colour-n',`${c.won}–${c.lost}${c.drawn?' · '+c.drawn+' drawn':''}`));cols.append(row)}
+   if((r.colours||[]).length)board.append(cols);box.append(board)}
   const list=make('ul','hist-report-findings');for(const f of r.findings)list.append(make('li','',f));box.append(list);
   const section=(title,rows,line)=>{if(!rows.length)return;box.append(make('h4','',title));const wrap=make('div','hist-report-rows');
    for(const row of rows.slice(0,40)){const b=make('button','hist-report-row');b.type='button';line(row,b);wrap.append(b)}box.append(wrap)};
@@ -727,11 +736,11 @@
   };
   let pollTimer=null;const poll=()=>{clearTimeout(pollTimer);pollTimer=setTimeout(async()=>{if(box.hidden||!bar.isConnected)return;try{const st=await call('batch_status');drawBatch(st);if(st.running)poll();else{refresh().then(()=>el('histReportGo').click()).catch(()=>{})}}catch(e){}},3000)};
   drawBatch(null);call('batch_status').then(st=>{if(st.running){drawBatch(st);poll()}}).catch(()=>{});
-  section('Openings',r.openings.filter(o=>o.games>=2),(o,b)=>{b.append(make('span','',`${o.colour==='white'?'White':'Black'} · ${o.opening}`),make('strong','',`${o.won} won · ${o.lost} lost`));b.title='Show these games';
+  section('Openings',r.openings.filter(o=>o.games>=2),(o,b)=>{{const mini=make('span','rep-mini');for(const [k,n] of [['won',o.won],['drawn',o.drawn],['lost',o.lost]])if(n){const seg=make('i','rep-'+k);seg.style.flexGrow=n;mini.append(seg)}b.append(make('span','rep-side '+o.colour),make('span','',`${o.colour==='white'?'White':'Black'} · ${o.opening}`),mini,make('strong','',`${o.won} won · ${o.lost} lost`))}b.title='Show these games';
    b.onclick=()=>{el('histColour').value=o.colour;draw(null);el('histOpening').value=o.opening;draw(null)}});
   const where=t=>[`vs ${t.opponent}`,t.colour==='white'?'White':'Black',t.clock,day(t.played)].filter(Boolean).join(' · ');
-  section('Where the losses turned',r.turning,(t,b)=>{b.append(make('span','',`Move ${t.move} · ${where(t)}`),make('strong','',`${signed(t.before)} → ${signed(t.after)}`));b.title='Open this game at that move';b.onclick=()=>openGame(t.id,t.move).catch(e=>toast(e.message))});
-  section('Rated itself winning, then lost',r.ahead,(t,b)=>{b.append(make('span','',`Move ${t.move} · ${where(t)}`),make('strong','',signed(t.peak)));b.title='Open this game at that move';b.onclick=()=>openGame(t.id,t.move).catch(e=>toast(e.message))});
+  section('Where the losses turned',r.turning,(t,b)=>{b.append(make('span','',`Move ${t.move} · ${where(t)}`),(()=>{const v=make('strong','rep-swing');const n=x=>{const e=make('em',x>0?'pos':x<0?'neg':'',signed(x));return e};v.append(n(t.before),make('span','rep-arrow','→'),n(t.after));return v})());b.title='Open this game at that move';b.onclick=()=>openGame(t.id,t.move).catch(e=>toast(e.message))});
+  section('Rated itself winning, then lost',r.ahead,(t,b)=>{b.append(make('span','',`Move ${t.move} · ${where(t)}`),(()=>{const v=make('strong','rep-peak');v.append(make('span','','peak'),make('em','pos',signed(t.peak)));return v})());b.title='Open this game at that move';b.onclick=()=>openGame(t.id,t.move).catch(e=>toast(e.message))});
  };
  el('histReset').onclick=()=>{el('histSearch').value='';meChosen=true; // Reset means everything empty: Player too (not the bot's name again)
  for(const id of ['histOpp','histColour','histResult','histOpening','histFrom','histTo'])el(id).value='';el('histMe').value='';refresh().catch(()=>draw(null))};
