@@ -99,15 +99,19 @@ function engineResourcesBox(e){
    const thr=opts.find(o=>/thread|worker|parallel/i.test(o.name)||/(^|[a-z0-9_])(Cores?|CPUs?)$/.test(o.name)),mem=opts.find(o=>o!==thr);
    const pThreads=thr&&/^\d+$/.test(String(thr.value))?+thr.value:null,pMem=mem&&/^\d+$/.test(String(mem.value))?+mem.value:null;
    const pT=pThreads||d.seen_cores||null;
-   rows.push(line('Programmed to use',[pThreads?pThreads+' threads':thr&&thr.value&&!/^\d+$/.test(String(thr.value))?(/^none$/i.test(thr.value)?'1 thread':/^auto/i.test(thr.value)?'Threads chosen automatically':'Threads: '+String(thr.value).toLowerCase())+(d.seen_cores?' ('+d.seen_cores+' seen while running)':''):(d.seen_cores?d.seen_cores+' thread'+(d.seen_cores>1?'s':'')+' (seen while running)':''),pMem?pMem+' MB memory':''].filter(Boolean).join(' · ')||'Not stated by the engine',cores&&pT?hexMeter(cores,Math.min(pT,cores),{over:pT>cores?pT-cores:0}):null));
+   // A hash/table setting is the engine's search table, not all the memory the program takes.
+   const memWord=mem&&/hash|table|tt|cache/i.test(mem.name)?' MB search table':' MB memory';
+   rows.push(line('Programmed to use',[pThreads?pThreads+' threads':thr&&thr.value&&!/^\d+$/.test(String(thr.value))?(/^none$/i.test(thr.value)?'1 thread':/^auto/i.test(thr.value)?'Threads chosen automatically':'Threads: '+String(thr.value).toLowerCase())+(d.seen_cores?' ('+d.seen_cores+' seen while running)':''):(d.seen_cores?d.seen_cores+' thread'+(d.seen_cores>1?'s':'')+' (seen while running)':''),pMem?pMem+memWord:''].filter(Boolean).join(' · ')||'Not stated by the engine',cores&&pT?hexMeter(cores,Math.min(pT,cores),{over:pT>cores?pT-cores:0}):null));
    // How much of that this computer can give it: never more than it is programmed for, less where the computer is smaller.
    const cT=pT&&cores?Math.min(pT,cores):pT,cM=pMem&&m.memory_gb?Math.min(pMem,m.memory_gb*1024):pMem;
-   rows.push(line('Can use here',!(cT||cM)?'Not stated by the engine':[cT?cT+' thread'+(cT>1?'s':'')+(pT&&cT<pT?' (this computer has '+m.cores+' cores)':''):'',cM?cM+' MB memory':''].filter(Boolean).join(' · '),cores&&cT?hexMeter(cores,cT):null));
+   rows.push(line('Can use here',!(cT||cM)?'Not stated by the engine':[cT?cT+' thread'+(cT>1?'s':'')+(pT&&cT<pT?' (this computer has '+m.cores+' cores)':''):'',cM?cM+memWord:''].filter(Boolean).join(' · '),cores&&cT?hexMeter(cores,cT):null));
    // How much of that it is using right now.
    const run=d.running||[];
    if(!run.length)rows.push(line('Using now','Not running',cores?hexMeter(cores,0):null));
    else{const cpu=run.reduce((a,r)=>a+(r.cpu||0),0),mb=run.reduce((a,r)=>a+(r.memory_mb||0),0),anyCpu=run.some(r=>r.cpu!=null);
-    const row=line('Using now',[anyCpu?(pT?(cpu/100).toFixed(1)+' of '+(cores?Math.min(pT,cores):pT)+' threads busy':(cpu/100).toFixed(1)+' cores busy'):'',mb+' MB memory',run.some(r=>r.gpu!=null)?'graphics '+Math.min(100,run.reduce((a,r)=>a+(r.gpu||0),0))+'% busy':d.gpu_whole!=null?'graphics '+d.gpu_whole+'% busy (whole computer)':''].filter(Boolean).join(' · '),cores&&anyCpu?hexMeter(cores,Math.min(cores,cpu/100)):null);
+    // Several copies of the same program can run at once (two engine players, tests): say so and give totals.
+    const many=run.length>1;
+    const row=line('Using now',[many?run.length+' copies running':'',anyCpu?(many?(cpu/100).toFixed(1)+' threads busy in all':pT?(cpu/100).toFixed(1)+' of '+(cores?Math.min(pT,cores):pT)+' threads busy':(cpu/100).toFixed(1)+' cores busy'):'',mb+' MB memory'+(many?' in all':''),run.some(r=>r.gpu!=null)?'graphics '+Math.min(100,run.reduce((a,r)=>a+(r.gpu||0),0))+'% busy':d.gpu_whole!=null?'graphics '+d.gpu_whole+'% busy (whole computer)':''].filter(Boolean).join(' · '),cores&&anyCpu?hexMeter(cores,Math.min(cores,cpu/100)):null);
     row.classList.add('live');rows.push(row)}
    body.replaceChildren(...rows);
   }catch(err){body.replaceChildren(line('','Not available'))}
