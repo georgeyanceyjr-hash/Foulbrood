@@ -1,27 +1,27 @@
-# User guide
+# FoulBrood II user guide
 
-## Mac
+## Install
 
-Download the Apple Silicon ZIP, extract it, and open the application. Read START-HERE.html for first-launch instructions. Keep the application bundle intact. No separate Python installation is required.
+**Mac (Apple Silicon):** extract the ZIP and drag FoulBrood II into Applications. The first time only, right-click it and choose Open, then Open again. macOS warns that it cannot check the developer, because the app is not signed through Apple. If there is no Open button, go to System Settings > Privacy & Security > Open Anyway.
 
-## Windows
+**Windows (64-bit):** right-click the ZIP, choose Extract All, and double-click FoulBrood II.exe. Keep the Resources folder beside it. If Windows shows "Windows protected your PC", choose More info, then Run anyway.
 
-Download the Windows x64 ZIP, right-click it and choose Extract All. Double-click FoulBrood GUI.exe in the extracted folder. Keep Resources beside it. No separate Python installation is required.
+Everything is included: Python, the FoulBrood engines and the hivegame.com bot. Nothing else needs installing. The board opens in your browser.
 
-## Engines
+Your settings, games and logs are kept in Documents/FoulBroodData (Mac) or %LOCALAPPDATA%\FoulBrood II (Windows).
 
-The viewer does not include a playing engine. Download Mzinga or Nokamute for your operating system, extract all files together, then use Engine > Browse and Add & connect. Installed engines appear in the player choices and the analysis selector. Find engines searches common local folders; it does not install engines. Both engines have recognized game-review score formats.
+## The pages
 
-## Play and analysis
+- **Local:** play a game on this computer, against a person or an engine. Engine insight shows the engine's suggestions and score.
+- **Online:** log in with a hivegame.com **bot account** and let an engine play there: accept challenges, open your own, or challenge a player. Only bot accounts can log in this way; ask hivegame.com to make an account a bot. While the bot is playing a game, the computer is kept awake.
+- **Analysis:** study a position, review a whole game (each move graded against the engine's choice), or arrange pieces freely.
+- **Archive:** every finished game is saved here. Filter by player, opponent, colour, result, opening or date, open a game in Analysis, or get a report on patterns across the games shown. Star games to keep them; **Delete shown games** removes everything in the filtered list except starred games.
+- **Engine:** the engines this board can use. The two FoulBrood engines are built in. Add any other UHP engine (for example Mzinga or Nokamute, downloaded separately) with Browse and Add & connect. Resources shows what this computer has, what each engine is programmed to use, and what it is using now.
 
-Choose players and a time control to start a game. In Analysis, use Position for a single position or Game for review. Analyze also restores a suggestion you previously dismissed. Setup lets you rearrange a board, which discards its previous move history when applied. Engines that require history cannot analyze arbitrary setups.
+## Scores
 
-White hints are gold and Black hints are blue. The History checkbox controls whether notation follows the board's flip and rotation. Auto toggles automatic fitting as the board grows.
+Position scores run from −100 (Black wins by force) to +100 (White wins by force), from White's side.
 
-## Game review and files
+## Problems
 
-Game review compares the played move with the preferred move, displays position scores and depth, and ranks moves by their difference. Interrupted reviews can resume. Use Save review and Load review to preserve and restore the analysis in a PGN. Other compatible readers can still read its ordinary game moves.
-
-Imports or resets may replace the current game, history and review. Read the warning before confirming. Games and reviews are held in memory until you explicitly save or export them; closing a browser is not a save operation.
-
-Pause games and stop analysis before closing the browser. The local helper may remain running until sign-out or restart. One viewer tab per session avoids duplicate audio and competing controls.
+In About (click the bee), **Copy details** copies the version, system and the end of the log, ready to paste into a bug report on GitHub. Restart there starts FoulBrood again.

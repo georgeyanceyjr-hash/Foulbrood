@@ -17,6 +17,12 @@ ap=argparse.ArgumentParser();ap.add_argument('destination');ap.add_argument('--p
 ap.add_argument('--release',action='store_true');ap.add_argument('--engines',type=Path,help='folder with ThoraxRex and ThoraxRex-NoBook')
 ap.add_argument('--bot',type=Path,help='prebuilt hive-hydra for macOS arm64');args=ap.parse_args()
 ENGINE_FOLDERS=('ThoraxRex','ThoraxRex-NoBook')  # FoulBrood Engine Book, FoulBrood Engine
+ENGINE_FOLDERS_ANY=ENGINE_FOLDERS
+# Inside each engine folder only the engine itself ships: no old books, backups or test files.
+ENGINE_FILES={'thoraxrex','thoraxrex.exe','thoraxrex-net.txt','thoraxrex-policy.txt','thoraxrex-book.txt'}
+def engine_ignore(top):
+    top=Path(top)
+    return lambda d,names:[n for n in names if (Path(d)==top and n not in ENGINE_FOLDERS_ANY) or (Path(d)!=top and n not in ENGINE_FILES and not n.upper().startswith(('LICENSE','NOTICE','README')))]
 if args.release:
     if not (args.python_distribution and args.engines and args.bot):ap.error('--release requires --python-distribution, --engines and --bot')
     for name in ENGINE_FOLDERS:
@@ -31,7 +37,7 @@ if app.exists():raise SystemExit('Destination app already exists; use a new stag
 resources=contents/'Resources'
 (resources/'ui').mkdir(parents=True,exist_ok=True)
 (resources/'target/release').mkdir(parents=True,exist_ok=True)
-for name in sorted(p.name for p in (root/'ui').iterdir() if p.is_file() and p.suffix in {'.py','.js','.css','.html','.json','.png','.svg','.ico'} and not p.name.startswith('test_') and p.name not in {'package_app.py','package_windows.py','make_icons.py','check_viewer.py'}):
+for name in sorted(p.name for p in (root/'ui').iterdir() if p.is_file() and (p.suffix in {'.py','.js','.css','.html','.json','.png','.svg','.ico','.ttf'} or p.name.startswith('OFL-')) and not p.name.startswith('test_') and p.name not in {'package_app.py','package_windows.py','make_icons.py','check_viewer.py'}):
     shutil.copy2(root/'ui'/name,resources/'ui'/name)
 # Inline header art so existing running app versions can refresh without losing games.
 html=resources/'ui/index.html'
@@ -50,7 +56,7 @@ with (contents/'Info.plist').open('wb') as f:
                       CFBundleName='FoulBrood II',CFBundleIconFile='FoulBrood',CFBundleDisplayName='FoulBrood II',CFBundlePackageType='APPL',
                       CFBundleVersion=VIEWER_VERSION,CFBundleShortVersionString=VIEWER_VERSION,LSMinimumSystemVersion='11.0'),f)
 if args.release:
-    shutil.copytree(args.engines,resources/'engines/macos-arm64',ignore=lambda d,names:[n for n in names if d==str(args.engines) and n not in ENGINE_FOLDERS])
+    shutil.copytree(args.engines,resources/'engines/macos-arm64',ignore=engine_ignore(args.engines))
     (resources/'bot/macos-arm64').mkdir(parents=True);shutil.copy2(args.bot,resources/'bot/macos-arm64/hive-hydra')
 if args.release:
     distribution=args.python_distribution
@@ -76,4 +82,16 @@ if args.release:
                 subprocess.run(['/usr/bin/codesign','--force','--sign','-',str(path)],check=True,capture_output=True)
     subprocess.run(['/usr/bin/codesign','--force','--deep','--sign','-',str(app)],check=True,capture_output=True)
     subprocess.run(['/usr/bin/codesign','--verify','--deep','--strict',str(app)],check=True,capture_output=True)
+    (Path(args.destination)/'START-HERE.txt').write_text('''FoulBrood II v1.0 for Mac (Apple Silicon)
+
+1. Double-click the ZIP to extract it, and drag FoulBrood II into Applications.
+2. The first time only: right-click (or Control-click) FoulBrood II and choose Open, then Open again.
+   (macOS says it cannot check the developer, because FoulBrood II is not signed through Apple.
+    If there is no Open button: System Settings > Privacy & Security > Open Anyway.)
+3. The board opens in your browser.
+
+Everything is included: Python, the FoulBrood engines and the hivegame.com bot.
+
+Settings, games and logs: Documents/FoulBroodData in your home folder.
+''')
 print(app)

@@ -1188,6 +1188,7 @@ def main():
                 self.send(200,html.encode(),'text/html; charset=utf-8')
             elif path=='/api/state':self.send(200,json.dumps(app.view()).encode())
             elif path=='/health':self.send(200,json.dumps(dict(app='foulbrood-local-board',bundle_path=str(ROOT),build_id=os.environ.get('FOULBROOD_BUILD_ID','development'))).encode())
+            elif path in ('/ArchivoBlack-Regular.ttf','/Archivo.ttf'):self.send(200,(ROOT/'ui'/path[1:]).read_bytes(),'font/ttf')  # bundled fonts (SIL OFL)
             elif path=='/foulbrood-hive.png':self.send(200,(ROOT/'ui/foulbrood-hive.png').read_bytes(),'image/png')
             elif path in ('/app.js','/pieces.js','/review.js','/engines.js','/hivebot.js','/position_try.js','/style.css'):
                 self.send(200,(ROOT/'ui'/path[1:]).read_bytes(),'text/javascript' if path.endswith('js') else 'text/css')
@@ -1213,6 +1214,17 @@ def main():
                     self.send(200,json.dumps(library.library_action(payload)).encode());return
                 if payload.get('action')=='prefs_save':
                     self.send(200,json.dumps(save_prefs(payload.get('prefs'))).encode());return
+                if payload.get('action')=='diagnostics':
+                    # For bug reports: version, system and the end of the board's log. No passwords or games.
+                    import platform
+                    log=PREFS_FILE.parent/'server.log'
+                    try:tail=log.read_text(errors='replace').splitlines()[-60:]
+                    except OSError:tail=[]
+                    text='\n'.join(['FoulBrood II '+os.environ.get('FOULBROOD_BUILD_ID','development'),
+                                    platform.platform()+' · Python '+platform.python_version(),
+                                    'Engines: '+', '.join(str(e.get('name','?'))+('' if e.get('connected') else ' (off)') for e in getattr(app.engines,'entries',[]) if isinstance(e,dict)),
+                                    '--- log (last lines) ---',*tail])
+                    self.send(200,json.dumps(dict(text=re.sub(r'(?i)(password[^\n]{0,3}[=:]\s*)\S+',r'\1***',text))).encode());return
                 if payload.get('action')=='engine_resources':
                     # What an engine may use and is using now (Engine page): read-only, no board state.
                     import engine_resources
@@ -1257,7 +1269,10 @@ def main():
                 else:result=app.command(payload)
                 self.send(200,json.dumps(result).encode())
             except Exception as exc:self.send(400,json.dumps(dict(error=str(exc))).encode())
-    server=ThreadingHTTPServer(('127.0.0.1',args.port),Handler)
+    try:server=ThreadingHTTPServer(('127.0.0.1',args.port),Handler)
+    except OSError:
+        if not args.port:raise
+        server=ThreadingHTTPServer(('127.0.0.1',0),Handler)  # a restart whose old address is still taken comes back on a new one
     def power(kind):
         """Stop the bot, the engines and this server; for a restart, start it again on the same address."""
         time.sleep(.3)  # let the answer reach the page first

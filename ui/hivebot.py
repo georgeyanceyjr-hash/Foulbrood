@@ -1435,3 +1435,23 @@ def hivebot_action(payload, engines):
                          payload.get('max_games'), payload.get('min_base'), payload.get('remember') is True,
                          payload.get('anyone') is True, payload.get('clock'))
     raise ValueError('Unknown bot action.')
+
+
+def _awake_watch():
+    """While the bot is playing a game, the computer must not go to sleep (it would lose on time)."""
+    import awake
+    playing = False
+    while True:
+        time.sleep(5)
+        try:
+            with BOT.lock:
+                now = BOT.proc is not None and any(not g.get('finished') for g in BOT.games.values())
+        except Exception:
+            now = False
+        if now != playing:
+            playing = awake.keep_awake(now)
+
+
+threading.Thread(target=_awake_watch, daemon=True).start()
+atexit.register(lambda: __import__('awake').keep_awake(False))
+

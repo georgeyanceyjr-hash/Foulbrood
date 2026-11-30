@@ -1,3 +1,5 @@
+@font-face{font-family:'Archivo Black';src:url('/ArchivoBlack-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Archivo';src:url('/Archivo.ttf') format('truetype');font-weight:100 900;font-stretch:62% 125%;font-style:normal;font-display:swap}
 :root{--bg:#eeeae2;--paper:#fbfaf6;--ink:#263c35;--muted:#738078;--accent:#376751;--line:#dedfd5;--gold:#cda75c}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
@@ -1516,3 +1518,4 @@ header .brand h1,header .brand .tagline{white-space:nowrap}
 [data-theme="dark"] #historyPage #histBefore{color-scheme:dark}
 #historyPage .hist-filters .hist-delete-shown{grid-column:1/-1;min-height:38px;border:1px solid var(--arch-loss);border-radius:2px;background:transparent;color:var(--arch-loss);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
 #historyPage .hist-filters .hist-delete-shown:hover{background:var(--arch-loss);color:#fff}
+.hb-account-note{margin:6px 0 0;font-size:11px;color:var(--muted)}

@@ -53,7 +53,7 @@ def main():
     resources = app/'Resources'
     (resources/'ui').mkdir(parents=True)
     (resources/'target/release').mkdir(parents=True)
-    names = sorted(p.name for p in (root/'ui').iterdir() if p.is_file() and p.suffix in {'.py','.js','.css','.html','.json','.png','.svg','.ico'} and not p.name.startswith('test_') and p.name not in {'package_app.py','package_windows.py','make_icons.py','check_viewer.py'})  # every runtime file, so nothing new is left out
+    names = sorted(p.name for p in (root/'ui').iterdir() if p.is_file() and (p.suffix in {'.py','.js','.css','.html','.json','.png','.svg','.ico','.ttf'} or p.name.startswith('OFL-')) and not p.name.startswith('test_') and p.name not in {'package_app.py','package_windows.py','make_icons.py','check_viewer.py'})  # every runtime file, so nothing new is left out
     for name in names:
         shutil.copy2(root/'ui'/name, resources/'ui'/name)
     shutil.copytree(root/'ui/vendor', resources/'ui/vendor', ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
@@ -87,7 +87,8 @@ def main():
     pe_x64(unwind)
     shutil.copy2(unwind, resources/'target/release/libunwind.dll')
     shutil.copy2(args.launcher, app/'FoulBrood II.exe')
-    shutil.copytree(args.engines, resources/'engines/windows-x64', ignore=lambda d, names: [n for n in names if Path(d) == args.engines and n not in folders])
+    ENGINE_FILES = {'thoraxrex', 'thoraxrex.exe', 'thoraxrex-net.txt', 'thoraxrex-policy.txt', 'thoraxrex-book.txt'}  # only the engine ships
+    shutil.copytree(args.engines, resources/'engines/windows-x64', ignore=lambda d, names: [n for n in names if (Path(d) == args.engines and n not in folders) or (Path(d) != args.engines and n not in ENGINE_FILES and not n.upper().startswith(('LICENSE', 'NOTICE', 'README')))])
     (resources/'bot/windows-x64').mkdir(parents=True)
     shutil.copy2(args.bot, resources/'bot/windows-x64/hive-hydra.exe')
     licenses = resources/'Licenses'
