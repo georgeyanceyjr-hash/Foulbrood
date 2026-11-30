@@ -51,7 +51,7 @@ function renderReviewMarks(s){
   const badge=node('g',{class:'review-marks review-try-badge'+(verdict?'':' waiting'),'data-verdict':verdict?verdict.verdict:'',style:'cursor:pointer'});
   badge.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(!verdict)return; // still being graded: leave it alone
    setReviewPreview(null);
-   if(reviewTryOn&&reviewTryOn.ply===tried.ply){reviewTry={game:reviewTryOn.game,ply:tried.ply};setTimeout(()=>action({action:'navigate',ply:tried.ply-1}),0)}}); // ready for the next try // click the grade: the tried move and its result go away
+   if(reviewTryOn&&reviewTryOn.ply===tried.ply){reviewTry={game:reviewTryOn.game,ply:tried.ply};setTimeout(()=>reviewGoTo(tried.ply-1),0)}}); // ready for the next try // click the grade: the tried move and its result go away
   {const tip=node('title',{});tip.textContent='Click to take this tried move off the board';badge.append(tip)}
   badge.append(node('polygon',{points:hex(x,y,40),fill:'transparent',stroke:'none'})); // the whole piece is the click target, not just the number
   badge.append(node('rect',{x:x-width/2,y:y-12,width,height:24,rx:3}));
@@ -220,6 +220,9 @@ const reviewFacts=(()=>{const d=document.createElement('div');d.id='reviewFacts'
 // ---- The engine's line, and trying a different move ----
 // Both run one extra search on the server (action review_side) and come back in game_review.extras.
 const reviewExtraBox=(()=>{const d=document.createElement('div');d.id='reviewExtra';d.hidden=true;reviewFacts.after(d);return d})();
+// Moving the board for Try a move must not be lost: action() quietly drops a request while another is in flight,
+// so wait until the board is free and check that it arrived (a few tries).
+async function reviewGoTo(ply){for(let k=0;k<4;k++){for(let i=0;i<60&&busy;i++)await new Promise(r=>setTimeout(r,50));if(state&&state.ply===ply)return true;await action({action:'navigate',ply});if(state&&state.ply===ply)return true;await new Promise(r=>setTimeout(r,120))}return !!state&&state.ply===ply}
 let reviewPreview=null,reviewTry=null,reviewTryShow=null;const reviewTryDismissed=new Set();const reviewLineHidden=new Set(),reviewTriedKept=new Map();let reviewTryOn=null; // kept: 'game|ply' -> graded tries, listed until cleared // {game,ply}: Try a move stays on for this turn until its button is pressed again // preview: {game,ply,pieces,last_move,key}; try: {game,ply}
 window.reviewPreviewActive=()=>!!reviewPreview;
 { // Draw a previewed position (a step of the engine's line, or the tried move) in place of the real one, without touching the game.
@@ -247,7 +250,7 @@ window.reviewPreviewActive=()=>!!reviewPreview;
   const ply=reviewTry.ply,game=reviewTry.game;
   // Already graded: show it again straight away instead of grading it a second time.
   const known=(reviewTriedKept.get(game+'|'+ply)||[]).find(e=>e.move===move&&e.status==='ready'&&e.pieces);
-  if(known){reviewTry=null;reviewTryDismissed.delete(ply+'|'+move);(async()=>{await action({action:'navigate',ply});setReviewPreview({game,ply,pieces:known.pieces,last_move:known.last_move,key:'try'+ply+'|'+move})})();return}
+  if(known){reviewTry=null;reviewTryDismissed.delete(ply+'|'+move);(async()=>{await reviewGoTo(ply);setReviewPreview({game,ply,pieces:known.pieces,last_move:known.last_move,key:'try'+ply+'|'+move})})();return}
   reviewTry=null;reviewTryShow=ply;reviewTryDismissed.delete(ply+'|'+move); // once the server has the position, keep the tried move on the board
   (async()=>{
    // Wait for any move still being reviewed on its own, then grade; if grading could not start, stay ready to try again.
@@ -255,7 +258,7 @@ window.reviewPreviewActive=()=>!!reviewPreview;
    for(let i=0;i<40&&busy;i++)await new Promise(r=>setTimeout(r,50));
    const ok=await action({action:'review_side',kind:'try',ply,move});
    if(!ok){reviewTry={game,ply};reviewTryShow=null;lastBoardKey='';render(serverState||state);return}
-   for(let i=0;i<20&&busy;i++)await new Promise(r=>setTimeout(r,50));await action({action:'navigate',ply})})();
+   await reviewGoTo(ply)})();
  };
 }
 // The tried move currently shown on the board (if the preview is of a tried move), and its grade.
@@ -282,7 +285,7 @@ document.addEventListener('pointerdown',e=>{
   let held=null;
   if(onTried){held={id:piece,pointer:e.pointerId,x:e.clientX,y:e.clientY,moved:false,game:null,wasSelected:true};
    document.addEventListener('pointerup',u=>{if(u.pointerId===held.pointer)held.released=true},{capture:true,once:true})}
-  setTimeout(async()=>{await action({action:'navigate',ply:ply-1});
+  setTimeout(async()=>{await reviewGoTo(ply-1);
    // The board has gone back to the position to try from: the piece is still in hand while the button is held.
    if(held&&!held.released&&canMove()){held.game=state.game;pieceDrag=held;selected=piece;lastBoardKey='';renderBoard()}},0)}
 },true);
@@ -294,6 +297,8 @@ function renderReviewExtra(s){
  const box=reviewExtraBox,review=s?.game_review;
  if(reviewTry&&(!review||(s.review_game||s.game)!==reviewTry.game||(s.ply!==reviewTry.ply-1&&s.ply!==reviewTry.ply)))reviewTry=null;
  if(reviewTryOn&&(!review||(s.review_game||s.game)!==reviewTryOn.game||(s.ply!==reviewTryOn.ply-1&&s.ply!==reviewTryOn.ply)))reviewTryOn=null; // moved on to another move: trying ends
+ // Ready to try but the board is still on the played move (its step back was lost): take that step now.
+ if(reviewTry&&s&&s.ply===reviewTry.ply&&!reviewTryShow&&!reviewPreview&&!reviewGoTo.pending){reviewGoTo.pending=true;setTimeout(async()=>{try{if(reviewTry)await reviewGoTo(reviewTry.ply-1)}finally{reviewGoTo.pending=false}},0)}
  const ply=reviewTry?reviewTry.ply:reviewTryOn?reviewTryOn.ply:s?.ply,total=(s?.review_game||s?.game||'').split(';').length-3;
  // A move the review has not reached yet still offers both: the move is reviewed on its own first.
  const row=review?(review.rows||[]).find(r=>r.ply===ply)||(s.mode==='analysis'&&ply>=1&&ply<=total?{ply,side:s.ply===ply?1-s.side:s.side,label:'',pending:true}:null):null;
@@ -312,8 +317,10 @@ function renderReviewExtra(s){
  const button=(label,title,click,pressed)=>{const b=document.createElement('button');b.type='button';b.className='small';b.textContent=label;if(title)b.title=title;b.onclick=click;if(pressed)b.setAttribute('aria-pressed','true');return b};
  const controls=document.createElement('div');controls.className='review-extra-row';
  // Either button pauses a running review first (the engine can only do one thing at a time).
- const pause=async()=>{if(state?.game_review?.status==='running'){await action({action:'review_stop'});for(let i=0;i<40&&busy;i++)await new Promise(r=>setTimeout(r,50))}
-  for(let i=0;i<240&&(state?.game_review?.single_working||(state?.game_review?.single_queue||[]).length);i++)await new Promise(r=>setTimeout(r,500))}; // a move being reviewed on its own finishes first
+ const pause=async(only)=>{if(state?.game_review?.status==='running'){await action({action:'review_stop'});for(let i=0;i<40&&busy;i++)await new Promise(r=>setTimeout(r,50))}
+  // A move being reviewed on its own finishes first: with `only`, just that move (other queued moves can wait).
+  const waiting=()=>{const r=state?.game_review;if(!r)return false;return only==null?!!(r.single_working||(r.single_queue||[]).length):(r.single_working===only||(r.single_queue||[]).includes(only))};
+  for(let i=0;i<240&&waiting();i++)await new Promise(r=>setTimeout(r,500))};
  // Engine line: one button that stays put and shows or hides the line in the move list.
  {const shown=!!line&&line.status!=='error';
   controls.append(button('Engine line',shown?'Hide the engine line':'Show the moves the engine expected after its preferred move',()=>{
@@ -331,8 +338,8 @@ function renderReviewExtra(s){
    if(grading)reviewTryDismissed.add(found.ply+'|'+found.move); // stopped in the middle of thinking: no result for that move
    if(reviewPreview)setReviewPreview(null);
    if(grading){await action({action:'review_stop'});for(let i=0;i<20&&busy;i++)await new Promise(r=>setTimeout(r,50))}
-   action({action:'navigate',ply:back})},true)
-  :button('Try a move','Play different moves for this turn on the board and have each one graded',async()=>{await pause();if(reviewPreview)setReviewPreview(null);reviewTry={game,ply};reviewTryOn={game,ply};await action({action:'navigate',ply:ply-1})}));
+   reviewGoTo(back)},true)
+  :button('Try a move','Play different moves for this turn on the board and have each one graded',async()=>{if(reviewPreview)setReviewPreview(null);reviewTry={game,ply};reviewTryOn={game,ply};if(state)render(serverState||state);await pause(ply);await reviewGoTo(ply-1)}));
  box.append(controls);
  const note=t=>{const p=document.createElement('p');p.className='review-fact muted';p.textContent=t;box.append(p)};
  if(reviewTry)note(`Move a ${row.side===0?'White':'Black'} bug on the board to grade it.`);
