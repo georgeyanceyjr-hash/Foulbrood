@@ -382,6 +382,11 @@ function playedRatings(s){
  return out;
 }
 // The engine line sits in the move list itself, under the move it belongs to, numbered and rated like the game's moves.
+// Scroll the nearest scrolling box (move list, sidebar) just enough to show `el` (its top first if it is taller).
+function keepInView(el){let box=el.parentElement;while(box&&box!==document.body&&!(box.scrollHeight>box.clientHeight+1&&/auto|scroll/.test(getComputedStyle(box).overflowY)))box=box.parentElement;
+ if(!box||box===document.body){el.scrollIntoView({block:'nearest'});return}
+ const hr=box.getBoundingClientRect(),er=el.getBoundingClientRect();
+ if(er.top<hr.top||er.height>hr.height)box.scrollTop+=er.top-hr.top-4;else if(er.bottom>hr.bottom)box.scrollTop+=er.bottom-hr.bottom+4}
 function renderHistoryLine(s,list){
  const review=s?.game_review;let box=list.querySelector(':scope > .history-line');
  const found=review&&s.mode==='analysis'?(review.extras||[]).find(e=>e.kind==='line'&&e.ply===s.ply&&e.status==='ready'):null;
@@ -408,6 +413,8 @@ function renderHistoryLine(s,list){
   grid.append(b)});
  box.append(grid);
  if(anchor)anchor.after(box);else list.append(box);
+ // A line that has just appeared is brought into view in the move list (once; stepping through it keeps its place).
+ const seen=JSON.stringify([game,line.ply,line.moves]);if(list.dataset.lineShown!==seen){list.dataset.lineShown=seen;keepInView(box)}
 }
 // Clicking a move the review has not reached yet reviews just that move (when the review is not running).
 let reviewUserAt=0;for(const ev of ['pointerdown','keydown'])document.addEventListener(ev,()=>{reviewUserAt=Date.now()},true);

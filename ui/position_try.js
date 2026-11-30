@@ -114,7 +114,9 @@
     const r=line.scores&&line.scores[i]!=null?reviewPoint(line.scores[i]):null;
     if(r!=null){const tag=document.createElement('span');tag.className='move-rating';tag.textContent=(r>0?'+':'')+r;item.append(tag)}
     list.append(item)});
-   box.append(list)}
+   box.append(list);
+   // A line that has just appeared is brought into view (once; stepping through it keeps its place).
+   const seen=JSON.stringify([game,line.moves]);if(box.dataset.lineShown!==seen){box.dataset.lineShown=seen;setTimeout(()=>keepInView(list),0)}}
   if(kept.length){
    const title=document.createElement('span');title.className='review-line-label review-line-title';title.textContent='Tried';box.append(title);
    for(const e of kept){
