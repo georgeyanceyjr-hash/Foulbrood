@@ -1593,3 +1593,10 @@ header .brand h1,header .brand .tagline{white-space:nowrap}
 #historyPage .hist-report-batch .small{min-height:34px;padding:0 14px}
 #historyPage .hist-report-batch select{height:34px}
 @media(max-width:640px){#historyPage .hist-report-row:has(.rep-mini){grid-template-columns:auto minmax(0,1fr) auto}.rep-mini{display:none}.rep-score{margin-left:0}}
+/* Sound settings: the same hazard-top panel as the dialogs */
+.sound-panel{position:absolute;overflow:hidden;padding-top:26px!important;border-radius:2px!important}
+.sound-panel::before{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(-45deg,var(--hazard) 0 10px,var(--pitch) 10px 20px)}
+.sound-panel>strong,.sound-panel h3,.sound-panel .sound-title{font-family:'Archivo Black','Arial Black',Impact,sans-serif;font-weight:900;font-size:17px;letter-spacing:.05em;text-transform:uppercase}
+.sound-panel .sound-row>span:first-child,.sound-panel label>span:first-child{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.sound-panel .sfx-row button,.sound-panel button{border-radius:2px;background:transparent;border:1px solid var(--line);color:var(--ink);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:6px 10px}
+.sound-panel button:hover{background:var(--hazard);border-color:var(--hazard);color:var(--pitch)}
