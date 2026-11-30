@@ -691,6 +691,9 @@
   for(const id of ['histColour','histResult'])el(id).disabled=!me;if(!me){el('histColour').value='';el('histResult').value=''}
   const opp=el('histOpp').value,colour=el('histColour').value,result=el('histResult').value,opening=el('histOpening').value;
   // Played between: From (from the start of that day) and To (to the end of that day); either can be empty.
+  // A backwards range (From after To) is turned the right way round; each date box also offers only sensible days.
+  if(el('histFrom').value&&el('histTo').value&&el('histFrom').value>el('histTo').value){const f=el('histFrom').value;el('histFrom').value=el('histTo').value;el('histTo').value=f}
+  el('histTo').min=el('histFrom').value||'';el('histFrom').max=el('histTo').value||'';
   const fromV=el('histFrom').value,toV=el('histTo').value,lo=fromV?new Date(fromV+'T00:00:00').getTime():null,hi=toV?new Date(toV+'T00:00:00').getTime()+864e5:null;
   const inRange=g=>{if(lo==null&&hi==null)return true;const t=new Date(g.played||g.saved||'').getTime();return !isNaN(t)&&(lo==null||t>=lo)&&(hi==null||t<hi)};
   const shown=mine.filter(g=>inRange(g)&&(!opp||g.white===opp||g.black===opp)&&(!colour||g[colour]===me)&&(!opening||g.opening===opening)&&(!result||outcomeFor(g,me)===result));
