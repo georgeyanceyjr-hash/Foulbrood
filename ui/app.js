@@ -907,3 +907,5 @@ async function appPower(kind,confirmed){
 }
 $('quitApp').onclick=()=>appPower('app_quit');
 $('aboutRestart').onclick=()=>appPower('app_restart');
+// Easter egg: about once in 200 page loads, the header tagline says something else.
+try{if(Math.random()<1/200){const t=document.querySelector('header .tagline');if(t)t.textContent='God Kills a Queen Bee Every Time You Masturbate!'}}catch(e){}
