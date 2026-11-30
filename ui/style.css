@@ -1519,3 +1519,16 @@ header .brand h1,header .brand .tagline{white-space:nowrap}
 #historyPage .hist-filters .hist-delete-shown{grid-column:1/-1;min-height:38px;border:1px solid var(--arch-loss);border-radius:2px;background:transparent;color:var(--arch-loss);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
 #historyPage .hist-filters .hist-delete-shown:hover{background:var(--arch-loss);color:#fff}
 .hb-account-note{margin:6px 0 0;font-size:11px;color:var(--muted)}
+/* Archive filters: six equal fields in one row, then one action bar (Report, Reset ... Delete on the right) */
+#historyPage .hist-filters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 10px;align-items:end}
+#historyPage .hist-filters>label{display:flex;flex-direction:column;gap:6px;margin:0;line-height:1.2}
+#historyPage .hist-filters select,#historyPage #histBefore{box-sizing:border-box;height:42px;min-height:42px;margin:0;padding:0 10px;font:600 13px/1 inherit;letter-spacing:0;text-transform:none}
+#historyPage .hist-filters label:has(#histOpening){grid-column:auto}
+#historyPage .hist-actions{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin-top:6px;padding-top:14px;border-top:1px dashed var(--line)}
+#historyPage .hist-actions button{box-sizing:border-box;height:40px;min-height:40px;padding:0 18px;border-radius:2px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+#historyPage .hist-actions #histReportGo{min-width:120px}
+#historyPage .hist-actions #histReset{min-width:100px}
+#historyPage .hist-filters .hist-actions .hist-delete-shown{grid-column:auto;margin-left:auto;min-width:0}
+@media(max-width:1100px){#historyPage .hist-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){#historyPage .hist-filters{grid-template-columns:repeat(2,minmax(0,1fr))}#historyPage .hist-actions{flex-wrap:wrap}#historyPage .hist-filters .hist-actions .hist-delete-shown{margin-left:0;flex-basis:100%}}
+#historyPage #histBefore{font-size:13px;font-weight:600;font-family:inherit}
