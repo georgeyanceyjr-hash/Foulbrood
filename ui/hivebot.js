@@ -739,7 +739,11 @@
   const list=el('histList');list.replaceChildren();
   el('histCount').textContent=data.total?`${data.total} game${data.total===1?'':'s'} · ${totals}`:(allGames.length||el('histSearch').value.trim()?'No games match.':'No games yet. Finished games appear here on their own.');
   for(const g of data.games){
-   const row=document.createElement('div');row.className='hist-row'+(g.starred?' starred':'');
+   // The outcome from the chosen player's side (W / L / D), or the plain result when no player is chosen.
+   const me=el('histMe').value,out=outcomeFor(g,me);
+   const row=document.createElement('div');row.className='hist-row'+(g.starred?' starred':'')+(out?' out-'+out:'');
+   const badge=document.createElement('span');badge.className='hist-badge';badge.textContent=me?({won:'W',lost:'L',draw:'D'}[out]||'–'):({white:'1–0',black:'0–1',draw:'½'}[out]||'–');
+   badge.title=me?({won:me+' won',lost:me+' lost',draw:'Draw'}[out]||''):(g.result||'');
    const star=document.createElement('button');star.className='hist-star';star.textContent=g.starred?'★':'☆';star.title=g.starred?'Remove the star':'Star: keep at the top of the list';star.setAttribute('aria-pressed',String(!!g.starred));
    star.onclick=async()=>{try{await call('star',{id:g.id,starred:!g.starred});refresh()}catch(e){toast(e.message)}};
    const text=document.createElement('div');text.className='hist-text';
@@ -760,7 +764,7 @@
     const site=document.createElement('a');site.className='hist-link';site.href=g.url;site.target='_blank';site.rel='noopener';site.textContent='Open on hivegame.com ↗';
     site.onclick=e=>{e.preventDefault();fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json','X-Board-Token':window.BOARD_TOKEN},body:JSON.stringify({action:'hivebot_open',url:g.url})}).then(r=>{if(!r.ok)throw 0}).catch(()=>window.open(g.url,'_blank','noopener'))};
     if(extra.textContent&&extra.parentNode===text){const line=document.createElement('span');line.className='hist-last';extra.replaceWith(line);line.append(extra,site)}else text.append(site)}
-   buttons.append(del);row.append(star,text,buttons);list.append(row);
+   buttons.append(del);row.append(star,badge,text,buttons);list.append(row);
   }
  };
  const refresh=async()=>{try{draw(await call('list',{query:el('histSearch').value}))}catch(e){el('histCount').textContent=(window.plainMessage?window.plainMessage(e.message):e.message)}};
