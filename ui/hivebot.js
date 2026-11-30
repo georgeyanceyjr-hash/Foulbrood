@@ -690,12 +690,13 @@
   fill(el('histOpening'),[['','Any'],...tally(mine.map(g=>g.opening)).map(([n,c])=>[n,`${n} (${c})`])]);
   for(const id of ['histColour','histResult'])el(id).disabled=!me;if(!me){el('histColour').value='';el('histResult').value=''}
   const opp=el('histOpp').value,colour=el('histColour').value,result=el('histResult').value,opening=el('histOpening').value;
-  const shown=mine.filter(g=>(!opp||g.white===opp||g.black===opp)&&(!colour||g[colour]===me)&&(!opening||g.opening===opening)&&(!result||outcomeFor(g,me)===result));
+  const before=el('histBefore').value,cut=before?new Date(before+'T00:00:00').getTime():null;
+  const shown=mine.filter(g=>(cut==null||(t=>!isNaN(t)&&t<cut)(new Date(g.played||g.saved||'').getTime()))&&(!opp||g.white===opp||g.black===opp)&&(!colour||g[colour]===me)&&(!opening||g.opening===opening)&&(!result||outcomeFor(g,me)===result));
   const n=k=>shown.filter(g=>outcomeFor(g,me)===k).length;
   const totals=me?`${n('won')} won · ${n('lost')} lost`+(n('draw')?` · ${n('draw')} drawn`:''):`White won ${n('white')} · Black won ${n('black')}`+(n('draw')?` · ${n('draw')} drawn`:'');
   return {shown,totals};
  };
- for(const id of ['histMe','histOpp','histColour','histResult','histOpening'])el(id).addEventListener('change',()=>{if(id==='histMe')meChosen=true;draw(null)});
+ for(const id of ['histMe','histOpp','histColour','histResult','histOpening','histBefore'])el(id).addEventListener('change',()=>{if(id==='histMe')meChosen=true;draw(null)});
  // Report: patterns across the games shown, from the chosen player's side. Every line carries its counts and links to its games.
  let shownGames=[];
  const day=text=>{const d=new Date(text);return isNaN(d)?'':d.toLocaleDateString(undefined,{month:'short',day:'numeric'})};
@@ -728,13 +729,18 @@
   section('Rated itself winning, then lost',r.ahead,(t,b)=>{b.append(make('span','',`Move ${t.move} · ${where(t)}`),make('strong','',signed(t.peak)));b.title='Open this game at that move';b.onclick=()=>openGame(t.id,t.move).catch(e=>toast(e.message))});
  };
  el('histReset').onclick=()=>{el('histSearch').value='';meChosen=true; // Reset means everything empty: Player too (not the bot's name again)
- for(const id of ['histOpp','histColour','histResult','histOpening'])el(id).value='';el('histMe').value='';refresh().catch(()=>draw(null))};
+ for(const id of ['histOpp','histColour','histResult','histOpening','histBefore'])el(id).value='';el('histMe').value='';refresh().catch(()=>draw(null))};
  el('histReportGo').onclick=async()=>{const me=el('histMe').value;if(!me){toast('Choose a player first.');return}
   try{showReport(await call('report',{me,ids:shownGames.map(g=>g.id)}))}catch(e){toast(window.plainMessage?window.plainMessage(e.message):e.message)}};
  const draw=data=>{
   if(data){allGames=data.games||[];draw.total=data.total||0}
   const {shown,totals}=applyFilters();data={games:shown,total:shown.length};
   shownGames=shown;el('histReportGo').disabled=!el('histMe').value||!shown.length;
+  // Batch delete: only once something narrows the list (the Player choice alone does not), and never starred games.
+  {const narrowed=['histOpp','histColour','histResult','histOpening','histBefore'].some(id=>el(id).value)||!!el('histSearch').value.trim();
+   const doomed=shown.filter(g=>!g.starred),btn=el('histDeleteShown');btn.hidden=!narrowed||!doomed.length;
+   btn.textContent=`Delete ${doomed.length} shown game${doomed.length===1?'':'s'}`;
+   btn.onclick=()=>{const kept=shown.length-doomed.length;L().ask(`Delete ${doomed.length} game${doomed.length===1?'':'s'}?`,`Every game in the list will be removed from the archive, with its review results. This can't be undone.`+(kept?` ${kept} starred game${kept===1?' is':'s are'} kept.`:' Starred games are always kept.'),'Delete',async()=>{try{const r=await call('delete_many',{ids:doomed.map(g=>g.id)});toast(`Deleted ${r.deleted} game${r.deleted===1?'':'s'}.`);refresh()}catch(e){toast(window.plainMessage?window.plainMessage(e.message):e.message)}})}}
   el('histFilters').hidden=!allGames.length;
   const list=el('histList');list.replaceChildren();
   el('histCount').textContent=data.total?`${data.total} game${data.total===1?'':'s'} · ${totals}`:(allGames.length||el('histSearch').value.trim()?'No games match.':'No games yet. Finished games appear here on their own.');

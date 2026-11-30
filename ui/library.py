@@ -412,6 +412,18 @@ def library_action(payload):
         return dict(id=add(payload))
     if action == 'library_review':
         return dict(id=set_review(payload.get('game'), payload.get('text'), payload.get('reviewed'), payload.get('total'), payload.get('engine')))
+    if action == 'library_delete_many':
+        # Batch delete: exactly the games the Archive was showing; starred games are always kept.
+        ids = {i for i in (payload.get('ids') or []) if isinstance(i, str) and ID.match(i)}
+        with LOCK:
+            games = _load()
+            hit = [g for g in games if g.get('id') in ids]
+            gone = [g for g in hit if not g.get('starred')]
+            if gone:
+                _save([g for g in games if g not in gone])
+                for g in gone:
+                    _review_path(g['id']).unlink(missing_ok=True)
+        return dict(deleted=len(gone), kept=len(hit) - len(gone))
     gid = payload.get('id')
     if not isinstance(gid, str) or not ID.match(gid):
         raise ValueError('That game is not in the archive.')
