@@ -50,15 +50,37 @@ window.renderEngines=s=>{
  const entries=s.engines||[];
  const key=JSON.stringify(entries);if(key===engineListKey)return;engineListKey=key;
  $('engineList').replaceChildren();
- for(const e of entries){
-  const row=document.createElement('div');row.className='engine-entry';const info=document.createElement('div'),name=document.createElement('strong'),path=document.createElement('small'),status=document.createElement('span');name.textContent=e.name;path.textContent=e.path;status.textContent=(e.connected?'Connected':'Disconnected')+' · Game review: '+(e.review_supported?'yes':'no')+' · Rearrange positions: '+(e.setup_supported===true?'yes':'no');status.className='engine-connection'+(e.connected?' connected':'');info.append(name,path,status,engineResourcesBox(e));
-  const controls=document.createElement('div');controls.className='engine-entry-controls';
-  // The two FoulBrood engines (Book and no book) are part of the viewer: always installed, never removed.
-  if(/^FoulBrood Engine( v\d+\.\d+)?( Book)?$/.test(e.name||'')){const built=document.createElement('span');built.className='caption';built.textContent='Built in';controls.append(built)}
-  else{const toggle=document.createElement('button');toggle.textContent=e.connected?'Disconnect':'Connect';toggle.onclick=()=>engineRequest({action:'engine_toggle',id:e.id,connected:!e.connected});controls.append(toggle);
-  const remove=document.createElement('button');remove.textContent='Remove';remove.disabled=e.connected;remove.title=e.connected?'Disconnect before removing':'';remove.onclick=()=>engineRequest({action:'engine_remove',id:e.id});controls.append(remove)}row.append(info,controls);$('engineList').append(row);
- }
+ {const on=entries.filter(e=>e.connected).length;$('engineCount').textContent=entries.length?on+' of '+entries.length+' connected':''}
+ for(const e of entries)$('engineList').append(engineCard(e));
 };
+// One engine = one card: hive-cell badge, name, where it lives, what it can do, its resources.
+const builtInEngine=e=>/^FoulBrood Engine( v\d+\.\d+)?( Book)?$/.test(e.name||'');
+function engineCard(e){
+ const mk=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
+ const card=mk('article','engine-entry eng-card'+(e.connected?' is-on':' is-off')+(builtInEngine(e)?' is-builtin':''));
+ const head=mk('div','eng-card-head'),badge=mk('span','eng-badge',(e.name||'?').trim().charAt(0).toUpperCase()),who=mk('div','eng-who');
+ const name=mk('strong','eng-name',e.name),path=mk('small','eng-path',e.path);path.title=e.path||'';who.append(name,path);head.append(badge,who);
+ if(builtInEngine(e))head.append(mk('span','eng-stamp','Built in'));
+ const chips=mk('div','eng-chips'),chip=(text,ok,cls='')=>{const c=mk('span','eng-chip '+(ok?'yes':'no')+(cls?' '+cls:''));c.append(mk('i','',ok?'✓':'✕'),document.createTextNode(text));return c};
+ const state=mk('span','eng-chip eng-state '+(e.connected?'on':'off'),e.connected?'Connected':'Disconnected');
+ chips.append(state,chip('Game review',!!e.review_supported),chip('Rearrange positions',e.setup_supported===true));
+ card.append(head,chips,engineResourcesBox(e));
+ if(!builtInEngine(e)){
+  const controls=mk('div','engine-entry-controls eng-actions');
+  const toggle=mk('button','',e.connected?'Disconnect':'Connect');toggle.onclick=()=>engineRequest({action:'engine_toggle',id:e.id,connected:!e.connected});
+  const remove=mk('button','eng-remove','Remove');remove.disabled=e.connected;remove.title=e.connected?'Disconnect before removing':'';remove.onclick=()=>engineRequest({action:'engine_remove',id:e.id});
+  controls.append(toggle,remove);card.append(controls);
+ }
+ return card;
+}
+// A row of hive cells: one per core of this computer; `lit` cells filled (fractions fill part of a cell), `over` adds a +N tag.
+function hexMeter(total,lit,{over=0,dim=false}={}){
+ const m=document.createElement('span');m.className='eng-meter'+(dim?' dim':'');m.setAttribute('aria-hidden','true');
+ const n=Math.max(0,Math.min(32,Math.round(total||0)));
+ for(let i=0;i<n;i++){const c=document.createElement('i');const f=Math.max(0,Math.min(1,(lit||0)-i));if(f>=.999)c.className='full';else if(f>0){c.className='part';c.style.setProperty('--f',Math.round(f*100)+'%')}m.append(c)}
+ if(over>0){const t=document.createElement('b');t.textContent='+'+over;m.append(t)}
+ return m;
+}
 // Resources: what the engine may use (its own thread/memory options, and any the viewer sets) and what it is using
 // on this computer right now. Opens on request and refreshes while open.
 const resourcesOpen=new Set();
@@ -66,25 +88,27 @@ function engineResourcesBox(e){
  const box=document.createElement('details');box.className='engine-resources';
  const sum=document.createElement('summary');sum.textContent='Resources';const body=document.createElement('div');body.className='engine-resources-body';box.append(sum,body);
  let timer=null;
- const line=(label,value)=>{const r=document.createElement('div');const a=document.createElement('span');a.className='caption';a.textContent=label;const b=document.createElement('span');b.textContent=value;r.append(a,b);return r};
+ const line=(label,value,meter)=>{const r=document.createElement('div');r.className='eng-res-row';const a=document.createElement('span');a.className='caption';a.textContent=label;const data=document.createElement('span');data.className='eng-res-data';const b=document.createElement('span');b.className='eng-res-value';b.textContent=value;if(meter)data.append(meter);data.append(b);r.append(a,data);return r};
  const load=async()=>{
   try{
    const res=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json','X-Board-Token':window.BOARD_TOKEN},body:JSON.stringify({action:'engine_resources',id:e.id})});
    const d=await res.json();if(!res.ok||d.error){body.replaceChildren(line('',d.error||'Not available'));return}
-   const m=d.machine||{},rows=[],opts=d.options||[];
-   rows.push(line('This computer',[m.cores?m.cores+' cores'+(m.performance_cores?' ('+m.performance_cores+' performance)':''):'',m.memory_gb?m.memory_gb+' GB memory':'',...(m.gpus||[]).map(g=>g+' graphics')].filter(Boolean).join(' · ')||'—'));
+   const m=d.machine||{},rows=[],opts=d.options||[],cores=m.cores||0;
+   rows.push(line('This computer',[m.cores?m.cores+' cores'+(m.performance_cores?' ('+m.performance_cores+' performance)':''):'',m.memory_gb?m.memory_gb+' GB memory':'',...(m.gpus||[]).map(g=>g+' graphics')].filter(Boolean).join(' · ')||'—',cores?hexMeter(cores,cores,{dim:true}):null));
    // What the engine is programmed to use (its own settings; the viewer leaves them as they are).
    const thr=opts.find(o=>/thread|worker|parallel/i.test(o.name)||/(^|[a-z0-9_])(Cores?|CPUs?)$/.test(o.name)),mem=opts.find(o=>o!==thr);
    const pThreads=thr&&/^\d+$/.test(String(thr.value))?+thr.value:null,pMem=mem&&/^\d+$/.test(String(mem.value))?+mem.value:null;
-   rows.push(line('Programmed to use',[pThreads?pThreads+' threads':thr&&thr.value&&!/^\d+$/.test(String(thr.value))?(/^none$/i.test(thr.value)?'1 thread':/^auto/i.test(thr.value)?'Threads chosen automatically':'Threads: '+String(thr.value).toLowerCase())+(d.seen_cores?' ('+d.seen_cores+' seen while running)':''):(d.seen_cores?d.seen_cores+' thread'+(d.seen_cores>1?'s':'')+' (seen while running)':''),pMem?pMem+' MB memory':''].filter(Boolean).join(' · ')||'Not stated by the engine'));
+   const pT=pThreads||d.seen_cores||null;
+   rows.push(line('Programmed to use',[pThreads?pThreads+' threads':thr&&thr.value&&!/^\d+$/.test(String(thr.value))?(/^none$/i.test(thr.value)?'1 thread':/^auto/i.test(thr.value)?'Threads chosen automatically':'Threads: '+String(thr.value).toLowerCase())+(d.seen_cores?' ('+d.seen_cores+' seen while running)':''):(d.seen_cores?d.seen_cores+' thread'+(d.seen_cores>1?'s':'')+' (seen while running)':''),pMem?pMem+' MB memory':''].filter(Boolean).join(' · ')||'Not stated by the engine',cores&&pT?hexMeter(cores,Math.min(pT,cores),{over:pT>cores?pT-cores:0}):null));
    // How much of that this computer can give it: never more than it is programmed for, less where the computer is smaller.
-   {const pT=pThreads||d.seen_cores||null,cT=pT&&m.cores?Math.min(pT,m.cores):pT,cM=pMem&&m.memory_gb?Math.min(pMem,m.memory_gb*1024):pMem;
-    rows.push(line('Can use here',!(cT||cM)?'Not stated by the engine':[cT?cT+' thread'+(cT>1?'s':'')+(pT&&cT<pT?' (this computer has '+m.cores+' cores)':''):'',cM?cM+' MB memory':''].filter(Boolean).join(' · ')))}
+   const cT=pT&&cores?Math.min(pT,cores):pT,cM=pMem&&m.memory_gb?Math.min(pMem,m.memory_gb*1024):pMem;
+   rows.push(line('Can use here',!(cT||cM)?'Not stated by the engine':[cT?cT+' thread'+(cT>1?'s':'')+(pT&&cT<pT?' (this computer has '+m.cores+' cores)':''):'',cM?cM+' MB memory':''].filter(Boolean).join(' · '),cores&&cT?hexMeter(cores,cT):null));
    // How much of that it is using right now.
    const run=d.running||[];
-   if(!run.length)rows.push(line('Using now','Not running'));
+   if(!run.length)rows.push(line('Using now','Not running',cores?hexMeter(cores,0):null));
    else{const cpu=run.reduce((a,r)=>a+(r.cpu||0),0),mb=run.reduce((a,r)=>a+(r.memory_mb||0),0),anyCpu=run.some(r=>r.cpu!=null);
-    rows.push(line('Using now',[anyCpu?((pThreads||d.seen_cores)?(cpu/100).toFixed(1)+' of '+(m.cores?Math.min(pThreads||d.seen_cores,m.cores):(pThreads||d.seen_cores))+' threads busy':(cpu/100).toFixed(1)+' cores busy'):'',mb+' MB memory',run.some(r=>r.gpu!=null)?'graphics '+Math.min(100,run.reduce((a,r)=>a+(r.gpu||0),0))+'% busy':d.gpu_whole!=null?'graphics '+d.gpu_whole+'% busy (whole computer)':''].filter(Boolean).join(' · ')))}
+    const row=line('Using now',[anyCpu?(pT?(cpu/100).toFixed(1)+' of '+(cores?Math.min(pT,cores):pT)+' threads busy':(cpu/100).toFixed(1)+' cores busy'):'',mb+' MB memory',run.some(r=>r.gpu!=null)?'graphics '+Math.min(100,run.reduce((a,r)=>a+(r.gpu||0),0))+'% busy':d.gpu_whole!=null?'graphics '+d.gpu_whole+'% busy (whole computer)':''].filter(Boolean).join(' · '),cores&&anyCpu?hexMeter(cores,Math.min(cores,cpu/100)):null);
+    row.classList.add('live');rows.push(row)}
    body.replaceChildren(...rows);
   }catch(err){body.replaceChildren(line('','Not available'))}
  };

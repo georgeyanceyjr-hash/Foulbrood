@@ -240,6 +240,8 @@ function normalizeEngineNames(s){
   if(e.path==='/Applications/FoulBrood.app/Contents/Resources/target/release/foulbrood')e.name='Foulbrood Legacy (bundled)';
   else if(/\/Engines\/FoulBrood-Pillbug-test\/foulbrood$/.test(e.path||''))e.name='Foulbrood 2.0';
  }
+ // The built-in engines always come first, in every list of engines (stable: the rest keep their order).
+ if(Array.isArray(s?.engines)){const built=e=>/^FoulBrood Engine( v\d+\.\d+)?( Book)?$/.test(e.name||'')?0:1;s.engines.sort((a,b)=>built(a)-built(b))}
 }
 // A game starts level: the starting position and the first move are shown at evaluation 0 in a review,
 // whatever the engine reported for a nearly empty board.
