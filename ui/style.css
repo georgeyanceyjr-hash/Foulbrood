@@ -1459,3 +1459,48 @@ body.hb-live #engineInsightPanel #hbInsightRow{margin:0 0 10px}
 #historyPage .hist-buttons button:first-child:hover{background:var(--hazard);border-color:var(--hazard);color:var(--pitch)}
 #historyPage .eng-count{margin-left:auto}
 #historyPage .hist-filters #histReportGo,#historyPage .hist-filters #histReset{font-size:11px;min-height:36px}
+/* ---- 29 Nov makeover: switches, Online bot panel, dialogs, About, Analysis ---- */
+/* Hazard switches instead of plain checkboxes */
+label.switch>input[type=checkbox],.hist-filters input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:32px;height:18px;margin:0;border:1px solid var(--line);border-radius:0;background:var(--bg);cursor:pointer;transition:background .15s,border-color .15s}
+label.switch>input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:10px;height:10px;background:var(--muted);transition:left .15s,background .15s}
+label.switch>input[type=checkbox]:checked{background:var(--hazard);border-color:var(--hazard)}
+label.switch>input[type=checkbox]:checked::after{left:17px;background:var(--pitch)}
+label.switch>input[type=checkbox]:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
+label.switch>input[type=checkbox]:disabled{opacity:.4;cursor:default}
+label.switch:has(input:disabled){color:var(--muted)}
+/* Online: the bot box wears the hazard edge while connected */
+.hivebot-panel:has(#hbLight.on){position:relative;box-shadow:inset 6px 0 0 0 var(--hazard)}
+.hivebot-panel:has(#hbLight.on)::before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;background:repeating-linear-gradient(-45deg,var(--hazard) 0 6px,var(--pitch) 6px 12px)}
+#hivebotDetails>summary #hbSummary{display:inline-block;margin-left:2px;padding:3px 7px;border:1px dashed var(--line);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);vertical-align:1px}
+#hivebotDetails>summary #hbLight{display:none}
+#hivebotDetails>summary:has(#hbLight.on) #hbSummary{border:1px solid var(--hazard);background:var(--hazard);color:var(--pitch)}
+#hivebotDetails>summary:has(#hbLight.off) #hbSummary{border:1px solid #e0533c;color:#e0533c}
+#hivebotDetails>summary:has(#hbLight.wait) #hbSummary{border-style:solid;border-color:var(--hazard);color:var(--hazard);animation:engPulse 1.4s ease-in-out infinite}
+.hb-mine-row{border-left:0;padding:7px 7px 7px 14px;position:relative;font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.02em;background:var(--bg);border:1px solid var(--line)}
+.hb-mine-row::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:repeating-linear-gradient(-45deg,var(--hazard) 0 4px,var(--pitch) 4px 8px)}
+.hb-mine-row+.hb-mine-row{margin-top:4px}
+/* Dialogs: hazard top, square corners, stencil title */
+.resign-dialog{position:relative;width:min(400px,90vw);padding:30px 26px 22px;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.resign-dialog::before{content:'';position:absolute;left:0;right:0;top:0;height:7px;background:repeating-linear-gradient(-45deg,var(--hazard) 0 10px,var(--pitch) 10px 20px)}
+.resign-dialog::backdrop{background:#000a;backdrop-filter:blur(2px)}
+.resign-dialog h2{font-family:'Archivo Black','Arial Black',Impact,sans-serif;font-weight:900;font-size:22px;letter-spacing:.03em;text-transform:uppercase;margin:0 0 10px}
+.resign-dialog p{font-size:14px;line-height:1.5}
+.resign-dialog .two{gap:10px}
+.resign-dialog button{min-height:42px;border-radius:2px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:transparent;border:1px solid var(--line);color:var(--ink)}
+.resign-dialog button:not(:disabled):hover{border-color:var(--ink)}
+.resign-dialog button.danger{background:#c9432f;border-color:#c9432f;color:#fff}
+.resign-dialog button.danger:hover{background:#e0533c;border-color:#e0533c}
+.resign-dialog button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
+/* About: the dead bee bigger, the splash framed by hazard bands */
+.about-dialog .about-splash{position:relative}
+.about-dialog .about-splash::before,.about-dialog .about-splash::after{content:'';position:absolute;left:0;right:0;height:12px;background:repeating-linear-gradient(-45deg,var(--hazard) 0 14px,#0d0e0c 14px 28px)}
+.about-dialog .about-splash::before{top:0}.about-dialog .about-splash::after{bottom:0}
+.about-dialog .about-splash img.about-bee{width:130px!important;height:auto!important;transform:rotate(-6deg);box-shadow:0 0 0 4px #0d0e0c,0 0 0 6px var(--hazard)}
+/* Analysis: the open section gets the hazard top edge, like the other pages */
+#reviewPanel{position:relative;overflow:hidden;padding-top:24px}
+#reviewPanel::before{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(-45deg,var(--hazard) 0 10px,var(--pitch) 10px 20px)}
+#reviewPanel h2{font-family:'Archivo Black','Arial Black',Impact,sans-serif;font-weight:900;font-size:17px;letter-spacing:.04em}
+.analysis-modes{position:relative;overflow:hidden;padding-top:12px}
+.analysis-modes::before{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(-45deg,var(--hazard) 0 10px,var(--pitch) 10px 20px)}
+.analysis-modes+.panel h2,.analysis-modes~section.panel>h2:first-child{font-family:'Archivo Black','Arial Black',Impact,sans-serif;font-weight:900;font-size:15px;letter-spacing:.05em}
+.analysis-modes button[aria-pressed="true"]{box-shadow:inset 0 -3px 0 var(--pitch)}
