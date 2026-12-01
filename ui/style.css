@@ -1507,7 +1507,6 @@ label.switch:has(input:disabled){color:var(--muted)}
 .analysis-modes+.panel h2,.analysis-modes~section.panel>h2:first-child{font-family:'Archivo Black','Arial Black',Impact,sans-serif;font-weight:900;font-size:15px;letter-spacing:.05em}
 .analysis-modes button[aria-pressed="true"]{box-shadow:inset 0 -3px 0 var(--pitch)}
 /* The rare long tagline: smaller and tighter so the header keeps its layout */
-header .brand .tagline.egg{font-size:9.5px;letter-spacing:.05em;white-space:nowrap}
 /* Header: never break the title; when the window is too narrow for one row, the tabs get a row of their own */
 header .brand h1,header .brand .tagline{white-space:nowrap}
 @media(min-width:651px){.header-tools{flex-wrap:nowrap}.header-tools>*{white-space:nowrap}}

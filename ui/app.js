@@ -913,5 +913,3 @@ $('aboutDetails').onclick=async()=>{try{const r=await fetch('/api/action',{metho
  const text=d.text.replace(/\n/,'\n'+navigator.userAgent+'\n');
  try{await navigator.clipboard.writeText(text)}catch(e){const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();document.execCommand('copy');t.remove()}
  toast('Copied. Paste it into your bug report.')}catch(e){toast(e.message)}};
-// Easter egg: about once in 200 page loads, the header tagline says something else.
-try{if(Math.random()<1/200){const t=document.querySelector('header .tagline');if(t){t.textContent='God Kills a Queen Bee Every Time You Masturbate!';t.classList.add('egg')}}}catch(e){}
