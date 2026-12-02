@@ -1313,6 +1313,107 @@ def install_built_in(engines):
     """Called when the viewer starts, so the engine is ready in Local, Analysis and Online from the first run."""
     _install_bundled_engines()
     _ensure_built_in(engines)
+    _check_built_in_update()
+
+
+# ---- A new version of the app ships a different FoulBrood engine: ask before it becomes the built-in one ----
+UPDATE_FILE = ENGINES_DIR.parent / 'engine-update.json'  # remembers a shipped engine the person chose to keep out
+_built_in_update = None
+
+
+def _folder_print(folder):
+    """A fingerprint of an engine folder (program, net, opening book): same files, same fingerprint."""
+    import hashlib
+    digest = hashlib.sha256()
+    for path in sorted(p for p in Path(folder).rglob('*') if p.is_file()):
+        digest.update(str(path.relative_to(folder)).encode() + b'\0')
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def _check_built_in_update():
+    """Compare the engine inside the app with the installed built-in one (they differ after an app update)."""
+    global _built_in_update
+    _built_in_update = None
+    try:
+        source = BUNDLED_ENGINES / _platform_tag()
+        changed = [p.parent.name for p in BUILT_IN
+                   if p.is_file() and (source / p.parent.name / p.name).is_file()
+                   and _folder_print(source / p.parent.name) != _folder_print(p.parent)]
+        if not changed:
+            return
+        key = '|'.join(_folder_print(source / name) for name in changed)
+        try:
+            declined = json.loads(UPDATE_FILE.read_text()).get('declined')
+        except (OSError, ValueError, AttributeError):
+            declined = None
+        if declined != key:
+            _built_in_update = dict(key=key, folders=changed)
+    except OSError:
+        _built_in_update = None
+
+
+def built_in_update_pending():
+    return bool(_built_in_update)
+
+
+def decline_built_in_update():
+    """Cancel: keep the installed engine; this shipped version does not ask again."""
+    global _built_in_update
+    if not _built_in_update:
+        return
+    UPDATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    UPDATE_FILE.write_text(json.dumps(dict(declined=_built_in_update['key'])))
+    _built_in_update = None
+
+
+def accept_built_in_update(engines):
+    """OK: the engine shipped with the app becomes the built-in one. The new folder is copied in full first, then
+    swapped in by renaming, so a running engine is never overwritten; the previous engine is kept in a backup folder."""
+    global _built_in_update
+    if not _built_in_update:
+        return None
+    import shutil
+    source = BUNDLED_ENGINES / _platform_tag()
+    backup = ENGINES_DIR / ('previous-built-in-' + time.strftime('%Y%m%d-%H%M%S'))
+    for name in _built_in_update['folders']:
+        target, fresh = ENGINES_DIR / name, ENGINES_DIR / (name + '.new')
+        shutil.rmtree(fresh, ignore_errors=True)
+        shutil.copytree(source / name, fresh)
+        if os.name != 'nt':
+            (fresh / ('thoraxrex' + EXE)).chmod(0o755)
+        backup.mkdir(parents=True, exist_ok=True)
+        try:
+            if target.exists():
+                os.replace(target, backup / name)
+            os.replace(fresh, target)
+        except OSError:
+            if not target.exists() and (backup / name).exists():
+                os.replace(backup / name, target)  # put the previous engine back
+            shutil.rmtree(fresh, ignore_errors=True)
+            raise ValueError('The engine is busy. Stop any game or analysis using FoulBrood, then try again.')
+    # The built-in entries keep their place and settings; their name (version) and abilities come from the new program.
+    import external_engines
+    for path in BUILT_IN:
+        entry = next((e for e in engines.entries if e.get('path') == str(path)), None)
+        if entry and path.is_file():
+            try:
+                checked = external_engines.inspect_engine(str(path))
+            except (OSError, ValueError):
+                continue
+            for key in ('name', 'capabilities', 'setup_supported', 'finish_supported', 'score_adapter', 'review_supported'):
+                if key in checked:
+                    entry[key] = checked[key]
+            if path == BUILT_IN[0] and not entry.get('name', '').endswith(' Book'):
+                entry['name'] = entry.get('name', 'FoulBrood Engine') + ' Book'  # the opening-book folder's engine is "FoulBrood Engine Book"
+            entry['connected'] = True
+    engines.save()
+    _built_in_update = None
+    try:
+        UPDATE_FILE.unlink()
+    except OSError:
+        pass
+    return str(backup)
 
 
 def _ensure_built_in(engines):

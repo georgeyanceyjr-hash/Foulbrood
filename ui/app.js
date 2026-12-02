@@ -269,7 +269,11 @@ function highlightSection(s=state){return document.body.classList.contains('hb-l
 function highlightsOn(s=state){try{return sessionStorage.getItem('foulbrood_highlight_'+highlightSection(s))==='1'}catch(e){return false}}
 function setHighlights(on,s=state){try{sessionStorage.setItem('foulbrood_highlight_'+highlightSection(s),on?'1':'0')}catch(e){}}
 let lastHighlightKey='';
-function render(s){{const k=highlightSection(s)+(highlightsOn(s)?'1':'0');if(k!==lastHighlightKey){lastHighlightKey=k;lastBoardKey=''}}normalizeEngineNames(s);zeroOpening(s);regradeReview(s);window.observeHumanTurn?.(s);serverState=s;const playerThought=selectedPlayerThought(s);if(playerThought)s={...s,hint:playerThought.evaluation,insight_job:'hint',search_elapsed:playerThought.elapsed,search_finished:false,showing_player_thought:true};if(editorDraft&&s.mode==='analysis'){s={...s,pieces:editorDraft.pieces,reserve:setupInventory().filter(p=>!editorDraft.pieces.some(x=>x.id===p)),side:editorDraft.side,legal:[],hint:null,job:null,last_move:editorDraft.last&&(editorDraft.last.from||editorDraft.last.kind==='placed')?{...editorDraft.last,to:(()=>{const p=editorDraft.pieces.find(p=>p.id===editorDraft.last.piece);return p?[p.q,p.r]:null})()}:null};}const changed=state&&(state.game!==s.game||state.mode!==s.mode);state=s;if(changed){lastBoardKey='';pendingMove=null;pieceDrag=null;removeDragGhost();selected=null;}if(pendingMove&&!canMove()){pendingMove=null;selected=null;lastBoardKey='';}if(s.revision!==lastRevision){lastRevision=s.revision;lastBoardKey=''}
+// A new app version ships a different FoulBrood engine: ask once per start whether it becomes the built-in engine.
+let engineUpdateAsked=false;
+function askEngineUpdate(s){if(!s?.engine_update||engineUpdateAsked||busy||$('resignDialog').open)return;engineUpdateAsked=true;
+ confirmViewerAction('New FoulBrood engine','This version of FoulBrood will become the new built-in engine.','OK',{action:'engine_update_accept'},{plain:true,anyGame:true,onCancel:()=>action({action:'engine_update_decline'})})}
+function render(s){setTimeout(()=>askEngineUpdate(s),0);{const k=highlightSection(s)+(highlightsOn(s)?'1':'0');if(k!==lastHighlightKey){lastHighlightKey=k;lastBoardKey=''}}normalizeEngineNames(s);zeroOpening(s);regradeReview(s);window.observeHumanTurn?.(s);serverState=s;const playerThought=selectedPlayerThought(s);if(playerThought)s={...s,hint:playerThought.evaluation,insight_job:'hint',search_elapsed:playerThought.elapsed,search_finished:false,showing_player_thought:true};if(editorDraft&&s.mode==='analysis'){s={...s,pieces:editorDraft.pieces,reserve:setupInventory().filter(p=>!editorDraft.pieces.some(x=>x.id===p)),side:editorDraft.side,legal:[],hint:null,job:null,last_move:editorDraft.last&&(editorDraft.last.from||editorDraft.last.kind==='placed')?{...editorDraft.last,to:(()=>{const p=editorDraft.pieces.find(p=>p.id===editorDraft.last.piece);return p?[p.q,p.r]:null})()}:null};}const changed=state&&(state.game!==s.game||state.mode!==s.mode);state=s;if(changed){lastBoardKey='';pendingMove=null;pieceDrag=null;removeDragGhost();selected=null;}if(pendingMove&&!canMove()){pendingMove=null;selected=null;lastBoardKey='';}if(s.revision!==lastRevision){lastRevision=s.revision;lastBoardKey=''}
  const finished=s.play_finished||s.timeout_side!==null||s.resigned_side!=null||['WhiteWins','BlackWins','Draw'].includes(s.state);
  window.syncEnginePlayers?.(s);
  syncGameSettings(s);
@@ -467,16 +471,16 @@ function historyClipboardText(h){return [h.setupLabel,...h.moves.map((m,i)=>`${i
 $('copyHistory').onclick=async()=>{const h=visibleHistory();try{await navigator.clipboard.writeText(historyClipboardText(h));toast('Full history copied.')}catch(e){toast('Copying was unavailable in this browser.')}};
 
 let confirmationRequest=null;
-function confirmViewerAction(title,message,label,payload,{cancel='Cancel',onCancel=null,plain=false}={}){
+function confirmViewerAction(title,message,label,payload,{cancel='Cancel',onCancel=null,plain=false,anyGame=false}={}){
  if(busy||!state)return;
- confirmationRequest={payload,revision:state.revision,mode:state.mode,onCancel};
+ confirmationRequest={payload,revision:state.revision,mode:state.mode,onCancel,anyGame}; // anyGame: not about the game on the board, so a change there does not cancel it
  $('resignTitle').textContent=title;$('resignMessage').textContent=message;$('confirmResign').textContent=label;$('cancelResign').textContent=cancel;
  $('confirmResign').classList.toggle('danger',!plain);$('confirmResign').classList.toggle('primary',plain);$('resignDialog').showModal();
 }
 for(const [id,side]of [['resignWhite',0],['resignBlack',1]])$(id).onclick=()=>confirmViewerAction(`Resign as ${side===0?'White':'Black'}?`,`${side===0?'Black':'White'} will win this game.`,'Resign',{action:'resign',side});
 $('cancelResign').onclick=()=>{const cb=confirmationRequest?.onCancel;$('resignDialog').close();if(cb)cb()};
 $('resignDialog').addEventListener('close',()=>{confirmationRequest=null;$('cancelResign').textContent='Cancel';$('confirmResign').classList.add('danger');$('confirmResign').classList.remove('primary')});
-$('confirmResign').onclick=()=>{const request=confirmationRequest;$('resignDialog').close();if(request&&request.power){appPower(request.power,true);return}if(!request||busy)return;if(state.mode!==request.mode||state.revision!==request.revision){toast('The game changed. Please choose the action again.');return}if(typeof request.payload==='function')request.payload();else action(request.payload)};
+$('confirmResign').onclick=()=>{const request=confirmationRequest;$('resignDialog').close();if(request&&request.power){appPower(request.power,true);return}if(!request||busy)return;if(!request.anyGame&&(state.mode!==request.mode||state.revision!==request.revision)){toast('The game changed. Please choose the action again.');return}if(typeof request.payload==='function')request.payload();else action(request.payload)};
 
 $('stopAnalysis').onclick=()=>action({action:'stop_analysis'});
 

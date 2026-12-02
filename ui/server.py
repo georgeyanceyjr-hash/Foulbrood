@@ -659,7 +659,7 @@ class App:
                         clocks=s.clock.values(),running=s.running,timeout_side=s.timeout_side,resigned_side=s.resigned_side,
                         import_info=s.import_info,player_names=s.player_names,reported_result=s.reported_result,play_finished=self.mode=='play' and s.finished,
                         completed_state='Draw' if getattr(s,'draw_agreed',False) else s.review_game.split(';')[1],draw_agreed=bool(getattr(s,'draw_agreed',False)),draw_offer_side=getattr(s,'draw_offer_side',None) if getattr(s,'draw_agreed',False) else None,review_total=len(s.review_game.split(';')[3:]),
-                        book_available=self.book.data is not None,book_enabled=self.book_enabled,last_move_source=s.move_sources.get(shown['game']),search_elapsed=max(0,time.monotonic()-insight.search_started) if insight.job and insight.search_started is not None else None,search_finished=insight.search_finished,analysis_ms=self.analysis_ms,hints=self.hints,continuous_hints=self.continuous_hints,hint=None if reviewing else insight.hint,job=self.job,error=self.error or insight.error,revision=self.revision)
+                        engine_update=hivebot.built_in_update_pending(),book_available=self.book.data is not None,book_enabled=self.book_enabled,last_move_source=s.move_sources.get(shown['game']),search_elapsed=max(0,time.monotonic()-insight.search_started) if insight.job and insight.search_started is not None else None,search_finished=insight.search_finished,analysis_ms=self.analysis_ms,hints=self.hints,continuous_hints=self.continuous_hints,hint=None if reviewing else insight.hint,job=self.job,error=self.error or insight.error,revision=self.revision)
 
     def command(self, payload):
         # What if searches belong to the position they started on: a new position (load, clear, a move, another move
@@ -690,6 +690,16 @@ class App:
             warning=self.review_clear_warning(payload)
             if warning and payload.get('confirm_review_clear') is not True:
                 return dict(review_confirmation=warning)
+            if action in ('engine_update_accept','engine_update_decline'):
+                # A new app version ships a different FoulBrood engine (see hivebot.accept_built_in_update).
+                if action=='engine_update_decline':hivebot.decline_built_in_update()
+                else:
+                    if self.position_try:self.position_try.stop()
+                    self.stop_insight_worker();self.hint=None
+                    if self.review:self.review.stop()
+                    hivebot.accept_built_in_update(self.engines)
+                    self.invalidate()
+                return self.view()
             if action=='engine_select':
                 if self.position_try:self.position_try.stop()  # a different engine: what it was working on stops
                 self.capture_live_insights()
