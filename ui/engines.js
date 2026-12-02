@@ -199,11 +199,11 @@ function renderDiscoveredEngines(data){
 const onWindows=/Windows/i.test(navigator.userAgent);
 // Weakest to strongest.
 const FREE_ENGINES=[
- {name:'MzingaCpp',about:'Test engine: plays the first legal move.',review:false,
+ {name:'MzingaCpp',about:'Test engine: plays the first legal move.',review:false,setup:false,
   get:'https://github.com/jonthysell/MzingaCpp/releases/latest',home:'https://github.com/jonthysell/MzingaCpp',note:onWindows?'Windows download':'Intel Mac build (Rosetta)'},
- {name:'Mzinga',about:'Strategic engine from the maker of UHP.',review:true,
+ {name:'Mzinga',about:'Strategic engine from the maker of UHP.',review:true,setup:false,
   get:'https://github.com/jonthysell/Mzinga/releases/latest',home:'https://github.com/jonthysell/Mzinga',note:onWindows?'Windows download':'Mac download'},
- {name:'Nokamute',about:'Strong, fast engine.',review:true,
+ {name:'Nokamute',about:'Strong, fast engine.',review:true,setup:false,
   get:onWindows?'https://github.com/edre/nokamute/releases/latest':'https://github.com/edre/nokamute',home:'https://github.com/edre/nokamute',note:onWindows?'Windows download':'Mac: build from source'}
 ];
 function renderCatalog(){
@@ -213,8 +213,10 @@ function renderCatalog(){
  for(const f of FREE_ENGINES){
   const card=mk('article','eng-free'),head=mk('div','eng-free-head');
   head.append(mk('span','eng-badge',f.name.charAt(0)),mk('strong','eng-name',f.name));
-  const chips=mk('div','eng-chips'),review=mk('span','eng-chip '+(f.review?'yes':'no'));
-  review.append(mk('i','',f.review?'✓':'✕'),document.createTextNode('Game review'));chips.append(review,mk('span','eng-chip plain',f.note));
+  // The same two checks as an added engine's card. Rearranged positions need the FoulBrood setup command, which
+  // these engines don't have.
+  const chips=mk('div','eng-chips'),chip=(text,ok)=>{const c=mk('span','eng-chip '+(ok?'yes':'no'));c.append(mk('i','',ok?'✓':'✕'),document.createTextNode(text));return c};
+  chips.append(chip('Game review',f.review),chip('Rearrange positions',f.setup),mk('span','eng-chip plain',f.note));
   const links=mk('div','eng-free-links');links.append(link('eng-get',f.note.startsWith('Mac: build')?'Build steps ↗':'Download ↗',f.get),link('eng-about','About ↗',f.home));
   card.append(head,mk('p','eng-free-about',f.about),chips,links);list.append(card);
  }
