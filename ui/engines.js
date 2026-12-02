@@ -214,7 +214,7 @@ function renderCatalog(){
   head.append(mk('span','eng-badge',f.name.charAt(0)),mk('strong','eng-name',f.name));
   const chips=mk('div','eng-chips'),review=mk('span','eng-chip '+(f.review?'yes':'no'));
   review.append(mk('i','',f.review?'✓':'✕'),document.createTextNode('Game review'));chips.append(review,mk('span','eng-chip plain',f.note));
-  const links=mk('div','eng-free-links');links.append(link('eng-get',f.note.startsWith('Mac: build')?'Build ↗':'Download ↗',f.get),link('eng-about','About ↗',f.home));
+  const links=mk('div','eng-free-links');links.append(link('eng-get',f.note.startsWith('Mac: build')?'Build steps ↗':'Download ↗',f.get),link('eng-about','About ↗',f.home));
   card.append(head,mk('p','eng-free-about',f.about),chips,links);list.append(card);
  }
 }
