@@ -946,3 +946,15 @@ $('aboutDetails').onclick=async()=>{try{const r=await fetch('/api/action',{metho
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('board-max')&&!document.querySelector('dialog[open]'))set(false)});
  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('board-max'))set(false)});
 })();
+
+// Full screen keeps two controls that normally live off the board: Pause/Resume (Local) and Sound. They mirror the real ones.
+(()=>{const fp=$('fsPause'),fs=$('fsSound'),pause=$('pause'),sound=document.getElementById('soundToggle'),setup=$('setup');if(!fp||!fs)return;
+ const sync=()=>{try{
+  fp.textContent=pause.textContent;fp.disabled=pause.disabled;fp.title=pause.title||(pause.textContent==='Pause'?'Pause the game clock':'Resume the game');
+  fp.hidden=!!(setup.hidden||pause.hidden||document.body.classList.contains('hb-live'));
+  if(sound){fs.textContent=sound.textContent;fs.title=sound.title;fs.setAttribute('aria-pressed',sound.getAttribute('aria-pressed')||'false')}else fs.hidden=true;
+ }catch(e){}};
+ fp.onclick=()=>pause.click();fs.onclick=()=>{sound?.click();setTimeout(sync,50)};
+ const mo=new MutationObserver(sync);for(const el of [pause,sound,setup,document.body].filter(Boolean))mo.observe(el,{attributes:true,childList:true,characterData:true,subtree:el!==document.body});
+ sync();
+})();
