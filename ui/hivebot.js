@@ -676,14 +676,16 @@
   if(r!=null){text+=' '+Math.round(r);if(c!=null){const d=Math.round(c);text+=' ('+(d>0?'+':d<0?'−':'±')+Math.abs(d)+')'}}
   return text;
  };
- // Filters across games: seen from one player's side (the bot's by default), by opponent, colour, result and opening.
+ // Filters across games: seen from one player's side (once one is chosen), by opponent, colour, result and opening.
  let allGames=[],meChosen=false;
  const fill=(select,options,keep)=>{const was=keep!=null?keep:select.value;select.replaceChildren();for(const [value,label]of options){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o)}select.value=options.some(o=>o[0]===was)?was:options[0][0]};
  const tally=list=>{const counts=new Map();for(const x of list)if(x)counts.set(x,(counts.get(x)||0)+1);return [...counts].sort((a,b)=>b[1]-a[1])};
  const outcomeFor=(g,me)=>{const r=String(g.result||'');const w=/^White won/.test(r)?'white':/^Black won/.test(r)?'black':/^Draw/.test(r)?'draw':'';if(!w)return '';if(w==='draw')return 'draw';if(!me)return w;return g[w]===me?'won':'lost'};
  const applyFilters=()=>{
   const names=tally(allGames.flatMap(g=>[g.white,g.black]));
-  let me=el('histMe').value;if(!meChosen){let bot='';try{bot=(window.foulbroodLive&&window.foulbroodLive.botName&&window.foulbroodLive.botName())||''}catch(e){}me=names.some(n=>n[0]===bot)?bot:(names[0]&&names[0][1]>1?names[0][0]:'')}
+  // Every game shows until a player is chosen (a default player hid games that player wasn't in, such as two
+  // people playing on the Local page).
+  let me=el('histMe').value;if(!meChosen)me='';
   fill(el('histMe'),[['','Anyone'],...names.map(([n,c])=>[n,`${n} (${c})`])],me);me=el('histMe').value;
   const mine=me?allGames.filter(g=>g.white===me||g.black===me):allGames;
   fill(el('histOpp'),[['','Anyone'],...tally(mine.flatMap(g=>me?[g.white===me?g.black:g.white]:[g.white,g.black])).map(([n,c])=>[n,`${n} (${c})`])]);
