@@ -939,11 +939,15 @@ $('aboutDetails').onclick=async()=>{try{const r=await fetch('/api/action',{metho
  const refit=()=>{try{lastBoardKey='';requestAnimationFrame(()=>renderBoard())}catch(e){}};
  const set=on=>{if(document.body.classList.contains('board-max')===on)return;document.body.classList.toggle('board-max',on);b.setAttribute('aria-pressed',String(on));
   b.title=on?'Back to the normal view (Esc)':'Fill the screen with the board (Esc to come back)';b.setAttribute('aria-label',on?'Back to the normal view':'Fill the screen with the board');
-  try{if(on&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
+  try{if(on&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().then(()=>navigator.keyboard?.lock?.(['Escape'])).catch(()=>{});if(!on){try{navigator.keyboard?.unlock?.()}catch(e){}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}catch(e){}
   refit()};
  window.foulbroodBoardMax=set;
  b.onclick=()=>set(!document.body.classList.contains('board-max'));
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('board-max')&&!document.querySelector('dialog[open]'))set(false)});
+ // Esc cancels the newest thing first (a picked-up piece, a move waiting to be confirmed, an open stack, the sound settings, a name being typed);
+ // only when there is nothing left to cancel does it leave full screen.
+ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!document.body.classList.contains('board-max'))return;
+  const busy=document.querySelector('dialog[open]')||document.activeElement?.isContentEditable||(typeof pendingMove!=='undefined'&&pendingMove)||(typeof selected!=='undefined'&&selected)||(typeof pieceDrag!=='undefined'&&pieceDrag)||(typeof stackInspection!=='undefined'&&stackInspection)||document.getElementById('soundSettings')?.open||(typeof editorTool!=='undefined'&&editorTool);
+  if(!busy)set(false)},true);
  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('board-max'))set(false)});
 })();
 

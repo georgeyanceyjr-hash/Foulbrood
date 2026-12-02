@@ -1732,7 +1732,7 @@ body.board-max.moves-max:has(#historyPanel:not([hidden])) main>aside{display:fle
 body.board-max.moves-max:has(#historyPanel:not([hidden])) .arena{height:100%}
 body.board-max .arena{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 body.board-max .arena>*{flex:none}
-body.board-max .arena>.board-wrap{flex:1 1 auto;height:auto!important;min-height:240px}
+body.board-max .arena>.board-wrap{flex:1 1 auto;height:auto!important;min-height:140px}
 /* Full-screen controls: Pause/Resume and Sound join the move row, after the game buttons, before the move count */
 .fs-controls{display:none}
 body.board-max .fs-controls{display:flex;align-items:center;gap:5px;padding-left:12px;margin-left:2px;border-left:1px solid var(--line)}
