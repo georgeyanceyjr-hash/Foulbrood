@@ -260,6 +260,7 @@
    el('hbTakeback').disabled=!(card&&!card.finished&&(card.turn||0)>0);el('hbDrawOffer').disabled=!(card&&!card.finished);el('hbBoardResign').disabled=!(card&&!card.finished)}
   const s=typeof state!=='undefined'?state:null;
   el('hbPass').disabled=!(card&&card.our_turn&&s&&(s.legal||[]).some(m=>m.move==='pass'));
+  {const b=el('hbBoardPass');if(b){const h=el('hbPass').disabled;if(b.hidden!==h)b.hidden=h}} // the move row's Pass (also in full screen): only when passing is the move
   if(card&&card.our_turn)el('hbSummary').textContent='Your move';
   // The site turned a move down: say so and put the real position back.
   if(bot&&bot.refused&&bot.refused.at>refusedAt){
@@ -318,6 +319,7 @@
  setInterval(()=>{try{const card=bot&&bot.running?bot.current:null;syncInsight(card,bot&&bot.manual);recordOpp(card)}catch(e){}},700);
  el('hbPass').onclick=()=>{if(typeof action==='function')action({action:'move',move:'pass'})};
  el('hbBoardResign').onclick=()=>el('hbResign').click();
+ el('hbBoardPass').onclick=()=>el('hbPass').click();
  el('hbDrawOffer').onclick=async()=>{const card=handCard();if(!card)return;try{bot=await post({action:'hivebot_control',id:card.id,what:'DrawOffer'})}catch(e){if(typeof toast==='function')toast(e.message)}render()};
  el('hbTakeback').onclick=()=>{const card=handCard();if(!card)return;
   const go=async()=>{try{bot=await post({action:'hivebot_control',id:card.id,what:'TakebackRequest'});render()}catch(e){if(typeof toast==='function')toast(e.message)}render()};
