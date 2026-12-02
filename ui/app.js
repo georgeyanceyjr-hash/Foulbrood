@@ -463,14 +463,15 @@ function historyClipboardText(h){return [h.setupLabel,...h.moves.map((m,i)=>`${i
 $('copyHistory').onclick=async()=>{const h=visibleHistory();try{await navigator.clipboard.writeText(historyClipboardText(h));toast('Full history copied.')}catch(e){toast('Copying was unavailable in this browser.')}};
 
 let confirmationRequest=null;
-function confirmViewerAction(title,message,label,payload){
+function confirmViewerAction(title,message,label,payload,{cancel='Cancel',onCancel=null,plain=false}={}){
  if(busy||!state)return;
- confirmationRequest={payload,revision:state.revision,mode:state.mode};
- $('resignTitle').textContent=title;$('resignMessage').textContent=message;$('confirmResign').textContent=label;$('resignDialog').showModal();
+ confirmationRequest={payload,revision:state.revision,mode:state.mode,onCancel};
+ $('resignTitle').textContent=title;$('resignMessage').textContent=message;$('confirmResign').textContent=label;$('cancelResign').textContent=cancel;
+ $('confirmResign').classList.toggle('danger',!plain);$('confirmResign').classList.toggle('primary',plain);$('resignDialog').showModal();
 }
 for(const [id,side]of [['resignWhite',0],['resignBlack',1]])$(id).onclick=()=>confirmViewerAction(`Resign as ${side===0?'White':'Black'}?`,`${side===0?'Black':'White'} will win this game.`,'Resign',{action:'resign',side});
-$('cancelResign').onclick=()=>$('resignDialog').close();
-$('resignDialog').addEventListener('close',()=>{confirmationRequest=null});
+$('cancelResign').onclick=()=>{const cb=confirmationRequest?.onCancel;$('resignDialog').close();if(cb)cb()};
+$('resignDialog').addEventListener('close',()=>{confirmationRequest=null;$('cancelResign').textContent='Cancel';$('confirmResign').classList.add('danger');$('confirmResign').classList.remove('primary')});
 $('confirmResign').onclick=()=>{const request=confirmationRequest;$('resignDialog').close();if(request&&request.power){appPower(request.power,true);return}if(!request||busy)return;if(state.mode!==request.mode||state.revision!==request.revision){toast('The game changed. Please choose the action again.');return}if(typeof request.payload==='function')request.payload();else action(request.payload)};
 
 $('stopAnalysis').onclick=()=>action({action:'stop_analysis'});
@@ -888,7 +889,12 @@ $('pasteLink').onclick=()=>pasteInto('gameLink');$('pasteMoves').onclick=()=>pas
  t.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();set(d.hidden)});
  let on=false;try{on=localStorage.getItem('foulbrood_hist_export')==='1'}catch(e){}set(on);
 })();
-$('offerDraw').onclick=()=>action({action:'draw_offer',side:+$('offerDraw').dataset.side});
+// Two people at the board: the other player answers before anything happens. Against an engine it decides itself.
+$('offerDraw').onclick=()=>{
+ const side=+$('offerDraw').dataset.side,players=state?.players||[],me=side?'Black':'White',them=side?'White':'Black';
+ if(players[0]==='Human'&&players[1]==='Human')confirmViewerAction('Draw offered',`${me} offers a draw. ${them}, do you accept?`,'Accept draw',{action:'draw_offer',side},{cancel:'Decline',plain:true,onCancel:()=>toast(`${them} declined the draw.`)});
+ else action({action:'draw_offer',side});
+};
 // About: click (or press Enter on) the bee.
 {const bee=$('brandBee'),dlg=$('aboutDialog');if(bee&&dlg){const open=()=>{if(!dlg.open)dlg.showModal()};bee.addEventListener('click',open);bee.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});$('aboutClose').onclick=()=>dlg.close();dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.classList.contains('about-splash'))dlg.close()})}}
 // Quit (header) and Restart (About screen). Asks first while HotFrass is online or a Local game is running.
