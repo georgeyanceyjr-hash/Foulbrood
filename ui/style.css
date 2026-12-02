@@ -1627,3 +1627,4 @@ header .brand h1,header .brand .tagline{white-space:nowrap}
 .eng-free-links a.eng-get{background:var(--hazard);border-color:var(--hazard);color:var(--pitch)}
 .eng-free-links a:hover{border-color:var(--ink)}
 [data-theme="dark"] .eng-free-links a.eng-get{color:var(--pitch)}
+.eng-free .eng-chips{flex-direction:column;align-items:flex-start}
