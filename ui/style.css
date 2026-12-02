@@ -1599,9 +1599,11 @@ header .brand h1,header .brand .tagline{white-space:nowrap}
 .sound-panel .sound-row>span:first-child,.sound-panel label>span:first-child{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
 .sound-panel .sfx-row button,.sound-panel button{border-radius:2px;background:transparent;border:1px solid var(--line);color:var(--ink);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:6px 10px}
 .sound-panel button:hover{background:var(--hazard);border-color:var(--hazard);color:var(--pitch)}
-/* Engine page drawers: "Found on this computer" and "Free UHP engines" as cards in the roster's style */
-#enginePage .eng-drawer{position:relative;padding:18px 20px 20px 28px;margin:14px 0;border:1px solid var(--line);border-radius:2px;background:var(--bg);overflow:hidden}
-#enginePage .eng-drawer::before{content:'';position:absolute;left:0;top:0;bottom:0;width:8px;background:repeating-linear-gradient(-45deg,var(--hazard) 0 7px,var(--pitch) 7px 14px)}
+/* Engine page drawers: "Found on this computer" and "Free UHP engines" as cards in the roster's style.
+   Stripes: a band across the top marks a panel or dialog; a stripe down the side marks something live (bot connected,
+   engine connected, side to move). */
+#enginePage .eng-drawer{position:relative;padding:24px 20px 20px 20px;margin:14px 0;border:1px solid var(--line);border-radius:2px;background:var(--bg);overflow:hidden}
+#enginePage .eng-drawer::before{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(-45deg,var(--hazard) 0 7px,var(--pitch) 7px 14px)}
 .eng-drawer-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
 #enginePage .eng-drawer-head h3{margin:0;font-family:'Archivo Black','Arial Black',Impact,sans-serif;font-weight:900;font-size:17px;letter-spacing:.04em;text-transform:uppercase}
 .eng-drawer-count{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
