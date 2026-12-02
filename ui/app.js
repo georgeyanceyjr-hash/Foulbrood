@@ -647,7 +647,7 @@ function saveSetupDraft(){try{if(editorDraft)localStorage.setItem('foulbrood_arr
 function savedSetupDraft(){try{const d=JSON.parse(localStorage.getItem('foulbrood_arrange_draft')||'null');return d&&Array.isArray(d.pieces)&&d.pieces.length?d:null}catch(e){return null}}
 function redrawSetup(){editorVersion++;lastBoardKey='';saveSetupDraft();render(serverState)}
 function setupMinimumTurn(){const w=editorDraft.pieces.filter(p=>p.id[0]==='w').length,b=editorDraft.pieces.length-w;return Math.max(1,w+(editorDraft.side===0?1:0),b+1)}
-function renderSetupControls(){const editing=!!editorDraft;$('analysisImportHeader').hidden=editing;$('engineInsightPanel').hidden=editing;$('historyPanel').hidden=editing;$('positionEditor').hidden=!editing;$('startSetup').hidden=editing;$('rearrangeSetup').hidden=editing;$('rearrangeSetup').disabled=!serverState?.pieces?.length;$('importFile').disabled=editing;for(const id of ['linkEntry','manualEntry','clearAnalysis'])$(id).hidden=editing;
+function renderSetupControls(){const editing=!!editorDraft;if($('boardExpand')){$('boardExpand').hidden=editing;if(editing)window.foulbroodBoardMax?.(false)}$('analysisImportHeader').hidden=editing;$('engineInsightPanel').hidden=editing;$('historyPanel').hidden=editing;$('positionEditor').hidden=!editing;$('startSetup').hidden=editing;$('rearrangeSetup').hidden=editing;$('rearrangeSetup').disabled=!serverState?.pieces?.length;$('importFile').disabled=editing;for(const id of ['linkEntry','manualEntry','clearAnalysis'])$(id).hidden=editing;
  for(const id of ['copyHistory','exportPgn','exportJson'])$(id).disabled=editing;$('hints').disabled=editing;if(!editing)return;$('historyNav').hidden=true;$('pass').hidden=true;$('turn').textContent='Set up position';$('hints').disabled=true;$('analyze').disabled=true;$('setupSideWhite').setAttribute('aria-pressed',String(editorDraft.side===0));$('setupSideBlack').setAttribute('aria-pressed',String(editorDraft.side===1));if(document.activeElement!==$('setupTurn'))$('setupTurn').value=editorDraft.turn;$('setupTurnToggle').textContent=`Turn ${editorDraft.turn} · ${$('setupTurnField').hidden?'Edit':'Done'}`;
  if(!editorDraft.pieces.length)editorTool=null;$('setupLast').disabled=!editorDraft.pieces.length;
  const value=editorDraft.last?.piece||'',placed=editorDraft.last?.kind==='placed';
@@ -933,3 +933,16 @@ $('aboutDetails').onclick=async()=>{try{const r=await fetch('/api/action',{metho
  const text=d.text.replace(/\n/,'\n'+navigator.userAgent+'\n');
  try{await navigator.clipboard.writeText(text)}catch(e){const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();document.execCommand('copy');t.remove()}
  toast('Copied. Paste it into your bug report.')}catch(e){toast(e.message)}};
+
+// Board fills the screen: header and side panels step aside; player bars, reserves and move arrows stay. Esc or the button comes back.
+(()=>{const b=$('boardExpand');if(!b)return;
+ const refit=()=>{try{lastBoardKey='';requestAnimationFrame(()=>renderBoard())}catch(e){}};
+ const set=on=>{if(document.body.classList.contains('board-max')===on)return;document.body.classList.toggle('board-max',on);b.setAttribute('aria-pressed',String(on));
+  b.title=on?'Back to the normal view (Esc)':'Fill the screen with the board (Esc to come back)';b.setAttribute('aria-label',on?'Back to the normal view':'Fill the screen with the board');
+  try{if(on&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
+  refit()};
+ window.foulbroodBoardMax=set;
+ b.onclick=()=>set(!document.body.classList.contains('board-max'));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('board-max')&&!document.querySelector('dialog[open]'))set(false)});
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('board-max'))set(false)});
+})();
