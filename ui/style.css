@@ -1686,4 +1686,6 @@ aside #reviewFileActions button{font-size:11px;letter-spacing:.1em}
 .insect-art .insect-band{fill:none;stroke:var(--insect-face);stroke-width:2.6}
 .insect-art .insect-spots{fill:var(--insect-face);stroke:none}
 .insect-art .insect-wing{fill-opacity:.42;stroke-width:1.4}
+.insect-art .insect-fine{fill:none;stroke:var(--insect-face);stroke-width:1.1}
+.insect-art .leg-thin{stroke-width:1.8}
 .insect-art .insect-shine{fill:#fff;stroke:none;opacity:.3}
