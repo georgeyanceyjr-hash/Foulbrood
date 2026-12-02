@@ -1072,7 +1072,7 @@ window.foulbroodSfx=(()=>{
    const who=i=>{const p=(s.players||[])[i];if(!p||p==='Human')return (s.player_names||[])[i]||(i?'Black':'White');const e=(s.engines||[]).find(x=>x.id===p);return e?e.name:String(p)};
    const moves=s.review_total||0,base={key:'play|'+s.review_game,moves,white:who(0),black:who(1)};
    if(s.play_finished){
-    if(s.draw_agreed)state={...base,winner:null,how:'agreed'};
+    if(s.draw_agreed)state={...base,winner:null,how:'agreed',accepter:s.draw_offer_side===0||s.draw_offer_side===1?who(1-s.draw_offer_side):null}; // who said yes
     else if(s.resigned_side!=null)state={...base,winner:1-s.resigned_side,how:'resign'};
     else if(s.timeout_side!=null)state={...base,winner:1-s.timeout_side,how:'time'};
     else if(s.completed_state==='WhiteWins'||s.completed_state==='BlackWins'){const winner=s.completed_state==='WhiteWins'?0:1;state={...base,winner,how:boxed(s,winner?'wQ':'bQ')?'queen':'other'}} // the same stamps as online
@@ -1110,7 +1110,7 @@ window.foulbroodSfx=(()=>{
   names.replaceChildren();
   if(w==null){const c=state.how==='both'?'lost':'plain';names.append(span(c,state.white),span('i',state.how==='both'?'and':'vs'),span(c,state.black))}
   else names.append(span('won',winName),span('i',state.how==='resign'?'broke':state.how==='time'?'outlasted':'killed'),span('lost',loseName));
-  line.textContent={queen:`${side[w]} wins in ${state.moves} moves · one queen left standing`,other:`${side[w]} wins in ${state.moves} moves`,resign:`${side[1-(w??0)]} gave up on move ${state.moves}`,time:`${side[1-(w??0)]} ran out of time on move ${state.moves}`,agreed:`Draw agreed on move ${state.moves}`,both:`Draw in ${state.moves} moves · they took each other out`,repeat:`Draw by repetition in ${state.moves} moves · nobody blinked`}[state.how];
+  line.textContent={queen:`${side[w]} wins in ${state.moves} moves · one queen left standing`,other:`${side[w]} wins in ${state.moves} moves`,resign:`${side[1-(w??0)]} gave up on move ${state.moves}`,time:`${side[1-(w??0)]} ran out of time on move ${state.moves}`,agreed:state.accepter?`${state.accepter} accepts the draw on move ${state.moves}`:`Draw agreed on move ${state.moves}`,both:`Draw in ${state.moves} moves · they took each other out`,repeat:`Draw by repetition in ${state.moves} moves · nobody blinked`}[state.how];
   bury.hidden=!(live||play);over.hidden=false; // Clear game on the Online and Local pages alike
  };
  const earlier=window.renderBotThoughts;

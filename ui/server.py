@@ -658,7 +658,7 @@ class App:
             return dict(**shown,move_ratings=self.move_ratings(s),saved_review_rows=self.saved_review_rows(s),recorded_analysis=visible_history(s.analysis_history,shown['ply'],finished=finished) if recorded else None,use_recorded_analysis=bool(recorded),review_work_available=bool(self.reviews_with_work()),analysis_review_available=self.analysis_review_available(),parallel_insight_allowed=self.parallel_insight_allowed(),insight_job=insight.job if insight.job=='hint' else None,engine_thoughts=[dict(t,elapsed=max(0,time.monotonic()-t['started']) if t['status']=='thinking' else (t.get('evaluation') or {}).get('seconds',0)) if t else None for t in s.thoughts],engines=[dict(e,connected=bool(e.get('connected')) and (e['id']=='Computer' or not e.get('path') or Path(e['path']).exists())) for e in self.engines.entries],builtin_connected=self.engines.builtin_connected,builtin_present=self.engines.builtin_present,analysis_engine=self.engines.analysis_engine,game_review=self.review.view() if self.review else None,position_try=self.position_try.view(s.data['game']) if self.position_try and self.mode=='analysis' and not self.review else None,setup_placed=s.setup_placed,reviewing=reviewing,review_game=s.review_game,live_game=s.data['game'],live_side=s.data['side'],mode=self.mode,players=s.players,time_control=s.time_control,
                         clocks=s.clock.values(),running=s.running,timeout_side=s.timeout_side,resigned_side=s.resigned_side,
                         import_info=s.import_info,player_names=s.player_names,reported_result=s.reported_result,play_finished=self.mode=='play' and s.finished,
-                        completed_state='Draw' if getattr(s,'draw_agreed',False) else s.review_game.split(';')[1],draw_agreed=bool(getattr(s,'draw_agreed',False)),review_total=len(s.review_game.split(';')[3:]),
+                        completed_state='Draw' if getattr(s,'draw_agreed',False) else s.review_game.split(';')[1],draw_agreed=bool(getattr(s,'draw_agreed',False)),draw_offer_side=getattr(s,'draw_offer_side',None) if getattr(s,'draw_agreed',False) else None,review_total=len(s.review_game.split(';')[3:]),
                         book_available=self.book.data is not None,book_enabled=self.book_enabled,last_move_source=s.move_sources.get(shown['game']),search_elapsed=max(0,time.monotonic()-insight.search_started) if insight.job and insight.search_started is not None else None,search_finished=insight.search_finished,analysis_ms=self.analysis_ms,hints=self.hints,continuous_hints=self.continuous_hints,hint=None if reviewing else insight.hint,job=self.job,error=self.error or insight.error,revision=self.revision)
 
     def command(self, payload):
@@ -1001,7 +1001,7 @@ class App:
                     score=ev.get('score') if ev.get('source')=='foulbrood' else None
                     if score is None:raise ValueError(f'{name} declined the draw: it has no score for this position yet.')
                     if score>=-DRAW_MARGIN:raise ValueError(f'{name} declined the draw: it is not clearly worse.')
-                self.pause();s.draw_agreed=True
+                self.pause();s.draw_agreed=True;s.draw_offer_side=side  # who offered: the splash names who accepted
             elif action=='resign':
                 side=payload.get('side')
                 if self.mode!='play' or side not in (0,1) or s.players[side]!='Human':
