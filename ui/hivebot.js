@@ -54,7 +54,7 @@
  let parkedDraft=null;
  const parkDraft=()=>{try{if(typeof editorDraft!=='undefined'&&editorDraft){parkedDraft=editorDraft;editorDraft=null;editorTool=null;lastBoardKey='';if(typeof render==='function'&&serverState)render(serverState)}}catch(e){}};
  const unparkDraft=()=>{try{if(parkedDraft&&typeof editorDraft!=='undefined'&&!editorDraft){editorDraft=parkedDraft;parkedDraft=null;lastBoardKey='';if(typeof redrawSetup==='function')redrawSetup()}}catch(e){}};
- el('liveTab').onclick=()=>{noteReview();parkDraft();setLive(true);if(typeof enginePageOpen!=='undefined')enginePageOpen=false;shown={id:null,turn:-1};action({action:'mode',mode:'analysis'});setTimeout(()=>{fixTabs();takeBoard().catch(()=>{}).then(()=>render())},300)};
+ el('liveTab').onclick=()=>{noteReview();parkDraft();setLive(true);if(typeof enginePageOpen!=='undefined')enginePageOpen=false;shown={id:null,turn:-1};(window.switchMode?window.switchMode('analysis'):action({action:'mode',mode:'analysis'}));setTimeout(()=>{fixTabs();takeBoard().catch(()=>{}).then(()=>render())},300)};
  el('playTab').addEventListener('click',noteReview,true); // before the viewer's own handler changes the mode
  el('playTab').addEventListener('click',()=>{parkedDraft=null}); // Local discards a position being arranged, as it always has
  for(const id of ['playTab','analysisTab','engineTab'])el(id).addEventListener('click',()=>{setLive(false);setTimeout(fixTabs,50);if(id==='analysisTab')setTimeout(()=>releaseBoard().catch(()=>{}).then(resumeReview).then(unparkDraft,unparkDraft),300)});
