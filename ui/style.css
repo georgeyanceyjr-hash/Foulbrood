@@ -675,7 +675,7 @@ header .header-tools .sound-settings>summary{font-size:14px!important}
 .player{position:relative;border:1px solid var(--line);background:var(--paper)}
 .player.active,[data-theme="dark"] .player.active{border-color:var(--line);box-shadow:none}
 .player::before{content:'';position:absolute;left:-1px;top:-1px;bottom:-1px;width:6px;background:var(--line)}
-.player.active::before,.player.hb-turn::before{background:repeating-linear-gradient(-45deg,var(--hazard) 0 6px,var(--pitch) 6px 12px)}
+.player.active::before,.player.hb-turn::before,.player.review-turn::before{background:repeating-linear-gradient(-45deg,var(--hazard) 0 6px,var(--pitch) 6px 12px)}
 .player .player-identity>strong{font-family:'Archivo Black','Arial Black',Impact,'Helvetica Neue',sans-serif;font-weight:900;font-size:14px;letter-spacing:.04em;text-transform:uppercase;line-height:18px;color:var(--ink)}
 .player .player-identity>strong .fb-nm{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .player .player-identity>strong .fb-rt{display:block;margin-top:3px;font-family:Archivo,-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--muted);font-variant-numeric:tabular-nums}

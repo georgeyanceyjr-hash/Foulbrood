@@ -359,7 +359,9 @@ window.renderBotThoughts=s=>{
  for(let side=0;side<2;side++){
   const color=side===0?'white':'black',strip=$(color+'Thought'),reviewStrip=$(color+'ReviewThought'),bar=$(color+'Clock').closest('.player'),source=$(color+'InsightSource');
   strip.hidden=!visible||review;reviewStrip.hidden=!visible||!review;
-  bar.classList.toggle('bot-duel',!editorDraft);bar.classList.toggle('review-insight',!editorDraft&&review);bar.classList.toggle('analysis-insight',s.mode==='analysis');
+  bar.classList.toggle('bot-duel',!editorDraft);bar.classList.toggle('review-insight',!editorDraft&&review);
+  // Game review: the bar of the player whose move is being reviewed (the side that just moved) carries the live stripe.
+  bar.classList.toggle('review-turn',!editorDraft&&!!review&&(s.ply||0)>0&&1-s.side===side);bar.classList.toggle('analysis-insight',s.mode==='analysis');
   source.hidden=!!editorDraft||duel;source.style.visibility=visible?'':'hidden';
   if(!visible){bar.classList.remove('bot-thinking');continue;}
   const data=insightSideData(s,side,players);
