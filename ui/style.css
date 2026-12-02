@@ -1741,3 +1741,10 @@ body.board-max .fs-controls button{min-width:40px}
 /* Engine-line marks on the light board: the deeper gold and blue, as for the engine previews */
 html:not([data-theme="dark"]) .last-moved[stroke="#d5b675"],html:not([data-theme="dark"]) .last-origin[stroke="#d5b675"]{stroke:#c49231}
 html:not([data-theme="dark"]) .last-moved[stroke="#83bde6"],html:not([data-theme="dark"]) .last-origin[stroke="#83bde6"]{stroke:#5ea3d6}
+/* Engine-line marks pulse, so a line step never looks like a real move */
+.line-mark{animation:fb-line-pulse 1.3s ease-in-out infinite}
+@keyframes fb-line-pulse{0%,100%{stroke-opacity:1}50%{stroke-opacity:.3}}
+@media(prefers-reduced-motion:reduce){.line-mark{animation:none}}
+/* Engine-line moves in the move lists: White's in gold (as before), Black's in blue */
+:root{--line-blue:#5ea3d6}[data-theme="dark"]{--line-blue:#83bde6}
+#moves>.history-line .history-move.line-move.line-b.current,#positionExtra .pt-line .history-move.line-b.current{border-color:var(--line-blue)!important;background:color-mix(in srgb,var(--line-blue) 30%,transparent)!important;box-shadow:inset 0 0 0 2px var(--line-blue)}

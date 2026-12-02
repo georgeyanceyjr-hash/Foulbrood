@@ -418,11 +418,11 @@ function renderHistoryLine(s,list){
  if(n%2===0){const gap=document.createElement('span');gap.className='history-line-gap';grid.append(gap)} // a Black move starts in the right-hand column
  const text=m=>{try{return shownMove(m)}catch(e){return m}};
  line.moves.forEach((m,i)=>{const k='line'+n+'-'+i,on=!!reviewPreview&&reviewPreview.key===k,step=line.steps[i],score=(line.scores||[])[i];
-  const b=document.createElement('button');b.type='button';b.className='history-move line-move'+(on?' current':'');b.title='Show the board after this move of the engine line';
+  const b=document.createElement('button');b.type='button';b.className='history-move line-move '+(String(m)[0]==='b'?'line-b':String(m)[0]==='w'?'line-w':((n+i)%2?'line-w':'line-b'))+(on?' current':'');b.title='Show the board after this move of the engine line';
   const num=document.createElement('span');num.className='move-number';num.textContent=`${n+i}.`;
   const mv=document.createElement('span');mv.textContent=text(m);b.append(num,mv);
   const rating=reviewPoint(score??null);if(rating!=null){const t=document.createElement('span');t.className='move-rating';t.textContent=(rating>0?'+':'')+rating;b.append(t)}
-  b.onclick=e=>{e.stopPropagation();if(!step?.pieces)return;setReviewPreview(on?null:{game,ply:n,pieces:step.pieces,last_move:step.last_move,key:k})};
+  b.onclick=e=>{e.stopPropagation();if(!step?.pieces)return;setReviewPreview(on?null:{game,ply:n,pieces:step.pieces,last_move:step.last_move?{...step.last_move,line:true}:step.last_move,key:k})};
   grid.append(b)});
  box.append(grid);
  if(anchor)anchor.after(box);else list.append(box);

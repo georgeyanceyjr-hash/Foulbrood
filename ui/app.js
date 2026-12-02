@@ -118,8 +118,8 @@ function renderBoard(){if(!state)return;if(stackInspection&&stackInspection.game
     layer.append(node('path',{d:window.fbTilePath(x,y+2.25,40.25,7),class:'selection-ring',fill:'none','pointer-events':'none'}));
 
     if(state.last_move?.piece===p.id){ // pink outline hugging the rounded tile (face and edge); a placement also gets a dashed ring on the rim, clear of the bug
-     layer.append(node('path',{d:window.fbTilePath(x,y+2.25,40.25,7),fill:'none',stroke:lastMoveColor(),'stroke-width':3.5,'pointer-events':'none',class:'last-moved'}));
-     if(!state.last_move.from)layer.append(node('path',{d:window.fbTilePath(x,y+2.25,33.6,5),fill:'none',stroke:lastMoveColor(),'stroke-width':2,'stroke-dasharray':'5 4','pointer-events':'none',class:'last-moved last-moved-inner'}));}
+     layer.append(node('path',{d:window.fbTilePath(x,y+2.25,40.25,7),fill:'none',stroke:lastMoveColor(),'stroke-width':3.5,'pointer-events':'none',class:'last-moved'+(state.last_move.line?' line-mark':'')}));
+     if(!state.last_move.from)layer.append(node('path',{d:window.fbTilePath(x,y+2.25,33.6,5),fill:'none',stroke:lastMoveColor(),'stroke-width':2,'stroke-dasharray':'5 4','pointer-events':'none',class:'last-moved last-moved-inner'+(state.last_move.line?' line-mark':'')}));}
    }
    g.append(layer);
   }
@@ -129,7 +129,7 @@ function renderBoard(){if(!state)return;if(stackInspection&&stackInspection.game
   }
   if(stack.length===1)g.append(node('title',{},stack.map(s=>s.id).join(' → ')+' (bottom to top)'+(state.last_move?.piece===p.id?' · Last moved':'')));g.onkeydown=e=>{if(e.key==='Escape')cancelPendingMove()};board.append(g)
  }
- if(state.last_move?.from){const [x,y]=xy(...state.last_move.from);board.append(node('path',{d:window.fbTilePath(x,y+2.25,39,7),fill:'none',stroke:lastMoveColor(),'stroke-width':2.5,'stroke-dasharray':'6 5','pointer-events':'none',class:'last-origin'}))}
+ if(state.last_move?.from){const [x,y]=xy(...state.last_move.from);board.append(node('path',{d:window.fbTilePath(x,y+2.25,39,7),fill:'none',stroke:lastMoveColor(),'stroke-width':2.5,'stroke-dasharray':'6 5','pointer-events':'none',class:'last-origin'+(state.last_move.line?' line-mark':'')}))}
  const destinations=new Map();for(const m of eligible)if(m.to)destinations.set(m.to.join(','),m);
  for(const m of destinations.values()){const [x,y]=xy(...m.to);const g=node('g',{class:'destination',role:'button',tabindex:0,'aria-label':`Play ${m.move}${m.actor?' using '+m.actor:''}`});g.append(node('path',{d:window.fbTilePath(x,y,35.5,6)}));g.append(node('title',{},m.move+(m.actor?' · lifted by '+m.actor:'')));g.style.pointerEvents='none';board.append(g)}
  for(const [side,id]of [['w','whiteReserve'],['b','blackReserve']]){const div=$(id);div.replaceChildren();
