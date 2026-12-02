@@ -927,20 +927,6 @@ window.foulbroodSfx=(()=>{
  const A=()=>typeof window.foulbroodAudio==='function'?window.foulbroodAudio():null;
  const noise=(ctx,seconds)=>{const b=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*seconds),ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const n=ctx.createBufferSource();n.buffer=b;return n};
  const env=(ctx,out,t,points)=>{const g=ctx.createGain();g.gain.setValueAtTime(0.0001,t);for(const [dt,v] of points)g.gain.linearRampToValueAtTime(Math.max(0.0001,v),t+dt);g.connect(out);return g};
- // A buzzing bee: a sawtooth with a fast wing-beat tremolo, through a low-pass.
- const bee=(ctx,out,t,dur,from,to,level,beat=27)=>{
-  const o=ctx.createOscillator(),lp=ctx.createBiquadFilter(),trem=ctx.createGain(),lfo=ctx.createOscillator(),depth=ctx.createGain();
-  o.type='sawtooth';o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),t+dur);
-  lp.type='lowpass';lp.frequency.value=1400;trem.gain.value=0.6;lfo.frequency.value=beat;depth.gain.value=0.4;
-  lfo.connect(depth);depth.connect(trem.gain);o.connect(lp);lp.connect(trem);trem.connect(env(ctx,out,t,[[0.04,level],[dur*0.8,level],[dur,0]]));
-  o.start(t);lfo.start(t);o.stop(t+dur+0.05);lfo.stop(t+dur+0.05);return trem;
- };
- const swarm=(ctx,out,t,dur,level,rise=1)=>{for(const [f,b] of [[150,23],[187,29],[221,26],[263,31],[305,24]])bee(ctx,out,t+Math.random()*0.05,dur,f,f*rise,level/3,b)};
- const splat=(ctx,out,t)=>{
-  const n=noise(ctx,0.3),lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(2200,t);lp.frequency.exponentialRampToValueAtTime(180,t+0.22);
-  n.connect(lp);lp.connect(env(ctx,out,t,[[0.005,0.5],[0.25,0]]));n.start(t);n.stop(t+0.3);
-  const o=ctx.createOscillator();o.type='sine';o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(38,t+0.2);o.connect(env(ctx,out,t,[[0.005,0.6],[0.24,0]]));o.start(t);o.stop(t+0.3);
- };
  // A herald's trumpet (two slightly detuned saws, the filter opening like a brass attack) and a field drum.
  const brass=(c,out,t,f,dur,level)=>{const o=c.createOscillator(),o2=c.createOscillator(),lp=c.createBiquadFilter();o.type='sawtooth';o2.type='sawtooth';o.frequency.value=f;o2.frequency.value=f*1.003;
   lp.type='lowpass';lp.Q.value=2;lp.frequency.setValueAtTime(500,t);lp.frequency.linearRampToValueAtTime(2600,t+0.05);lp.frequency.linearRampToValueAtTime(1500,t+dur);

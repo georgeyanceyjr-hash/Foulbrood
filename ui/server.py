@@ -1233,11 +1233,8 @@ def main():
                 if payload.get('action')=='engine_discover':
                     self.send(200,json.dumps(discover_engines()).encode());return
                 if payload.get('action')=='engine_browse':
-                    result=subprocess.run(['/usr/bin/osascript','-e','POSIX path of (choose file with prompt "Choose a UHP engine program")'],capture_output=True,text=True,timeout=120)
-                    if result.returncode:
-                        if '(-128)' in result.stderr:self.send(200,b'{"path":null}');return
-                        raise ValueError('Could not open the file chooser. Paste the engine path instead.')
-                    self.send(200,json.dumps(dict(path=result.stdout.strip())).encode());return
+                    from platform_support import choose_engine  # the Mac or Windows file chooser; None when cancelled
+                    self.send(200,json.dumps(dict(path=choose_engine())).encode());return
                 if payload.get('action')=='engine_toggle' and payload.get('connected') and payload.get('id')!='Computer':
                     with app.lock:entry=app.engines.get(payload.get('id'))
                     if not entry:raise ValueError('Engine not found.')
