@@ -136,6 +136,8 @@
   const elapsed=onBoard&&!c.finished?(c.clock_age||0)+(Date.now()-clockFetched)/1000:0,whiteToMove=onBoard&&(c.turn||0)%2===0,started=onBoard&&(c.turn||0)>=2;
   for(const color of ['white','black']){
    const clock=el(color+'Clock'),bar=clock.closest('.player');bar.classList.toggle('hb-live-clock',!!onBoard);
+   // The side to move gets the same stripe as on the Local page (its own class: the Local one is reset on every redraw).
+   bar.classList.toggle('hb-turn',!!onBoard&&!c.finished&&(color==='white')===whiteToMove);
    if(!onBoard)continue;
    const mine=(color==='white')===whiteToMove,left=(color==='white'?c.white_left:c.black_left)-(started&&mine?elapsed:0);
    clock.textContent=fmt(left);clock.classList.toggle('hb-ticking',!c.finished&&mine);
