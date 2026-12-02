@@ -55,7 +55,7 @@ svg{width:100%;height:100%;touch-action:manipulation}
 .tile:focus,.destination:focus,.reserve button:focus{outline:none}
 .selection-ring{stroke:transparent;stroke-width:3;pointer-events:none}
 .tile.selected .selection-ring,.tile:focus-visible .selection-ring,.reserve button.selected .selection-ring,.reserve button:focus-visible .selection-ring{stroke:#29854b;stroke-width:3}
-.tile .last-moved{stroke-width:3.5}
+.tile .last-moved{stroke-width:3.5}.tile .last-moved.last-moved-inner{stroke-width:2}
 .destination polygon{fill:#29854b0a;stroke:#29854b;stroke-width:3}
 .destination:hover polygon{fill:#81a783aa}
 
@@ -1689,3 +1689,14 @@ aside #reviewFileActions button{font-size:11px;letter-spacing:.1em}
 .insect-art .insect-fine{fill:none;stroke:var(--insect-face);stroke-width:1.1}
 .insect-art .leg-thin{stroke-width:1.8}
 .insect-art .insect-shine{fill:#fff;stroke:none;opacity:.3}
+/* Engine move previews (analysis hint, engine thinking, HotFrass, review): rounded outlines that fit the tiles, a shadowed arrow, a soft glow */
+.move-preview{--mp-shadow:rgba(40,30,10,.28)}
+[data-theme="dark"] .move-preview{--mp-shadow:rgba(0,0,0,.6)}
+.move-preview .mp-from{fill:color-mix(in srgb,var(--mp) 14%,transparent);stroke:var(--mp);stroke-width:3;stroke-dasharray:7 5;stroke-linecap:round}
+.move-preview .mp-shadow{fill:var(--mp-shadow);stroke:var(--mp-shadow);stroke-width:7.5;stroke-linecap:round;stroke-linejoin:round}
+.move-preview .mp-arrow{fill:none;stroke:var(--mp);stroke-width:4;stroke-linecap:round}
+.move-preview .mp-head{fill:var(--mp);stroke:var(--mp);stroke-width:2.5;stroke-linejoin:round}
+.move-preview .mp-glow{fill:none;stroke:var(--mp);stroke-opacity:.3;stroke-width:9}
+.move-preview .mp-to{fill:color-mix(in srgb,var(--mp) 10%,transparent);stroke:var(--mp);stroke-width:3.5}
+html:not([data-theme="dark"]) .move-preview[style*="#d5b675"]{--mp:#c49231!important}
+html:not([data-theme="dark"]) .move-preview[style*="#83bde6"]{--mp:#5ea3d6!important}

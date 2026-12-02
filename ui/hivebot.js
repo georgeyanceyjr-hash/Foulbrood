@@ -426,17 +426,8 @@
   const side=card.white===bot.user?0:1;
   const [x,baseY]=xy(...move.to),height=s.pieces.filter(p=>p.q===move.to[0]&&p.r===move.to[1]&&p.id!==move.piece).length,y=baseY-height*10;
   const layer=node('g',{class:'opponent-insight-preview hb-native-preview','pointer-events':'none','aria-label':'HotFrass thinking preview',style:`--preview-blue:${hintColor(side)}`});
-  const source=s.pieces.find(p=>p.id===move.piece);
-  if(source){
-   const [sx,baseSY]=xy(source.q,source.r),sy=baseSY-source.level*10,dx=x-sx,dy=y-sy,length=Math.hypot(dx,dy);
-   layer.append(node('polygon',{points:hex(sx,sy,39),class:'opponent-insight-outline','stroke-dasharray':'6 4'}));
-   if(length>42){const ux=dx/length,uy=dy/length,ex=x-ux*43,ey=y-uy*43;
-    layer.append(node('line',{x1:sx,y1:sy,x2:ex,y2:ey,class:'opponent-insight-arrow'}));
-    layer.append(node('polygon',{points:`${ex},${ey} ${ex-ux*11-uy*5},${ey-uy*11+ux*5} ${ex-ux*11+uy*5},${ey-uy*11-ux*5}`,class:'opponent-insight-arrowhead'}));
-   }
-  }
-  const ghost=node('g',{opacity:.55});ghost.append(artwork(move.piece,x,y));layer.append(ghost);
-  layer.append(node('polygon',{points:hex(x,y,40),class:'opponent-insight-outline'}));board.append(layer);
+  const source=s.pieces.find(p=>p.id===move.piece),from=source?[xy(source.q,source.r)[0],xy(source.q,source.r)[1]-source.level*10]:null;
+  drawMovePreview(layer,{color:hintColor(side),from,to:[x,y],piece:move.piece,ghost:.66});board.append(layer);
  };
  const drawNativeStrip=s=>{
   const card=nativeCard(s);if(!card||typeof botThoughtFields!=='function')return;

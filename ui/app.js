@@ -118,9 +118,11 @@ function renderBoard(){if(!state)return;if(stackInspection&&stackInspection.game
    const layer=node('g',{class:'stack-piece'+(pendingMove?.piece===stack[level].id?' pending-move':'')+(state.last_move?.piece===stack[level].id?' last-moved-piece':''),'data-piece':stack[level].id,style:`--rest:${-level*10}px;--raised:${-level*78}px;--hint-color:${hintColor(state.side)}`});
    layer.append(artwork(stack[level].id,x,y));
    if(level===stack.length-1){
-    layer.append(node('polygon',{points:hex(x,y,39),class:'selection-ring',fill:'none','pointer-events':'none'}));
+    layer.append(node('path',{d:window.fbTilePath(x,y+2.25,40.25,7),class:'selection-ring',fill:'none','pointer-events':'none'}));
 
-    if(state.last_move?.piece===p.id){for(const radius of state.last_move.from?[39]:[40,32])layer.append(node('polygon',{points:hex(x,y,radius),fill:'none',stroke:'#d83c8c','stroke-width':state.last_move.from?3.5:1.6,'stroke-dasharray':!state.last_move.from&&radius===32?'6 5':'none','pointer-events':'none',class:'last-moved'}));}
+    if(state.last_move?.piece===p.id){ // pink outline hugging the rounded tile (face and edge); a placement also gets a dashed ring on the rim, clear of the bug
+     layer.append(node('path',{d:window.fbTilePath(x,y+2.25,40.25,7),fill:'none',stroke:'#d83c8c','stroke-width':3.5,'pointer-events':'none',class:'last-moved'}));
+     if(!state.last_move.from)layer.append(node('path',{d:window.fbTilePath(x,y,33.8,5),fill:'none',stroke:'#d83c8c','stroke-width':2,'stroke-dasharray':'5 4','pointer-events':'none',class:'last-moved last-moved-inner'}));}
    }
    g.append(layer);
   }
@@ -130,7 +132,7 @@ function renderBoard(){if(!state)return;if(stackInspection&&stackInspection.game
   }
   if(stack.length===1)g.append(node('title',{},stack.map(s=>s.id).join(' → ')+' (bottom to top)'+(state.last_move?.piece===p.id?' · Last moved':'')));g.onkeydown=e=>{if(e.key==='Escape')cancelPendingMove()};board.append(g)
  }
- if(state.last_move?.from){const [x,y]=xy(...state.last_move.from);board.append(node('polygon',{points:hex(x,y,37),fill:'none',stroke:'#d83c8c','stroke-width':2.5,'stroke-dasharray':'6 5','pointer-events':'none',class:'last-origin'}))}
+ if(state.last_move?.from){const [x,y]=xy(...state.last_move.from);board.append(node('path',{d:window.fbTilePath(x,y+2.25,39,7),fill:'none',stroke:'#d83c8c','stroke-width':2.5,'stroke-dasharray':'6 5','pointer-events':'none',class:'last-origin'}))}
  const destinations=new Map();for(const m of eligible)if(m.to)destinations.set(m.to.join(','),m);
  for(const m of destinations.values()){const [x,y]=xy(...m.to);const g=node('g',{class:'destination',role:'button',tabindex:0,'aria-label':`Play ${m.move}${m.actor?' using '+m.actor:''}`});g.append(node('polygon',{points:hex(x,y,36)}));g.append(node('title',{},m.move+(m.actor?' · lifted by '+m.actor:'')));g.style.pointerEvents='none';board.append(g)}
  for(const [side,id]of [['w','whiteReserve'],['b','blackReserve']]){const div=$(id);div.replaceChildren();
@@ -151,22 +153,24 @@ function renderRecordedInsight(board,s){
  renderOpponentInsight(board,{...s,mode:'play',job:'computer',reviewing:false,players:['recorded','recorded'],engine_thoughts:thoughts},s);
 }
 function hintColor(side){return side===1?'#83bde6':'#d5b675'}
+function drawMovePreview(layer,o){ // one look for every engine preview (analysis hint, opponent/engine thinking, HotFrass, review): gold for White, blue for Black
+ const tp=window.fbTilePath,[x,y]=o.to;layer.classList.add('move-preview');layer.style.setProperty('--mp',o.color);
+ if(o.from){const [sx,sy]=o.from;layer.append(node('path',{class:'mp-from',d:tp(sx,sy+2.25,39,7)}));
+  const dx=x-sx,dy=y-sy,L=Math.hypot(dx,dy);
+  if(L>50){const ux=dx/L,uy=dy/L,a=[sx+ux*30,sy+uy*30],t=[x-ux*39,y-uy*39],b=[t[0]-ux*13,t[1]-uy*13],w=7.5;
+   const line=`M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`,head=`M${t[0].toFixed(1)} ${t[1].toFixed(1)}L${(b[0]-uy*w).toFixed(1)} ${(b[1]+ux*w).toFixed(1)}L${(b[0]+uy*w).toFixed(1)} ${(b[1]-ux*w).toFixed(1)}Z`;
+   layer.append(node('path',{class:'mp-shadow',d:line+head}),node('path',{class:'mp-arrow',d:line}),node('path',{class:'mp-head',d:head}))}}
+ if(o.piece){const ghost=node('g',{opacity:o.ghost??.62,class:'mp-ghost'});ghost.append(artwork(o.piece,x,y));layer.append(ghost)}
+ layer.append(node('path',{class:'mp-glow',d:tp(x,y+2.25,40.25,7)}),node('path',{class:'mp-to',d:tp(x,y+2.25,40.25,7)}));
+ return layer;
+}
 function renderSuggestionTrail(board,s,move){
  if(!move?.suggestion||!move.to)return;
  const color=hintColor(s.side);
  const layer=node('g',{class:'suggestion-trail','pointer-events':'none','aria-label':'Suggested move origin and destination'});
  const [x,baseY]=xy(...move.to),height=s.pieces.filter(p=>p.id!==move.piece&&p.q===move.to[0]&&p.r===move.to[1]).length,y=baseY-height*10;
- layer.append(node('polygon',{points:hex(x,y,40),fill:'none',stroke:color,'stroke-width':4}));
- const source=s.pieces.find(p=>p.id===move.piece);
- if(source){
-  const [sx,baseSY]=xy(source.q,source.r),sy=baseSY-source.level*10;
-  layer.append(node('polygon',{points:hex(sx,sy,39),fill:color+'18',stroke:color,'stroke-width':3,'stroke-dasharray':'6 4'}));
-  const dx=x-sx,dy=y-sy,length=Math.hypot(dx,dy);
-  if(length>43){const ux=dx/length,uy=dy/length,ex=x-ux*42,ey=y-uy*42;
-   layer.append(node('line',{x1:sx,y1:sy,x2:ex,y2:ey,stroke:color,'stroke-width':3,'stroke-linecap':'round'}));
-   layer.append(node('polygon',{points:`${ex},${ey} ${ex-ux*10-uy*5},${ey-uy*10+ux*5} ${ex-ux*10+uy*5},${ey-uy*10-ux*5}`,fill:color}));
-  }
- }
+ const source=s.pieces.find(p=>p.id===move.piece),from=source?[xy(source.q,source.r)[0],xy(source.q,source.r)[1]-source.level*10]:null;
+ drawMovePreview(layer,{color,from,to:[x,y]});
  board.append(layer);
 }
 function selectedPlayerThought(s){
@@ -188,17 +192,8 @@ function renderOpponentInsight(board,s,visibilityState=s){
  const move=s.legal.find(m=>m.move===evaluation?.move&&m.to);if(!move)return;
  const [x,baseY]=xy(...move.to),height=s.pieces.filter(p=>p.q===move.to[0]&&p.r===move.to[1]&&p.id!==move.piece).length,y=baseY-height*10;
  const layer=node('g',{class:'opponent-insight-preview','pointer-events':'none','aria-label':duel?`${s.side===0?'White':'Black'} engine thinking preview`:'Analysis suggestion for the opponent',style:`--preview-blue:${hintColor(s.side)}`});
- const source=s.pieces.find(p=>p.id===move.piece);
- if(source){
-  const [sx,baseSY]=xy(source.q,source.r),sy=baseSY-source.level*10,dx=x-sx,dy=y-sy,length=Math.hypot(dx,dy);
-  layer.append(node('polygon',{points:hex(sx,sy,39),class:'opponent-insight-outline','stroke-dasharray':'6 4'}));
-  if(length>42){const ux=dx/length,uy=dy/length,ex=x-ux*43,ey=y-uy*43;
-   layer.append(node('line',{x1:sx,y1:sy,x2:ex,y2:ey,class:'opponent-insight-arrow'}));
-   layer.append(node('polygon',{points:`${ex},${ey} ${ex-ux*11-uy*5},${ey-uy*11+ux*5} ${ex-ux*11+uy*5},${ey-uy*11-ux*5}`,class:'opponent-insight-arrowhead'}));
-  }
- }
- const ghost=node('g',{opacity:.55});ghost.append(artwork(move.piece,x,y));layer.append(ghost);
- layer.append(node('polygon',{points:hex(x,y,40),class:'opponent-insight-outline'}));board.append(layer);
+ const source=s.pieces.find(p=>p.id===move.piece),from=source?[xy(source.q,source.r)[0],xy(source.q,source.r)[1]-source.level*10]:null;
+ drawMovePreview(layer,{color:hintColor(s.side),from,to:[x,y],piece:move.piece,ghost:.66});board.append(layer);
 }
 function timeText(t){if(t==null)return '∞';const v=Math.max(0,Math.ceil(t));return `${Math.floor(v/60).toString().padStart(2,'0')}:${(v%60).toString().padStart(2,'0')}`}
 function playerClockStatus(s,side){

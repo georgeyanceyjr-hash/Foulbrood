@@ -77,23 +77,16 @@ function renderReviewMarks(s){
  const color=hintColor(mark.side??1-s.side);
  const layer=node('g',{class:'review-marks suggestion-trail','pointer-events':'none','aria-label':'Preferred move'}),[x,baseY]=xy(...mark.to);
  const height=mark.level??s.pieces.filter(p=>p.q===mark.to[0]&&p.r===mark.to[1]&&p.id!==mark.piece).length,y=baseY-height*10;
- if(mark.origin){
-  const [sx,baseSY]=xy(...mark.origin),sy=baseSY-(mark.origin_level||0)*10,dx=x-sx,dy=y-sy,length=Math.hypot(dx,dy);
-  layer.append(node('polygon',{points:hex(sx,sy,39),fill:color+'18',stroke:color,'stroke-width':3,'stroke-dasharray':'6 4'}));
-  if(length>43){const ux=dx/length,uy=dy/length,ex=x-ux*42,ey=y-uy*42;
-   layer.append(node('line',{x1:sx,y1:sy,x2:ex,y2:ey,stroke:color,'stroke-width':3,'stroke-linecap':'round'}));
-   layer.append(node('polygon',{points:`${ex},${ey} ${ex-ux*10-uy*5},${ey-uy*10+ux*5} ${ex-ux*10+uy*5},${ey-uy*10-ux*5}`,fill:color}));
-  }
- }
+ const from=mark.origin?[xy(...mark.origin)[0],xy(...mark.origin)[1]-(mark.origin_level||0)*10]:null;
  const to=s.last_move?.to,sameSpot=!!to&&to[0]===mark.to[0]&&to[1]===mark.to[1];
  if(sameSpot){ // the engine wanted a different bug on the very spot that was played (always so on the first move): a small badge, so the real piece stays clear
-  const bx=x+27,by=y-25,badge=node('g',{});
-  badge.append(node('polygon',{points:hex(bx,by,19),fill:'var(--paper,#fbfaf6)',stroke:color,'stroke-width':3}));
+  if(from)drawMovePreview(layer,{color,from,to:[x,y]}).querySelectorAll('.mp-to,.mp-glow').forEach(e=>e.remove());
+  const bx=x+27,by=y-25,badge=node('g',{class:'mp-badge'});
+  badge.append(node('path',{d:window.fbTilePath(bx,by,19,4),fill:'var(--paper,#fbfaf6)',stroke:color,'stroke-width':3}));
   const mini=node('g',{transform:`translate(${bx},${by}) scale(.42) translate(${-bx},${-by})`});mini.append(artwork(mark.piece,bx,by));badge.append(mini);
   layer.append(badge);board.append(layer);return;
  }
- const ghost=node('g',{opacity:.6});ghost.append(artwork(mark.piece,x,y));layer.append(ghost);
- layer.append(node('polygon',{points:hex(x,y,40),fill:'none',stroke:color,'stroke-width':4}));board.append(layer);
+ drawMovePreview(layer,{color,from,to:[x,y],piece:mark.piece,ghost:.66});board.append(layer);
 }
 
 window.renderGameReview=s=>{
