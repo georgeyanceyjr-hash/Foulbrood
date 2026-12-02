@@ -1202,9 +1202,9 @@ aside #reviewExtra select.review-line-length{width:auto;min-height:0;height:28px
 #anLinkRow{margin:2px 0 10px;font-size:13px}
 #anLinkRow[hidden]{display:none}
 /* Position page: History fills the sidebar down to the bottom of the board. */
-body:not(.review-mode):not(.moves-max) aside:has(>#analysisModes:not([hidden]))>#historyPanel:not([hidden]):not(.hb-folded){flex:1 1 0;min-height:240px;display:flex;flex-direction:column}
-body:not(.review-mode):not(.moves-max) aside:has(>#analysisModes:not([hidden]))>#historyPanel:not([hidden]):not(.hb-folded)>*{flex:none}
-body:not(.review-mode):not(.moves-max) aside:has(>#analysisModes:not([hidden]))>#historyPanel:not([hidden]):not(.hb-folded) #moves{flex:1 1 0;min-height:0;max-height:none;overflow:auto;align-content:start}
+body:not(.review-mode):not(.moves-max) aside:has(>#analysisModes:not([hidden]))>#historyPanel:not([hidden]):not(.hb-folded):has(#moves .history-move){flex:1 1 0;min-height:240px;display:flex;flex-direction:column}
+body:not(.review-mode):not(.moves-max) aside:has(>#analysisModes:not([hidden]))>#historyPanel:not([hidden]):not(.hb-folded):has(#moves .history-move)>*{flex:none}
+body:not(.review-mode):not(.moves-max) aside:has(>#analysisModes:not([hidden]))>#historyPanel:not([hidden]):not(.hb-folded):has(#moves .history-move) #moves{flex:1 1 0;min-height:0;max-height:none;overflow:auto;align-content:start}
 
 /* Board highlighter button: lit while the last move and the engine's choice are highlighted. */
 .zoom-controls #engineChoice{padding:5px 8px}
@@ -1628,3 +1628,5 @@ header .brand h1,header .brand .tagline{white-space:nowrap}
 .eng-free-links a:hover{border-color:var(--ink)}
 [data-theme="dark"] .eng-free-links a.eng-get{color:var(--pitch)}
 .eng-free .eng-chips{flex-direction:column;align-items:flex-start}
+
+/* An empty move list stays small; it grows to fill the side panel once there are moves */
