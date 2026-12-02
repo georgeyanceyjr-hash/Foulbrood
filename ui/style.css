@@ -1673,3 +1673,12 @@ aside #reviewFileActions button{font-size:11px;letter-spacing:.1em}
  .player.review-insight .review-thought-cell:nth-child(3)>.bot-field-value{color:var(--ink)}
  .player.review-insight .review-thought-cell:nth-child(2){margin-left:auto} /* the two cards sit together at the right */
 }
+/* Game review: the time a move took sits where the clock is on Local and Online */
+.review-move-clock{display:none}
+.player.review-insight .review-move-clock:not([hidden]){display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;min-width:74px;text-align:right}
+.player.review-insight .review-move-clock small{font-size:9px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.player.review-insight .review-move-clock b{font-family:'Archivo Black','Arial Black',Impact,sans-serif;font-weight:900;font-size:26px;line-height:1.05;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
+@container (min-width:781px){
+ .player.review-insight,.player.bot-duel.review-insight{grid-template-columns:auto minmax(0,1fr) auto}
+ .player.review-insight .review-move-clock{grid-column:3;grid-row:1}
+}

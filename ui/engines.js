@@ -325,14 +325,13 @@ function renderReviewThought(strip,s,side,engine){
  fields.heading.classList.toggle('has-reviewed-move',!!row&&!pending);
  {const verdict=row&&!pending?({'Best move':'good','Book move':'good','No clear error':'good','Inaccuracy':'mid','Uncertain':'mid','Mistake':'poor','Blunder':'bad','Missed win':'bad'})[row.label]||'':'';fields.heading.dataset.verdict=verdict;fields.played.box.dataset.verdict=verdict;}
  {const short={'No clear error':'Fine','Not reviewed yet':'No review','Game review unavailable':'No review','Starting position':'Start','Reviewing…':'Reviewing','Book move':'Book','Missed win':'Missed win','Uncertain':'Unclear'};const parts=fields.heading.textContent.split('\n').map(t=>short[t]||t);if(parts.length===1)fields.heading.textContent=parts[0];if(parts.length===2){const top=document.createElement('small'),main=document.createElement('span');top.textContent=parts[0];main.textContent=parts[1];fields.heading.replaceChildren(top,main)}}
- { // How long the move actually took (when the game recorded it), beside the move number.
-  const all=window.foulbroodOpenedTimes?window.foulbroodOpenedTimes(s):null,t=all&&s.ply&&!otherTurn?all[s.ply-1]:null;
-  if(t!=null&&t>=0.1&&!pending){
-   const spent=t<60?(t<10?t.toFixed(1):Math.round(t))+'s':Math.floor(t/60)+':'+String(Math.round(t%60)).padStart(2,'0');
-   let top=fields.heading.querySelector('small');
-   if(!top){const text=fields.heading.textContent;top=document.createElement('small');top.textContent='Move '+s.ply;const main=document.createElement('span');main.textContent=text;fields.heading.replaceChildren(top,main)}
-   const clock=document.createElement('b');clock.className='review-move-time';clock.textContent=spent;clock.title='Time spent on this move';top.append(clock);
-  }
+ { // How long each player's latest move took (when the game recorded it), where the clock sits on Local and Online:
+  // this move on the bar of the player who made it, the move before on the other bar.
+  const all=window.foulbroodOpenedTimes?window.foulbroodOpenedTimes(s):null,i=!s.ply?-1:otherTurn?s.ply-2:s.ply-1,t=all&&i>=0?all[i]:null;
+  const bar=strip.closest('.player');let slot=bar&&bar.querySelector('.review-move-clock');
+  if(bar&&!slot){slot=document.createElement('div');slot.className='review-move-clock';slot.innerHTML='<small>Move time</small><b></b>';bar.append(slot)}
+  if(slot){const ok=t!=null&&t>=0&&!pending;slot.hidden=!ok;
+   if(ok){const spent=t<60?(t<10?t.toFixed(1):Math.round(t))+'s':Math.floor(t/60)+':'+String(Math.round(t%60)).padStart(2,'0');slot.lastChild.textContent=spent;slot.firstChild.textContent='Move '+(i+1)+' time';slot.title='Time spent on move '+(i+1)}}
  }
  fields.heading.classList.toggle('search-activity',pending);
  fields.heading.title=row?.label==='Uncertain'?'Comparison inconclusive at this depth.':row?.label==='Missed win'?'The preferred line retains a forced win.':'';
