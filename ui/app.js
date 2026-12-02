@@ -85,12 +85,9 @@ function boardBackground(board){
  const pattern=node('pattern',{id:'board-lattice',patternUnits:'userSpaceOnUse',width,height:120});
  for(const [x,y]of [[0,0],[width,0],[width/2,60],[0,120],[width,120]])pattern.append(node('polygon',{points:hex(x,y),class:'board-grid-line'}));
  defs.append(pattern);
- // Sparse broken wax seams: a quiet FoulBrood accent, beneath the pieces.
- const patina=node('pattern',{id:'board-patina',patternUnits:'userSpaceOnUse',width:width*7,height:840});
- patina.append(node('path',{d:`M ${width*2} 120 l 8 5 -3 7 7 4 M ${width*5.5} 540 l -6 6 4 6 -7 8`,class:'board-wax-seam'}));defs.append(patina);
  const layer=node('g',{id:'board-background','pointer-events':'none','aria-hidden':'true'});
  if(editorDraft){const clip=node('clipPath',{id:'setup-grid-clip',clipPathUnits:'userSpaceOnUse'});clip.append(node('path',{d:setupOutline()}));defs.append(clip);layer.setAttribute('clip-path','url(#setup-grid-clip)');}
- layer.append(node('rect',{id:'board-grid-fill',fill:'url(#board-lattice)'}),node('rect',{id:'board-patina-fill',fill:'url(#board-patina)'}));
+ layer.append(node('rect',{id:'board-grid-fill',fill:'url(#board-lattice)'}));
  board.append(defs,layer);
  if(editorDraft){board.append(node('path',{d:setupOutline(),class:'setup-boundary','pointer-events':'none'}));board.append(node('path',{d:'M -7 0 H 7 M 0 -7 V 7',class:'setup-center','pointer-events':'none'}));}
 }
