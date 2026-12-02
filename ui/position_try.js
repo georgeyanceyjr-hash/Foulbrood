@@ -25,7 +25,7 @@
   const trying=()=>!!ptTry&&active(state)&&state.game===ptTry&&!ptPreview;
   const realCanMove=canMove,realPlay=play,realStage=stageMove;
   stageMove=function(m,suggestion=false){
-   if(trying()&&!suggestion&&m&&m.to&&state.legal.some(x=>x.move===m.move)){selected=null;pieceDrag=null;try{removeDragGhost()}catch(e){}lastBoardKey='';renderBoard();play(m.move);return}
+   if(trying()&&!suggestion&&m&&m.to&&state.legal.some(x=>x.move===m.move)){selected=null;pieceDrag=null;try{removeDragGhost()}catch(e){}lastBoardKey='';renderBoard();window.foulbroodTryTap?.(m);play(m.move);return}
    return realStage(m,suggestion)};
   canMove=function(){return trying()||realCanMove()};
   play=function(move){

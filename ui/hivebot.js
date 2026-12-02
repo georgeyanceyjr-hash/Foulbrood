@@ -1002,6 +1002,8 @@ window.foulbroodSfx=(()=>{
  const around=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
  let wasPlaying=false,lastSecond=null,liveId=null,landed={key:'',moves:0};
  const on=n=>window.foulbroodSoundOn?window.foulbroodSoundOn(n):true;
+ // Try a move (Game review and Position): the tried piece lands with the same tap, heavier when it climbs onto the hive.
+ window.foulbroodTryTap=m=>{try{if(!m||!m.to||typeof state==='undefined'||!state)return;const climb=(state.pieces||[]).some(p=>p.q===m.to[0]&&p.r===m.to[1]&&p.id!==m.piece);if(on(climb?'tapClimb':'tap'))sfx.tap(climb)}catch(e){}};
  const watch=s=>{
   if(!s)return;
   const L=window.foulbroodLive,card=L&&L.card?L.card():null,liveActive=!!(card&&!card.finished&&s.mode==='analysis');

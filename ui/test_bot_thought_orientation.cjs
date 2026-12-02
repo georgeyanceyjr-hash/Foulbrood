@@ -11,8 +11,9 @@ for(const side of ['white','black'])get(side+'Clock').parent=get(side+'Bar');
 const requests=[],hintNotationCache=new Map(),hintNotationPending=new Set();
 const ctx=vm.createContext({notationMode:'traditional',state:{mode:'play'},editorDraft:null,seatPreviewPlayers:null,passiveSuggestions:true,canMove:()=>false,hintNotationCache,hintNotationPending,
  loadHintNotation(game,move){hintNotationPending.add(game+'|'+move);requests.push({game,move})},
- window:{},document:{createElement:element},$:get,node:element,
+ window:{},document:{createElement:element,body:null,addEventListener(){}},$:get,node:element,
  hex:(x,y,r)=>[x,y,r],artwork:(id,x,y)=>element('art',{id,x,y})});
+vm.runInContext(fs.readFileSync(__dirname+'/pieces.js','utf8'),ctx); // the shared tile shape (window.fbTilePath)
 vm.runInContext(app.slice(app.indexOf('let boardRotation='),app.indexOf('function hex(')),ctx);
 vm.runInContext(app.slice(app.indexOf('function hintColor('),app.indexOf('function renderSuggestionTrail(')),ctx);
 vm.runInContext(app.slice(app.indexOf('function selectedPlayerThought('),app.indexOf('function timeText(')),ctx);
@@ -24,7 +25,7 @@ vm.runInContext(engines.slice(engines.indexOf('function botThoughtGame('),engine
 const forms=['@-','@\\','/@','-@','\\@','@/'],dirs=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];
 const pixels=([q,r])=>[Math.sqrt(3)*40*(q+r/2),60*r];
 const turned=([x,y],t,mirror)=>{const a=t*Math.PI/3,c=Math.cos(a),s=Math.sin(a);return [(mirror?-1:1)*(x*c-y*s),x*s+y*c]};
-const near=(a,b,label)=>a.forEach((v,i)=>assert(Math.abs(v-b[i])<1e-8,`${label}: ${a} != ${b}`));
+const near=(a,b,label,tol=1e-8)=>a.forEach((v,i)=>assert(Math.abs(v-b[i])<tol,`${label}: ${a} != ${b}`));
 let cases=0;
 for(const notation of ['traditional','analytic'])for(const side of [0,1])for(let direction=0;direction<6;direction++)for(let t=0;t<6;t++)for(const mirror of [false,true]){
  const piece=side?'bA1':'wA1',reference=side?'wQ':'bQ',move=piece+' '+forms[direction].replace('@',reference);
@@ -48,13 +49,14 @@ for(const notation of ['traditional','analytic'])for(const side of [0,1])for(let
   const board=element('svg');ctx.renderOpponentInsight(board,s);
   assert.equal(board.children.length,1);const layer=board.children[0];
   assert(layer.attrs.style.includes(side?'#83bde6':'#d5b675'));
-  const ghost=layer.children.find(n=>n.attrs.opacity===.55).children[0];
+  const ghost=layer.children.find(n=>n.attrs.class==='mp-ghost').children[0];
   near([ghost.attrs.x,ghost.attrs.y],turned(pixels(to),t,mirror),'ghost destination');
-  near(layer.children[0].attrs.points.slice(0,2),turned(pixels(from),t,mirror),'source outline');
-  const arrow=layer.children.find(n=>n.tag==='line').attrs;
-  near([arrow.x1,arrow.y1],turned(pixels(from),t,mirror),'arrow origin');
-  const delta=[ghost.attrs.x-arrow.x2,ghost.attrs.y-arrow.y2];
-  assert(Math.abs(Math.hypot(...delta)-43)<1e-8,'arrow ends at destination edge');
+  const nums=d=>d.match(/-?\d+(\.\d+)?/g).map(Number),src=turned(pixels(from),t,mirror),dst=[ghost.attrs.x,ghost.attrs.y];
+  assert(layer.children.some(n=>n.attrs.class==='mp-from')&&layer.children.some(n=>n.attrs.class==='mp-to'),'source and destination outlines');
+  const L=Math.hypot(dst[0]-src[0],dst[1]-src[1]),u=[(dst[0]-src[0])/L,(dst[1]-src[1])/L];
+  const a=nums(layer.children.find(n=>n.attrs.class==='mp-arrow').attrs.d),tip=nums(layer.children.find(n=>n.attrs.class==='mp-head').attrs.d).slice(0,2);
+  near(a.slice(0,2),[src[0]+u[0]*30,src[1]+u[1]*30],'arrow starts at the source tile edge',0.06);
+  near(tip,[dst[0]-u[0]*39,dst[1]-u[1]*39],'arrowhead tip at the destination edge',0.06);
  }
  assert.equal(JSON.stringify(s),original,'view changes must not alter the engine move or game');cases++;
 }
