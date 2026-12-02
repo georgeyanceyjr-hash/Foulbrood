@@ -1646,3 +1646,30 @@ aside section.panel h2.hb-fold-title,aside section.panel>h2,aside .panel h2,asid
 aside #reviewFileActions button{font-size:11px;letter-spacing:.1em}
 /* Engine page: "Load an engine" in the same heading as the drawers below it */
 #enginePage .eng-load-title{font-family:'Archivo Black','Arial Black',Impact,sans-serif;font-weight:900;font-size:17px;letter-spacing:.04em}
+
+/* ---- Game review status bars, redesigned (one block, last word) ----
+   [player] | MOVE 9 · 0.4s / VERDICT | [ PLAYED card ] [ PREFERRED card ]
+   Two identical cards: a colour band on top (the verdict for the played move, hazard yellow for the engine's
+   choice), the label and depth on one line, the move and its rating on the next. */
+@container (min-width:781px){
+ .player.review-insight .review-thought-strip{flex-wrap:nowrap;justify-content:flex-start;align-items:center;gap:14px;justify-self:stretch;width:100%}
+ .player.review-insight .review-thought-heading,.player.review-insight .review-thought-heading.has-reviewed-move{min-width:0;padding:0 22px 0 0;margin-right:4px;border-right:1px solid var(--line);font-size:19px;line-height:1.05;letter-spacing:.03em}
+ .player.review-insight .review-thought-heading>small{font-size:9px;line-height:1.6;letter-spacing:.16em}
+ .player.review-insight .review-thought-heading>small .review-move-time{margin-left:8px;padding-left:8px;border-left:1px solid var(--line);font-weight:700;color:var(--ink)}
+ .player.review-insight .review-thought-cell,.player.review-insight .review-thought-cell:nth-child(3),
+ .player.review-insight .review-thought-cell[data-verdict]:not([data-verdict=""]){
+  --band:var(--line);position:static;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:14px;row-gap:3px;align-items:baseline;
+  flex:0 1 210px;min-width:150px;padding:9px 12px 8px;border:1px solid var(--line);border-top:0;border-radius:2px;background:var(--bg);box-shadow:inset 0 3px 0 0 var(--band)}
+ .player.review-insight .review-thought-cell:nth-child(2)[data-verdict]:not([data-verdict=""]){--band:var(--v)}
+ .player.review-insight .review-thought-cell:nth-child(3){--band:var(--hazard)}
+ .player.review-insight .review-thought-cell>.bot-field-label,
+ .player.review-insight .review-thought-cell[data-verdict]:not([data-verdict=""])>.bot-field-label,
+ .player.review-insight .review-thought-cell:nth-child(3)>.bot-field-label{grid-column:1;grid-row:1;padding-top:4px;font-size:9px;font-weight:700;letter-spacing:.16em;color:var(--muted)}
+ .player.review-insight .review-thought-cell>.review-thought-depth{grid-column:2;grid-row:1;padding-top:4px;text-align:right}
+ .player.review-insight .review-thought-cell>.review-thought-depth::after{font-size:9px;font-weight:700;letter-spacing:.14em;color:var(--muted)}
+ .player.review-insight .review-thought-cell>.bot-field-value,
+ .player.review-insight .review-thought-cell:nth-child(2)>.bot-field-value{grid-column:1;grid-row:2;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:16px;color:var(--ink)}
+ .player.review-insight .review-thought-cell .position-score>.bot-field-value{grid-column:2;grid-row:2;font-size:16px;text-align:right;color:var(--ink)}
+ .player.review-insight .review-thought-cell:nth-child(3)>.bot-field-value{color:var(--ink)}
+ .player.review-insight .review-thought-cell:nth-child(2){margin-left:auto} /* the two cards sit together at the right */
+}
