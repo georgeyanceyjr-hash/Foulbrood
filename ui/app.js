@@ -757,9 +757,8 @@ $('pasteLink').onclick=()=>pasteInto('gameLink');$('pasteMoves').onclick=()=>pas
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&settings)settings.open=false});
  try{enabled=document.cookie.split('; ').includes('foulbrood_sound=on')}catch(e){}
  function sync(){
-  // The viewer opens on a new local address each launch, so the browser holds sound back until the first click or key.
-  const held=enabled&&!(context&&context.state==='running');
-  button.textContent=!enabled?'Sound off':held?'Click for sound':'Sound on';button.setAttribute('aria-pressed',String(enabled));button.title=!enabled?'Enable game sounds':held?'The browser starts sound after your first click or key press':'Mute game sounds'}
+  // The button just says Sound on / Sound off. (The browser still holds sound back until the first click or key after a launch; that starts it quietly.)
+  button.textContent=enabled?'Sound on':'Sound off';button.setAttribute('aria-pressed',String(enabled));button.title=enabled?'Mute game sounds':'Enable game sounds'}
  // When the browser lets sound start: relabel the button and pick the ticking clock back up for the turn in progress.
  let soundLive=false;
  function liveCheck(){const live=!!(enabled&&context&&context.state==='running');if(live===soundLive)return;soundLive=live;sync();
