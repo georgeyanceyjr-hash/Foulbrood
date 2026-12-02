@@ -225,12 +225,23 @@ const reviewExtraBox=(()=>{const d=document.createElement('div');d.id='reviewExt
 async function reviewGoTo(ply){for(let k=0;k<4;k++){for(let i=0;i<60&&busy;i++)await new Promise(r=>setTimeout(r,50));if(state&&state.ply===ply)return true;await action({action:'navigate',ply});if(state&&state.ply===ply)return true;await new Promise(r=>setTimeout(r,120))}return !!state&&state.ply===ply}
 let reviewPreview=null,reviewTry=null,reviewTryShow=null;const reviewTryDismissed=new Set();const reviewLineHidden=new Set(),reviewTriedKept=new Map();let reviewTryOn=null; // kept: 'game|ply' -> graded tries, listed until cleared // {game,ply}: Try a move stays on for this turn until its button is pressed again // preview: {game,ply,pieces,last_move,key}; try: {game,ply}
 window.reviewPreviewActive=()=>!!reviewPreview;
+// The bug a move string moves or places ("wA1 bQ/" -> "wA1"), and the board after it, worked out here so the tried
+// move can be shown before the server has played it.
+function triedBug(move){return String(move||'').split(' ')[0]}
+window.fbTriedBug=triedBug;window.fbTriedPieces=triedPieces; // for Try a move on the Position page
+function triedPieces(pieces,m){
+ const from=pieces.find(p=>p.id===m.piece),level=pieces.filter(p=>p.q===m.to[0]&&p.r===m.to[1]&&p.id!==m.piece).length;
+ const next=pieces.filter(p=>p.id!==m.piece).concat([{...(from||{id:m.piece}),q:m.to[0],r:m.to[1],level}]);
+ return {pieces:next,last_move:{piece:m.piece,to:m.to,...(from?{from:[from.q,from.r]}:{})}};
+}
 { // Draw a previewed position (a step of the engine's line, or the tried move) in place of the real one, without touching the game.
  const realRender=render;
  render=function(s){
   // A state that was drawn with a preview carries the real position along, so clearing the preview puts it straight back.
   if(s&&s.previewReal){const real=s.previewReal;s={...s,...real};delete s.previewReal}
-  if(reviewPreview&&s&&s.game_review&&s.ply===reviewPreview.ply&&(s.review_game||s.game)===reviewPreview.game)s={...s,previewReal:{pieces:s.pieces,last_move:s.last_move,hint:s.hint},pieces:reviewPreview.pieces,last_move:reviewPreview.last_move||null,hint:null};
+  // A sticky preview (a tried move) also covers the position just before it, so stepping between the two never
+  // flashes the move really played. It carries its own spare pieces, since a tried move can place a different bug.
+  if(reviewPreview&&s&&s.game_review&&(s.ply===reviewPreview.ply||reviewPreview.sticky&&s.ply===reviewPreview.ply-1)&&(s.review_game||s.game)===reviewPreview.game)s={...s,previewReal:{pieces:s.pieces,last_move:s.last_move,hint:s.hint,reserve:s.reserve},pieces:reviewPreview.pieces,last_move:reviewPreview.last_move||null,hint:null,...(reviewPreview.reserve?{reserve:reviewPreview.reserve}:{})};
   else if(reviewPreview){reviewPreview=null;lastBoardKey=''}
   return realRender(s);
  };
@@ -247,17 +258,21 @@ window.reviewPreviewActive=()=>!!reviewPreview;
  canMove=function(){return trying()||realCanMove()};
  play=function(move){
   if(!trying())return realPlay(move);
-  const ply=reviewTry.ply,game=reviewTry.game;
+  const ply=reviewTry.ply,game=reviewTry.game,key='try'+ply+'|'+move;
+  // The tried move goes on the board at once and stays there while the board steps to the move's turn: the piece
+  // never snaps back, and the move really played never shows in between.
+  const reserve=(state.reserve||[]).filter(id=>id!==triedBug(move));
   // Already graded: show it again straight away instead of grading it a second time.
   const known=(reviewTriedKept.get(game+'|'+ply)||[]).find(e=>e.move===move&&e.status==='ready'&&e.pieces);
-  if(known){reviewTry=null;reviewTryDismissed.delete(ply+'|'+move);(async()=>{await reviewGoTo(ply);setReviewPreview({game,ply,pieces:known.pieces,last_move:known.last_move,key:'try'+ply+'|'+move})})();return}
+  if(known){reviewTry=null;reviewTryDismissed.delete(ply+'|'+move);setReviewPreview({game,ply,pieces:known.pieces,last_move:known.last_move,key,reserve,sticky:true});reviewGoTo(ply);return}
+  {const m=(state.legal||[]).find(x=>x.move===move),guess=m&&m.to?triedPieces(state.pieces,m):null;if(guess)setReviewPreview({game,ply,pieces:guess.pieces,last_move:guess.last_move,key,reserve,sticky:true})}
   reviewTry=null;reviewTryShow=ply;reviewTryDismissed.delete(ply+'|'+move); // once the server has the position, keep the tried move on the board
   (async()=>{
    // Wait for any move still being reviewed on its own, then grade; if grading could not start, stay ready to try again.
    for(let i=0;i<240&&(state?.game_review?.single_working||(state?.game_review?.single_queue||[]).length);i++)await new Promise(r=>setTimeout(r,500));
    for(let i=0;i<40&&busy;i++)await new Promise(r=>setTimeout(r,50));
    const ok=await action({action:'review_side',kind:'try',ply,move});
-   if(!ok){reviewTry={game,ply};reviewTryShow=null;lastBoardKey='';render(serverState||state);return}
+   if(!ok){reviewTry={game,ply};reviewTryShow=null;if(reviewPreview&&reviewPreview.key===key)reviewPreview=null;lastBoardKey='';render(serverState||state);return}
    await reviewGoTo(ply)})();
  };
 }
@@ -276,18 +291,23 @@ function reviewTryGrade(s,tried){
 document.addEventListener('pointerdown',e=>{
  if(!reviewPreview||!/^try/.test(reviewPreview.key)||!e.target.closest||!e.target.closest('#board,.reserve'))return;
  e.stopPropagation();e.preventDefault();
+ if(reviewPreview.leaving)return; // already going back
  const shown=window.reviewTriedShown(state);if(shown&&shown.status==='running')return;
- const ply=reviewPreview.ply,piece=shown?.last_move?.piece;
- // Pressing on the tried piece itself picks it up again: its grade goes and it can be dropped somewhere else.
- const onTried=!!piece&&e.button===0&&(!!e.target.closest('.review-try-badge')||e.target.closest('.tile')?.dataset.piece===piece);
- setReviewPreview(null);
- if(reviewTryOn&&reviewTryOn.ply===ply){reviewTry={game:reviewTryOn.game,ply};
-  let held=null;
-  if(onTried){held={id:piece,pointer:e.pointerId,x:e.clientX,y:e.clientY,moved:false,game:null,wasSelected:true};
-   document.addEventListener('pointerup',u=>{if(u.pointerId===held.pointer)held.released=true},{capture:true,once:true})}
-  setTimeout(async()=>{await reviewGoTo(ply-1);
-   // The board has gone back to the position to try from: the piece is still in hand while the button is held.
-   if(held&&!held.released&&canMove()){held.game=state.game;pieceDrag=held;selected=piece;lastBoardKey='';renderBoard()}},0)}
+ const ply=reviewPreview.ply,triedPiece=shown?.last_move?.piece;
+ if(!(reviewTryOn&&reviewTryOn.ply===ply)){setReviewPreview(null);return}
+ // Pressing a bug of the side trying picks it up for the next try: the tried piece itself (or its grade), or any other.
+ const side=shown&&shown.side!=null?shown.side:null,hit=e.target.closest('.review-try-badge')?triedPiece:e.target.closest('[data-piece]')?.dataset.piece;
+ const piece=e.button===0&&hit&&(side==null||hit[0]===(side?'b':'w'))?hit:null;
+ reviewTry={game:reviewTryOn.game,ply};
+ let held=null;
+ if(piece){held={id:piece,pointer:e.pointerId,x:e.clientX,y:e.clientY,moved:false,game:null,wasSelected:false};
+  document.addEventListener('pointerup',u=>{if(u.pointerId===held.pointer)held.released=true},{capture:true,once:true})}
+ // The tried move stays on the board until the position to try from is back, so nothing flashes in between.
+ reviewPreview={...reviewPreview,sticky:true,leaving:true};
+ setTimeout(async()=>{await reviewGoTo(ply-1);
+  if(reviewPreview&&reviewPreview.leaving)reviewPreview=null;lastBoardKey='';render(serverState||state);
+  // Back on the position to try from: the bug is in hand while the button is held, or selected after a click.
+  if(held&&canMove()&&state.legal.some(m=>m.piece===held.id)){selected=held.id;if(!held.released){held.game=state.game;pieceDrag=held}lastBoardKey='';renderBoard()}},0)
 },true);
 function setReviewPreview(next){reviewPreview=next;lastBoardKey='';
  // Make sure the previewed move is in view: refit the board when it falls outside the current frame (and when the preview is cleared after that).
@@ -309,7 +329,7 @@ function renderReviewExtra(s){
  const kept=extras.filter(e=>e.kind==='try'&&e.ply===ply&&e.status==='ready'&&!reviewTryDismissed.has(e.ply+'|'+e.move)).sort((a,b)=>(a.seq||0)-(b.seq||0));reviewTriedKept.set(game+'|'+ply,kept);
  const tryKey=tried?'try'+ply+'|'+tried.move:'';
  // A move just tried stays on the board (pulsing while it is graded) until the chip is clicked or another move is chosen.
- if(reviewTryShow===ply&&tried&&tried.pieces&&s.ply===ply){reviewTryShow=null;const shown={game,ply,pieces:tried.pieces,last_move:tried.last_move,key:tryKey};setTimeout(()=>setReviewPreview(shown),0)}
+ if(reviewTryShow===ply&&tried&&tried.pieces&&s.ply===ply){reviewTryShow=null;const was=reviewPreview&&reviewPreview.key===tryKey?reviewPreview:null;const shown={game,ply,pieces:tried.pieces,last_move:tried.last_move,key:tryKey,reserve:was?.reserve,sticky:true};setTimeout(()=>setReviewPreview(shown),0)}
  document.body.classList.toggle('review-grading',!!tried&&tried.status==='running'&&!!reviewPreview&&reviewPreview.key===tryKey);
  const key=JSON.stringify([line&&line.status==='running'?reviewCountdown(line):0,tried&&tried.status==='running'?reviewCountdown(tried):0,ply,line&&[line.status,line.moves,line.error],tried&&[tried.status,tried.move,tried.score,tried.depth,tried.error],reviewPreview&&reviewPreview.key,!!reviewTry,!!reviewTryOn,reviewLineHidden.has(ply),tried&&!!tried.pieces,kept.map(e=>e.move+e.score),row.best_score,row.side]);
  if(box.dataset.key===key)return;box.dataset.key=key;box.replaceChildren();

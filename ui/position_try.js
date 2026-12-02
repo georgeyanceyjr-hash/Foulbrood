@@ -18,7 +18,7 @@
  {const realRender=render;
   render=function(s){
    if(s&&s.ptReal){const real=s.ptReal;s={...s,...real};delete s.ptReal}
-   if(ptPreview&&active(s)&&s.game===ptPreview.game)s={...s,ptReal:{pieces:s.pieces,last_move:s.last_move,hint:s.hint},pieces:ptPreview.pieces,last_move:ptPreview.last_move||null,hint:null};
+   if(ptPreview&&active(s)&&s.game===ptPreview.game)s={...s,ptReal:{pieces:s.pieces,last_move:s.last_move,hint:s.hint,reserve:s.reserve},pieces:ptPreview.pieces,last_move:ptPreview.last_move||null,hint:null,...(ptPreview.reserve?{reserve:ptPreview.reserve}:{})};
    else if(ptPreview&&!(s&&s.mode==='analysis'&&!s.game_review)){ptPreview=null;lastBoardKey=''}
    return realRender(s)};
   // While Try a move is on, a move dropped on the board is graded straight away instead of played.
@@ -31,25 +31,29 @@
   play=function(move){
    if(!trying())return realPlay(move);
    const game=ptTry,known=extras(state).find(e=>e.kind==='try'&&e.move===move&&e.status==='ready'&&e.pieces);
+   // The tried move goes on the board at once (worked out here), so the bug never snaps back while the server
+   // plays it; the spare pieces follow it, since a tried move can place a bug.
+   const reserve=(state.reserve||[]).filter(id=>id!==window.fbTriedBug(move)),m=(state.legal||[]).find(x=>x.move===move),guess=m&&m.to?window.fbTriedPieces(state.pieces,m):null;
    ptDismissed.delete(move);ptTry=null;
-   if(known){setPreview({game,pieces:known.pieces,last_move:known.last_move,key:'try|'+move});return}
+   if(known){setPreview({game,pieces:known.pieces,last_move:known.last_move,key:'try|'+move,reserve});return}
+   if(guess)setPreview({game,pieces:guess.pieces,last_move:guess.last_move,key:'try|'+move,reserve});
    ptShow=move;
    (async()=>{for(let i=0;i<40&&busy;i++)await new Promise(r=>setTimeout(r,50));
     const ok=await post({action:'position_side',kind:'try',move});
-    if(!ok){ptTry=game;ptShow=null;lastBoardKey='';render(serverState||state)}})()};
+    if(!ok){ptTry=game;ptShow=null;if(ptPreview&&ptPreview.key==='try|'+move)ptPreview=null;lastBoardKey='';render(serverState||state)}})()};
  }
  // A tried move on the board: a click on the board or reaching for a bug takes it off (and, while trying, readies the next try).
  document.addEventListener('pointerdown',e=>{
   if(!ptPreview||!/^try/.test(ptPreview.key)||!e.target.closest||!e.target.closest('#board,.reserve'))return;
   const shown=extras(state).find(x=>'try|'+x.move===ptPreview.key);if(shown&&shown.status==='running')return;
   e.stopPropagation();e.preventDefault();
-  // Pressing on the tried bug itself picks it up again (as in Game review): it can be dropped somewhere else at once.
-  const piece=ptPreview.last_move&&ptPreview.last_move.piece,onTried=!!piece&&e.button===0&&(!!e.target.closest('.pt-badge')||e.target.closest('.tile')?.dataset.piece===piece);
+  // Pressing a bug of the side to move picks it up for the next try (as in Game review): the tried bug itself
+  // (or its grade), or any other one; a click selects it, a press-and-drag carries it.
+  const triedPiece=ptPreview.last_move&&ptPreview.last_move.piece;
+  const hit=e.target.closest('.pt-badge')?triedPiece:e.target.closest('[data-piece]')?.dataset.piece;
   const game=ptPreview.game;setPreview(null);if(ptOn===game)ptTry=game;
-  if(onTried&&ptTry&&canMove()&&state.legal.some(m=>m.piece===piece)){
-   const held={id:piece,pointer:e.pointerId,x:e.clientX,y:e.clientY,moved:false,game:state.game,wasSelected:true};
-   document.addEventListener('pointerup',u=>{if(u.pointerId===held.pointer)held.released=true},{capture:true,once:true});
-   if(!held.released){pieceDrag=held;selected=piece;lastBoardKey='';renderBoard()}}},true);
+  if(e.button===0&&hit&&ptTry&&canMove()&&state.legal.some(m=>m.piece===hit)){
+   pieceDrag={id:hit,pointer:e.pointerId,x:e.clientX,y:e.clientY,moved:false,game:state.game,wasSelected:false};selected=hit;lastBoardKey='';renderBoard()}},true);
  const button=(label,title,click,pressed)=>{const b=document.createElement('button');b.type='button';b.className='small';b.textContent=label;if(title)b.title=title;b.onclick=click;if(pressed)b.setAttribute('aria-pressed','true');return b};
  const text=m=>{try{return shownMove(m)}catch(e){return m}};
  function renderPositionExtra(s){
@@ -71,7 +75,7 @@
   if(ptOn&&!ptTry&&!ptPreview&&!ptShow&&!busyNow(s))ptTry=ptOn; // ready for the next try
   const game=s.game,all=extras(s),line=all.find(e=>e.kind==='line'&&!ptLineHidden.has(game)),tried=all.filter(e=>e.kind==='try').sort((a,b)=>(b.seq||0)-(a.seq||0))[0];
   const kept=all.filter(e=>e.kind==='try'&&e.status==='ready'&&!ptDismissed.has(e.move));
-  if(ptShow&&tried&&tried.move===ptShow&&tried.pieces){const m=ptShow;ptShow=null;setTimeout(()=>setPreview({game,pieces:tried.pieces,last_move:tried.last_move,key:'try|'+m}),0)}
+  if(ptShow&&tried&&tried.move===ptShow&&tried.pieces){const m=ptShow,was=ptPreview&&ptPreview.key==='try|'+m?ptPreview:null;ptShow=null;setTimeout(()=>setPreview({game,pieces:tried.pieces,last_move:tried.last_move,key:'try|'+m,reserve:was?.reserve}),0)}
   document.body.classList.toggle('review-grading',!!tried&&tried.status==='running'&&!!ptPreview&&ptPreview.key==='try|'+tried.move);
   const running=all.find(e=>e.status==='running');
   const key=JSON.stringify([running?reviewCountdown(running):0,game,all.map(e=>[e.kind,e.move,e.status,e.score,e.moves]),ptPreview&&ptPreview.key,!!ptTry,!!ptOn,ptLineHidden.has(game),[...ptDismissed],s.side,notationMode]);
