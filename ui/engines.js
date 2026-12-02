@@ -177,19 +177,48 @@ function retiredFoulbroodDiscoveryCandidate(candidate, registeredEntries=[]) {
 function renderDiscoveredEngines(data){
  $('discoveredEngines').hidden=false;$('discoverEngines').setAttribute('aria-expanded','true');$('discoveryList').replaceChildren();
  const incoming=data.candidates||[],registered=serverState?.engines||state?.engines||[];
+ // Old Foulbrood builds are left out quietly; Browse can still add any program.
  const candidates=incoming.filter(entry=>!retiredFoulbroodDiscoveryCandidate(entry,registered));
- const retiredHidden=incoming.length-candidates.length+(Number.isInteger(data.retired_hidden)&&data.retired_hidden>=0?data.retired_hidden:0);
- $('discoverySummary').textContent=(candidates.length?'Choose an engine to check and connect.':'No engines found. Try Browse, or download an engine below.')+(data.limited?' Search stopped at its limit; some folders were not checked.':'')+(data.skipped?' Some folders could not be read.':'')+(retiredHidden?' Retired or unversioned Foulbrood builds hidden: '+retiredHidden+'. Use Browse for deliberate selection.':'');
+ $('discoveryCount').textContent=candidates.length===1?'1 engine':candidates.length+' engines';
+ const note=!candidates.length?'None found. Use Browse, or get one below.':(data.limited||data.skipped)?'Some folders weren’t searched. Use Browse for the rest.':'';
+ $('discoverySummary').textContent=note;$('discoverySummary').hidden=!note;
+ const mk=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
  for(const e of candidates){
-  const row=document.createElement('div');row.className='engine-entry';
-  const info=document.createElement('div'),name=document.createElement('strong'),path=document.createElement('small'),button=document.createElement('button');
-  name.textContent=e.name;path.textContent=e.path;info.append(name,path);
-  const existing=(serverState?.engines||state?.engines||[]).find(saved=>saved.path===e.path);
-  button.textContent=existing?.connected?'Connected':'Add & connect';button.disabled=!!existing?.connected;
-  button.onclick=async()=>{await engineRequest({action:'engine_add',path:e.path});renderDiscoveredEngines(data)};
-  row.append(info,button);$('discoveryList').append(row);
+  const existing=registered.find(saved=>saved.path===e.path),on=!!existing?.connected;
+  const card=mk('article','eng-find'+(on?' is-on':'')),badge=mk('span','eng-badge',(e.name||'?').trim().charAt(0).toUpperCase());
+  const parts=(e.path||'').split(/[\\/]/).filter(Boolean),short=parts.length>2?'…/'+parts.slice(-2).join('/'):e.path; // the end of the path is what tells engines apart
+  const who=mk('div','eng-who'),name=mk('strong','eng-name',e.name),path=mk('small','eng-path',short);path.title=e.path||'';who.append(name,path);
+  card.append(badge,who);
+  if(on)card.append(mk('span','eng-stamp','Connected'));
+  else{const add=mk('button','primary',existing?'Connect':'Add');add.onclick=async()=>{await engineRequest(existing?{action:'engine_toggle',id:existing.id,connected:true}:{action:'engine_add',path:e.path});renderDiscoveredEngines(data)};card.append(add)}
+  $('discoveryList').append(card);
  }
 }
+
+// Free engines to download. One short line each; the download link and its note follow this computer's system.
+const onWindows=/Windows/i.test(navigator.userAgent);
+const FREE_ENGINES=[
+ {name:'Mzinga',about:'Strategic engine from the maker of UHP.',review:true,
+  get:'https://github.com/jonthysell/Mzinga/releases/latest',home:'https://github.com/jonthysell/Mzinga',note:onWindows?'Windows download':'Mac download'},
+ {name:'Nokamute',about:'Strong, fast engine.',review:true,
+  get:onWindows?'https://github.com/edre/nokamute/releases/latest':'https://github.com/edre/nokamute',home:'https://github.com/edre/nokamute',note:onWindows?'Windows download':'Mac: build from source'},
+ {name:'MzingaCpp',about:'Test engine: plays the first legal move.',review:false,
+  get:'https://github.com/jonthysell/MzingaCpp/releases/latest',home:'https://github.com/jonthysell/MzingaCpp',note:onWindows?'Windows download':'Intel Mac build (Rosetta)'}
+];
+function renderCatalog(){
+ const list=$('catalogList');if(!list)return;list.replaceChildren();
+ const mk=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
+ const link=(cls,text,href)=>{const a=mk('a',cls,text);a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a};
+ for(const f of FREE_ENGINES){
+  const card=mk('article','eng-free'),head=mk('div','eng-free-head');
+  head.append(mk('span','eng-badge',f.name.charAt(0)),mk('strong','eng-name',f.name));
+  const chips=mk('div','eng-chips'),review=mk('span','eng-chip '+(f.review?'yes':'no'));
+  review.append(mk('i','',f.review?'✓':'✕'),document.createTextNode('Game review'));chips.append(review,mk('span','eng-chip plain',f.note));
+  const links=mk('div','eng-free-links');links.append(link('eng-get',f.note.startsWith('Mac: build')?'Build ↗':'Download ↗',f.get),link('eng-about','About ↗',f.home));
+  card.append(head,mk('p','eng-free-about',f.about),chips,links);list.append(card);
+ }
+}
+renderCatalog();
 
 function botThoughtGame(s,thought){
  const parts=(s.live_game||s.game||'').split(';'),total=parts.length-3,before=thought.ply-1;

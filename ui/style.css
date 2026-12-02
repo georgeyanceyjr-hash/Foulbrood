@@ -1599,3 +1599,31 @@ header .brand h1,header .brand .tagline{white-space:nowrap}
 .sound-panel .sound-row>span:first-child,.sound-panel label>span:first-child{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
 .sound-panel .sfx-row button,.sound-panel button{border-radius:2px;background:transparent;border:1px solid var(--line);color:var(--ink);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:6px 10px}
 .sound-panel button:hover{background:var(--hazard);border-color:var(--hazard);color:var(--pitch)}
+/* Engine page drawers: "Found on this computer" and "Free UHP engines" as cards in the roster's style */
+#enginePage .eng-drawer{position:relative;padding:18px 20px 20px 28px;margin:14px 0;border:1px solid var(--line);border-radius:2px;background:var(--bg);overflow:hidden}
+#enginePage .eng-drawer::before{content:'';position:absolute;left:0;top:0;bottom:0;width:8px;background:repeating-linear-gradient(-45deg,var(--hazard) 0 7px,var(--pitch) 7px 14px)}
+.eng-drawer-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+#enginePage .eng-drawer-head h3{margin:0;font-family:'Archivo Black','Arial Black',Impact,sans-serif;font-weight:900;font-size:17px;letter-spacing:.04em;text-transform:uppercase}
+.eng-drawer-count{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.eng-drawer-note{margin:-4px 0 12px;padding:6px 10px;border-left:4px solid var(--hazard);background:var(--paper);font-size:12px;color:var(--ink)}
+.eng-find-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:10px}
+.eng-free-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.eng-find{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--paper);border:1px solid var(--line);border-radius:2px;min-width:0}
+.eng-find .eng-who{flex:1;min-width:0}
+.eng-find .eng-name{font-size:15px}
+.eng-find .eng-badge,.eng-free .eng-badge{width:36px;height:41px;font-size:16px}
+.eng-find:not(.is-on) .eng-badge{background:var(--line);color:var(--ink)}
+.eng-find .eng-stamp{--eng-hi:var(--ink);align-self:center;margin:0;font-size:9.5px;padding:3px 7px}
+[data-theme="dark"] .eng-find .eng-stamp{--eng-hi:var(--hazard)}
+.eng-find button.primary{flex:none;min-height:34px;padding:6px 16px;border:1px solid var(--hazard);border-radius:2px;background:var(--hazard);color:var(--pitch);font-weight:700;font-size:11px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.eng-find button.primary:hover{border-color:var(--ink)}
+.eng-free{display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--paper);border:1px solid var(--line);border-radius:2px}
+.eng-free-head{display:flex;align-items:center;gap:10px}
+.eng-free .eng-name{font-size:16px}
+.eng-free-about{margin:0;font-size:12.5px;line-height:1.45;color:var(--muted);flex:1}
+.eng-chip.plain{color:var(--muted);font-weight:600;letter-spacing:.08em}
+.eng-free-links{display:flex;gap:8px}
+.eng-free-links a{flex:1;display:flex;align-items:center;justify-content:center;min-height:34px;padding:6px 10px;border:1px solid var(--line);border-radius:2px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;color:var(--ink);white-space:nowrap}
+.eng-free-links a.eng-get{background:var(--hazard);border-color:var(--hazard);color:var(--pitch)}
+.eng-free-links a:hover{border-color:var(--ink)}
+[data-theme="dark"] .eng-free-links a.eng-get{color:var(--pitch)}
