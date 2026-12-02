@@ -1224,6 +1224,9 @@ def main():
                     self.send(200,json.dumps(library.library_action(payload)).encode());return
                 if payload.get('action')=='prefs_save':
                     self.send(200,json.dumps(save_prefs(payload.get('prefs'))).encode());return
+                if payload.get('action')=='update_check':
+                    import updates  # the About box's Check for updates: asks GitHub for the latest release
+                    self.send(200,json.dumps(updates.check(ROOT)).encode());return
                 if payload.get('action')=='diagnostics':
                     # For bug reports: version, system and the end of the board's log. No passwords or games.
                     import platform

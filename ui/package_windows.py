@@ -1,4 +1,5 @@
 """Package FoulBrood II for Windows x64 from prebuilt, local build inputs."""
+from version import VIEWER_VERSION  # one version for Mac and Windows (ui/version.py)
 import argparse
 import hashlib
 import json
@@ -101,7 +102,7 @@ def main():
     (licenses/'Visual-Hive.txt').write_text('Analytic notation converter. Source included in Resources/ui/vendor/visual_hive.\n', encoding='utf-8')
     files = {str(p.relative_to(app)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(app.rglob('*')) if p.is_file()}
     build_id = hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()[:16]
-    (resources/'release.json').write_text(json.dumps(dict(version='1.0', build_id=build_id, architecture='x86_64', engines_included=True),indent=2)+'\n',encoding='utf-8')
+    (resources/'release.json').write_text(json.dumps(dict(version=VIEWER_VERSION, build_id=build_id, architecture='x86_64', engines_included=True),indent=2)+'\n',encoding='utf-8')
     (app/'START-HERE.txt').write_text('''FoulBrood II v1.0 for Windows (Intel/AMD 64-bit)
 
 1. Right-click the ZIP and choose Extract All.

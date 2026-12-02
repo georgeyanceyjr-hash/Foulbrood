@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Assemble a portable local app from the checked build, without network access."""
 import argparse
-VIEWER_VERSION = '1.0'  # FoulBrood II v1.0: the first release of the second viewer
+from version import VIEWER_VERSION  # one version for Mac and Windows (ui/version.py)
 import hashlib
 import json
 import base64

@@ -1712,3 +1712,10 @@ html:not([data-theme="dark"]) .last-moved[stroke="#83bde6"],html:not([data-theme
 /* Engine-line moves in the move lists: White's in gold (as before), Black's in blue */
 :root{--line-blue:#5ea3d6}[data-theme="dark"]{--line-blue:#83bde6}
 #moves>.history-line .history-move.line-move.line-b.current,#positionExtra .pt-line .history-move.line-b.current{border-color:var(--line-blue)!important;background:color-mix(in srgb,var(--line-blue) 30%,transparent)!important;box-shadow:inset 0 0 0 2px var(--line-blue)}
+/* About: Check for updates result */
+.about-dialog .about-update{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--muted);font-size:13px;font-weight:600}
+.about-dialog .about-update[hidden]{display:none}
+.about-dialog .about-update[data-state="current"]{border-left-color:#2fae52}
+.about-dialog .about-update[data-state="newer"]{border-left-color:var(--hazard)}
+.about-dialog .about-update[data-state="error"]{border-left-color:#e0392b}
+.about-dialog .about-update .about-link.go{background:var(--hazard);color:var(--pitch);border-color:var(--hazard);min-height:36px}

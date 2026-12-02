@@ -927,6 +927,14 @@ async function appPower(kind,confirmed){
 }
 $('quitApp').onclick=()=>appPower('app_quit');
 $('aboutRestart').onclick=()=>appPower('app_restart');
+// Check for updates: asks GitHub (only when clicked) for the latest release and offers its download page.
+$('aboutUpdates').onclick=async()=>{const b=$('aboutUpdates'),box=$('aboutUpdate'),text=$('aboutUpdateText'),link=$('aboutUpdateLink');
+ b.disabled=true;b.textContent='Checking…';box.hidden=false;box.dataset.state='checking';text.textContent='Asking GitHub for the latest release…';link.hidden=true;
+ try{const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json','X-Board-Token':window.BOARD_TOKEN},body:JSON.stringify({action:'update_check'})});const d=await r.json();
+  text.textContent=d.message||(d.error||'Could not check for updates.');box.dataset.state=!d.ok?'error':d.newer?'newer':'current';
+  if(d.ok&&d.newer&&/^https:\/\/github\.com\/georgeyanceyjr-hash\/Foulbrood\//.test(d.url||'')){link.href=d.url;link.textContent='Get '+d.latest+' ↗';link.hidden=false}
+ }catch(e){text.textContent="Couldn't reach GitHub. Check your connection and try again.";box.dataset.state='error'}
+ finally{b.disabled=false;b.textContent='Check for updates'}};
 $('aboutDetails').onclick=async()=>{try{const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json','X-Board-Token':window.BOARD_TOKEN},body:JSON.stringify({action:'diagnostics'})});const d=await r.json();if(!r.ok||!d.text)throw Error(d.error||'Details are not available.');
  const text=d.text.replace(/\n/,'\n'+navigator.userAgent+'\n');
  try{await navigator.clipboard.writeText(text)}catch(e){const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();document.execCommand('copy');t.remove()}
