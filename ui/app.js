@@ -34,13 +34,14 @@ function shownMove(text){return notationFollowsBoard()?orientMove(text):text}
 function shownGame(game){const p=game.split(';');if(notationFollowsBoard())p[0]=orientSetupRoot(p[0]);return p.slice(0,3).concat(p.slice(3).map(shownMove)).join(';')}
 function xy(q,r){[q,r]=orientHex(q,r);return [Math.sqrt(3)*40*(q+r/2),60*r]}
 function hex(x,y,r=38){return Array.from({length:6},(_,i)=>{const a=(30+60*i)*Math.PI/180;return `${x+r*Math.cos(a)},${y+r*Math.sin(a)}`}).join(' ')}
-function artwork(id,x,y){
- const dark=id[0]==='b',g=node('g',{class:'piece-art'}),face=dark?'#272928':'#e7d69a';
- g.append(node('polygon',{points:hex(x+1,y+4,38),fill:dark?'#484b46':'#b9ac78',stroke:dark?'#1e211e':'#a99d6a','stroke-width':1}));
- g.append(node('polygon',{points:hex(x,y,38),fill:face,stroke:dark?'#696e65':'#f2e6b8','stroke-width':2}));
- const insect=node('g',{class:'insect-art',transform:`translate(${x} ${y})`,fill:colors[id[1]],stroke:colors[id[1]],'stroke-width':1.35,'stroke-linecap':'round','stroke-linejoin':'round',style:`--insect-face:${face}`,'pointer-events':'none'});
+function artwork(id,x,y){ // thick rounded tile (side, face, bevel) with the bug on top; colours in style.css (--fb-*)
+ const c=id[0]==='b'?'b':'w',g=node('g',{class:'piece-art'}),tp=window.fbTilePath;
+ g.append(node('path',{class:'tile-side '+c,d:tp(x,y+4.5,38,6),'stroke-width':1}));
+ g.append(node('path',{class:'tile-face '+c,d:tp(x,y,38,6),'stroke-width':1.2}));
+ g.append(node('path',{class:'tile-bevel',d:tp(x,y,35.6,5),'stroke-width':2}));
+ const insect=node('g',{class:'insect-art '+c,transform:`translate(${x} ${y})`,fill:colors[id[1]],stroke:colors[id[1]],'stroke-width':2.1,'stroke-linecap':'round','stroke-linejoin':'round','pointer-events':'none'});
  insect.innerHTML=window.hiveInsects[id[1]];g.append(insect);
- const count=Number(id.slice(2))||0;for(let i=0;i<count;i++)g.append(node('circle',{class:'piece-dot',cx:x+29,cy:y+(i-(count-1)/2)*5,r:1.8,fill:colors[id[1]],stroke:'none'}));return g;
+ const count=Number(id.slice(2))||0;for(let i=0;i<count;i++)g.append(node('circle',{class:'piece-dot',cx:x+29,cy:y+(i-(count-1)/2)*5.5,r:2,fill:colors[id[1]],stroke:'none'}));return g;
 }
 function reserveActionPiece(id){
  if(editorDraft||!id||!state?.reserve?.includes(id))return id;

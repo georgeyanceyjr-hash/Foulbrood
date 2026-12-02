@@ -200,8 +200,6 @@ header .brand .tagline{display:block;color:#c2b694;font-size:12px;margin:5px 0 0
 @media(prefers-reduced-motion:reduce){.first-move-hex{animation:none}}
 
 /* Restrained, single-color insect marks, with face-colored cutouts. */
-.insect-art .insect-cut{fill:none;stroke:var(--insect-face);stroke-width:1.5}
-.insect-art .insect-spots{fill:var(--insect-face);stroke:none}
 
 /* Reviewing history never changes the live clock or board. */
 /* Fade only ordinary piece artwork in history; keep move markers and previews vivid. */
@@ -632,12 +630,6 @@ input[type=checkbox]{accent-color:var(--ink)}[data-theme="dark"] input[type=chec
 .analysis-modes button[aria-pressed=true],[data-theme="dark"] .analysis-modes button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 [data-theme="dark"] .analysis-modes button[aria-pressed=true]{background:var(--hazard);color:var(--pitch)}
 /* Dark mode: the same pieces, a shade darker (tiles only; the insects keep their colours). */
-[data-theme="dark"] .piece-art polygon[fill="#e7d69a"]{fill:#c9b982;stroke:#ddd09c}
-[data-theme="dark"] .piece-art polygon[fill="#b9ac78"]{fill:#8d8257;stroke:#776d48}
-[data-theme="dark"] .insect-art[style*="#e7d69a"]{--insect-face:#c9b982!important}
-[data-theme="dark"] .piece-art polygon[fill="#272928"]{fill:#1a1c1b;stroke:#565b52}
-[data-theme="dark"] .piece-art polygon[fill="#484b46"]{fill:#2f322c;stroke:#141614}
-[data-theme="dark"] .insect-art[style*="#272928"]{--insect-face:#1a1c1b!important}
 .reserve button.reserve-gap{visibility:hidden;pointer-events:none}
 
 .moves>p{grid-column:1/-1;margin:0;font:13px/1.5 -apple-system,BlinkMacSystemFont,sans-serif}
@@ -1682,3 +1674,16 @@ aside #reviewFileActions button{font-size:11px;letter-spacing:.1em}
  .player.review-insight,.player.bot-duel.review-insight{grid-template-columns:auto minmax(0,1fr) auto}
  .player.review-insight .review-move-clock{grid-column:3;grid-row:1}
 }
+/* Pieces: thick rounded tiles, gradient face, bevel; bug details cut in the face colour */
+:root{--fb-w-top:#f4e8b8;--fb-w-bot:#d9c688;--fb-w-side:#ad9d68;--fb-w-edge:#8e8155;--fb-w-rim:#fbf3d2;--fb-w-face:#e6d49a;--fb-b-top:#3b3e39;--fb-b-bot:#1c1e1c;--fb-b-side:#121312;--fb-b-edge:#000;--fb-b-rim:#565a52;--fb-b-face:#2a2c29}
+[data-theme="dark"]{--fb-w-top:#ddcd94;--fb-w-bot:#bba86f;--fb-w-side:#7f744b;--fb-w-edge:#5f5737;--fb-w-rim:#ebdfae;--fb-w-face:#ccbb82;--fb-b-top:#30332f;--fb-b-bot:#141514;--fb-b-side:#060706;--fb-b-edge:#000;--fb-b-rim:#4f534b;--fb-b-face:#222421}
+.tile-side.w{fill:var(--fb-w-side);stroke:var(--fb-w-edge)}.tile-side.b{fill:var(--fb-b-side);stroke:var(--fb-b-edge)}
+.tile-face.w{fill:url(#fbFaceW);stroke:var(--fb-w-rim)}.tile-face.b{fill:url(#fbFaceB);stroke:var(--fb-b-rim)}
+.tile-bevel{fill:none;stroke:url(#fbBevel);pointer-events:none}
+.insect-art.w{--insect-face:var(--fb-w-face)}.insect-art.b{--insect-face:var(--fb-b-face)}
+.insect-art .leg{fill:none}
+.insect-art .insect-cut{fill:none;stroke:var(--insect-face);stroke-width:1.8}
+.insect-art .insect-band{fill:none;stroke:var(--insect-face);stroke-width:2.6}
+.insect-art .insect-spots{fill:var(--insect-face);stroke:none}
+.insect-art .insect-wing{fill-opacity:.42;stroke-width:1.4}
+.insect-art .insect-shine{fill:#fff;stroke:none;opacity:.3}
