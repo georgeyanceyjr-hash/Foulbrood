@@ -119,7 +119,7 @@ function renderBoard(){if(!state)return;if(stackInspection&&stackInspection.game
 
     if(state.last_move?.piece===p.id){ // pink outline hugging the rounded tile (face and edge); a placement also gets a dashed ring on the rim, clear of the bug
      layer.append(node('path',{d:window.fbTilePath(x,y+2.25,40.25,7),fill:'none',stroke:'#d83c8c','stroke-width':3.5,'pointer-events':'none',class:'last-moved'}));
-     if(!state.last_move.from)layer.append(node('path',{d:window.fbTilePath(x,y,33.8,5),fill:'none',stroke:'#d83c8c','stroke-width':2,'stroke-dasharray':'5 4','pointer-events':'none',class:'last-moved last-moved-inner'}));}
+     if(!state.last_move.from)layer.append(node('path',{d:window.fbTilePath(x,y+2.25,33.6,5),fill:'none',stroke:'#d83c8c','stroke-width':2,'stroke-dasharray':'5 4','pointer-events':'none',class:'last-moved last-moved-inner'}));}
    }
    g.append(layer);
   }
