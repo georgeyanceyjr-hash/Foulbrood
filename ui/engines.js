@@ -197,13 +197,14 @@ function renderDiscoveredEngines(data){
 
 // Free engines to download. One short line each; the download link and its note follow this computer's system.
 const onWindows=/Windows/i.test(navigator.userAgent);
+// Weakest to strongest.
 const FREE_ENGINES=[
+ {name:'MzingaCpp',about:'Test engine: plays the first legal move.',review:false,
+  get:'https://github.com/jonthysell/MzingaCpp/releases/latest',home:'https://github.com/jonthysell/MzingaCpp',note:onWindows?'Windows download':'Intel Mac build (Rosetta)'},
  {name:'Mzinga',about:'Strategic engine from the maker of UHP.',review:true,
   get:'https://github.com/jonthysell/Mzinga/releases/latest',home:'https://github.com/jonthysell/Mzinga',note:onWindows?'Windows download':'Mac download'},
  {name:'Nokamute',about:'Strong, fast engine.',review:true,
-  get:onWindows?'https://github.com/edre/nokamute/releases/latest':'https://github.com/edre/nokamute',home:'https://github.com/edre/nokamute',note:onWindows?'Windows download':'Mac: build from source'},
- {name:'MzingaCpp',about:'Test engine: plays the first legal move.',review:false,
-  get:'https://github.com/jonthysell/MzingaCpp/releases/latest',home:'https://github.com/jonthysell/MzingaCpp',note:onWindows?'Windows download':'Intel Mac build (Rosetta)'}
+  get:onWindows?'https://github.com/edre/nokamute/releases/latest':'https://github.com/edre/nokamute',home:'https://github.com/edre/nokamute',note:onWindows?'Windows download':'Mac: build from source'}
 ];
 function renderCatalog(){
  const list=$('catalogList');if(!list)return;list.replaceChildren();
