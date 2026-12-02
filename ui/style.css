@@ -1637,8 +1637,8 @@ header .brand h1,header .brand .tagline{white-space:nowrap}
 #engineInsightPanel.is-live::before,#engineInsightPanel.hb-is-live::before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;background:repeating-linear-gradient(-45deg,var(--hazard) 0 6px,var(--pitch) 6px 12px)}
 body.hb-live #engineInsightPanel.is-live:not(.hb-is-live){box-shadow:none}body.hb-live #engineInsightPanel.is-live:not(.hb-is-live)::before{content:none}
 
-/* Side panels: every panel title in one style (the thematic heading face), on every page */
+/* Side panels: every panel title in one style on every page (Archivo extra-bold: firm, lighter than Archivo Black) */
 aside section.panel h2.hb-fold-title,aside section.panel>h2,aside .panel h2,aside #analysisSetup h3,aside #positionEditor .setup-heading h3,
 .hivebot-panel>details>summary>strong,details.hivebot-panel>summary>strong,#reviewPanel h2,
-.analysis-modes+.panel h2,.analysis-modes~section.panel>h2:first-child{font-family:'Archivo Black','Arial Black',Impact,sans-serif;font-weight:900;font-size:14px;letter-spacing:.05em;text-transform:uppercase;line-height:1.25}
+.analysis-modes+.panel h2,.analysis-modes~section.panel>h2:first-child{font-family:Archivo,-apple-system,BlinkMacSystemFont,sans-serif;font-weight:800;font-size:14px;letter-spacing:.09em;text-transform:uppercase;line-height:1.25}
 .hivebot-panel>details>summary,details.hivebot-panel>summary{font-size:14px}
