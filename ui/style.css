@@ -1700,3 +1700,15 @@ aside #reviewFileActions button{font-size:11px;letter-spacing:.1em}
 .move-preview .mp-to{fill:color-mix(in srgb,var(--mp) 10%,transparent);stroke:var(--mp);stroke-width:3.5}
 html:not([data-theme="dark"]) .move-preview[style*="#d5b675"]{--mp:#c49231!important}
 html:not([data-theme="dark"]) .move-preview[style*="#83bde6"]{--mp:#5ea3d6!important}
+/* Where a piece can go: rounded like the tiles, all breathing gently together; the empty board adds a soft ripple */
+.destination path{fill:#29854b;fill-opacity:.07;stroke:#29854b;stroke-width:2.6;animation:fb-target 1.8s ease-in-out infinite}
+.destination:hover path{fill-opacity:.3;stroke-opacity:1;animation:none}
+.destination:focus-visible path{stroke-width:4.5;animation:none}
+[data-theme="dark"] .destination path{fill:#7ddd94;stroke:#7ddd94}
+.first-move-hex{fill:#29854b;fill-opacity:.07;stroke:#29854b;stroke-width:2.6;vector-effect:none;animation:fb-target 1.8s ease-in-out infinite}
+[data-theme="dark"] .first-move-hex{fill:#7ddd94;stroke:#7ddd94}
+.first-move-ripple{fill:none;stroke:#29854b;stroke-width:2;transform-box:fill-box;transform-origin:center;animation:fb-ripple 1.8s ease-out infinite}
+[data-theme="dark"] .first-move-ripple{stroke:#7ddd94}
+@keyframes fb-target{0%,100%{stroke-opacity:1;fill-opacity:.12}50%{stroke-opacity:.45;fill-opacity:.03}}
+@keyframes fb-ripple{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.22);opacity:0}}
+@media(prefers-reduced-motion:reduce){.destination path,.first-move-hex{animation:none;stroke-opacity:1}.first-move-ripple{display:none}}

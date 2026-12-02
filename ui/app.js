@@ -112,7 +112,7 @@ function renderBoard(){if(!state)return;if(stackInspection&&stackInspection.game
  for(const stack of byCell.values())if(stack.length>1)minY=Math.min(minY,xy(stack[0].q,stack[0].r)[1]-(stack.length-1)*10-55);
  const w=Math.max(480,maxX-minX),h=Math.max(340,maxY-minY),frame={x:(minX+maxX)/2,y:(minY+maxY)/2,w,h};updateAutoFit(frame,JSON.stringify([state.game,boardRotation,boardMirrored,editorVersion]));if(!boardFrame)boardFrame=frame;applyBoardView();
  boardBackground(board);resizeBoardBackground();
- if(!state.pieces.length&&!editorDraft&&!pendingMove){board.append(node('polygon',{points:hex(0,0,38),class:'first-move-hex','pointer-events':'none'}));}
+ if(!state.pieces.length&&!editorDraft&&!pendingMove){board.append(node('path',{d:window.fbTilePath(0,0,38,6),class:'first-move-ripple','pointer-events':'none'}),node('path',{d:window.fbTilePath(0,0,37,6),class:'first-move-hex','pointer-events':'none'}));}
  for(const stack of [...byCell.values()].sort((a,b)=>a.length-b.length)){stack.sort((a,b)=>a.level-b.level);const p=stack[stack.length-1];let [x,y]=xy(p.q,p.r);const black=p.id[0]==='b';const g=node('g',{class:`tile ${selected===p.id?'selected':''}`,'data-piece':p.id,tabindex:0,role:'button','aria-label':`${black?'Black':'White'} ${names[p.id[1]]} ${p.id.slice(2)}, stack ${stack.map(s=>s.id).join(', ')}`});
   for(let level=0;level<stack.length;level++){
    const layer=node('g',{class:'stack-piece'+(pendingMove?.piece===stack[level].id?' pending-move':'')+(state.last_move?.piece===stack[level].id?' last-moved-piece':''),'data-piece':stack[level].id,style:`--rest:${-level*10}px;--raised:${-level*78}px;--hint-color:${hintColor(state.side)}`});
@@ -134,7 +134,7 @@ function renderBoard(){if(!state)return;if(stackInspection&&stackInspection.game
  }
  if(state.last_move?.from){const [x,y]=xy(...state.last_move.from);board.append(node('path',{d:window.fbTilePath(x,y+2.25,39,7),fill:'none',stroke:'#d83c8c','stroke-width':2.5,'stroke-dasharray':'6 5','pointer-events':'none',class:'last-origin'}))}
  const destinations=new Map();for(const m of eligible)if(m.to)destinations.set(m.to.join(','),m);
- for(const m of destinations.values()){const [x,y]=xy(...m.to);const g=node('g',{class:'destination',role:'button',tabindex:0,'aria-label':`Play ${m.move}${m.actor?' using '+m.actor:''}`});g.append(node('polygon',{points:hex(x,y,36)}));g.append(node('title',{},m.move+(m.actor?' · lifted by '+m.actor:'')));g.style.pointerEvents='none';board.append(g)}
+ for(const m of destinations.values()){const [x,y]=xy(...m.to);const g=node('g',{class:'destination',role:'button',tabindex:0,'aria-label':`Play ${m.move}${m.actor?' using '+m.actor:''}`});g.append(node('path',{d:window.fbTilePath(x,y,35.5,6)}));g.append(node('title',{},m.move+(m.actor?' · lifted by '+m.actor:'')));g.style.pointerEvents='none';board.append(g)}
  for(const [side,id]of [['w','whiteReserve'],['b','blackReserve']]){const div=$(id);div.replaceChildren();
   // Every piece keeps its own place in the row: a piece that is on the board (or being placed) leaves a gap,
   // so the others never slide sideways under the pointer.
