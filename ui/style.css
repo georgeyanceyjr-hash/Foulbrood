@@ -1642,3 +1642,7 @@ aside section.panel h2.hb-fold-title,aside section.panel>h2,aside .panel h2,asid
 .hivebot-panel>details>summary>strong,details.hivebot-panel>summary>strong,#reviewPanel h2,
 .analysis-modes+.panel h2,.analysis-modes~section.panel>h2:first-child{font-family:Archivo,-apple-system,BlinkMacSystemFont,sans-serif;font-weight:800;font-size:14px;letter-spacing:.09em;text-transform:uppercase;line-height:1.25}
 .hivebot-panel>details>summary,details.hivebot-panel>summary{font-size:14px}
+/* Explore a position: its two buttons in the same type as every other side-panel button */
+aside #reviewFileActions button{font-size:11px;letter-spacing:.1em}
+/* Engine page: "Load an engine" in the same heading as the drawers below it */
+#enginePage .eng-load-title{font-family:'Archivo Black','Arial Black',Impact,sans-serif;font-weight:900;font-size:17px;letter-spacing:.04em}
