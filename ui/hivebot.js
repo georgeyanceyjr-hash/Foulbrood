@@ -1015,10 +1015,12 @@ window.foulbroodSfx=(()=>{
   wasPlaying=playing;
   if(card&&!card.finished&&card.id!==liveId){if((liveId!==null||(card.turn||0)<=1)&&on('start'))sfx.start();liveId=card.id}else if(card&&liveId===null)liveId=card.id;
   // a piece lands on the board being played (Local or Online): a tap, heavier when it climbs onto the hive
-  if((playing||liveActive)&&!s.reviewing&&s.last_move&&Array.isArray(s.pieces)){
-   const moves=String(s.live_game||s.game||'').split(';').length,key=(liveActive?'live:'+card.id:'play')+'|'+String(s.live_game||s.game||'').split(';')[0];
+  // Online, the last move of a game can arrive together with the result: it still gets its tap.
+  const liveLast=!!(card&&card.finished&&s.mode==='analysis'&&landed.key.startsWith('live:'+card.id+'|'));
+  if((playing||liveActive||liveLast)&&!s.reviewing&&s.last_move&&Array.isArray(s.pieces)){
+   const moves=String(s.live_game||s.game||'').split(';').length,key=(liveActive||liveLast?'live:'+card.id:'play')+'|'+String(s.live_game||s.game||'').split(';')[0];
    if(landed.key===key&&moves>landed.moves){const p=s.pieces.find(q=>q.id===s.last_move.piece),climb=!!(p&&(p.level||0)>0);if(on(climb?'tapClimb':'tap'))sfx.tap(climb)}
-   landed={key,moves};
+   landed=liveLast?{key:'',moves:0}:{key,moves}; // after the last move's tap, stepping through the finished game stays quiet
   }
   // low on time: a heartbeat on a human's clock
   const side=s.live_side??s.side,hand=!playing&&liveActive?window.foulbroodHandClock:null; // Online, playing by hand: your clock

@@ -857,7 +857,7 @@ $('pasteLink').onclick=()=>pasteInto('gameLink');$('pasteMoves').onclick=()=>pas
   const eligible=playing&&s.players?.[s.live_side??s.side]==='Human';
   const pitch=(s.live_side??s.side)===0?1.25:.8; // White's chirp is always the higher one, Black's the lower (Local and Online)
   const speechPitch=s.players?.every(p=>p==='Human')&&(s.live_side??s.side)===1?.85:1;
-  const next={mode:s.mode,playing,eligible,result,speechPitch,untimed:s.time_control==='untimed'||s.review_total<2,running:s.running,key:(s.live_game||s.game)+'|'+(s.live_side??s.side),seconds:s.clocks?.[s.live_side??s.side],control:s.time_control};
+  const next={mode:s.mode,playing,eligible,result,speechPitch,untimed:s.time_control==='untimed'||s.review_total<2,running:s.running,key:(s.live_game||s.game)+'|'+(s.live_side??s.side),turn:String(s.live_game||s.game).replace(/#\d+/,'')+'|'+(s.live_side??s.side),seconds:s.clocks?.[s.live_side??s.side],control:s.time_control};
   const scheduledTimeout=result==='timeout'&&timeoutCueKey===next.key;
   if(previous&&(previous.key!==next.key||previous.mode!==next.mode||!next.running)&&!scheduledTimeout){stop();timeoutCueKey=null;}
   if(previous?.mode==='play'&&previous.running&&!previous.result&&result){
@@ -865,13 +865,15 @@ $('pasteLink').onclick=()=>pasteInto('gameLink');$('pasteMoves').onclick=()=>pas
    if(result==='timeout'){if(!scheduledTimeout){timeoutSound();timeoutCueKey=next.key;}setTimeout(()=>{window.foulbroodSfx&&window.foulbroodSfx.ending('timeout',s)},900)}else if(!(window.foulbroodSfx&&window.foulbroodSfx.ending(result,s)))chime(endings[result]);
   }
   // Opening/reloading the page and browsing Analysis must not announce old turns.
-  if(previous&&previous.mode==='play'&&playing&&(!previous.playing||previous.key!==next.key)){
+  // Online, a clock correction from the site re-keys the ticking (next.key) mid-turn; the turn itself (next.turn) is what
+  // a chirp follows, so a correction never chirps and never restarts the long-wait timer.
+  if(previous&&previous.mode==='play'&&playing&&(!previous.playing||previous.turn!==next.turn)){
    // A human's turn after the other side took over 30 seconds: a stronger double chirp, in case you wandered off.
    const waited=Date.now()-(turnStartedAt||Date.now());
    const turnSide=(s.live_side??s.side)===0?'White':'Black',on=n=>window.foulbroodSoundOn?window.foulbroodSoundOn(n):true;
-   if(eligible&&previous.key!==next.key&&waited>longWaitMs(next.control)){if(on('longWait'+turnSide))longChirp(pitch)}else if(on(turnSide.toLowerCase()+'Chirp'))chime(null,pitch);
+   if(eligible&&previous.turn!==next.turn&&waited>longWaitMs(next.control)){if(on('longWait'+turnSide))longChirp(pitch)}else if(on(turnSide.toLowerCase()+'Chirp'))chime(null,pitch);
   }
-  if(!previous||previous.key!==next.key)turnStartedAt=Date.now();
+  if(!previous||previous.turn!==next.turn)turnStartedAt=Date.now();
   // The game clock only runs once both sides have made their first move; no ticking before that.
   syncClockTicks(((s?.review_total??s?.ply??0)>=2)?next:{...next,running:false});
   previous=next;
