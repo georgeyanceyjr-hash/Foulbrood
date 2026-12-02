@@ -509,7 +509,10 @@ $('analysisTime').onchange=()=>{rememberThinkingTime();action({action:'insight_t
 function rememberLocalSetup(){try{localStorage.setItem('foulbrood_local_setup',JSON.stringify({players:[$('whitePlayer').value,$('blackPlayer').value],time:$('time').value,variant:$('variant').value}))}catch(e){}}
 function rememberThinkingTime(){try{const mode=state?.mode==='analysis'?(document.body.classList.contains('hb-live')?'live':'analysis'):'play',t=JSON.parse(localStorage.getItem('foulbrood_thinking_times')||'{}');t[mode]=Number($('analysisTime').value);localStorage.setItem('foulbrood_thinking_times',JSON.stringify(t))}catch(e){}}
 for(const id of ['whitePlayer','blackPlayer','time','variant'])$(id).addEventListener('change',rememberLocalSetup);
-$('resetPlay').onclick=()=>{const payload={action:'reset_play'};if(state?.pieces.length||state?.review_total)confirmViewerAction('Clear the game?','This will clear the board and game history.','Clear game',payload);else action(payload)};
+$('resetPlay').onclick=()=>{const payload={action:'reset_play'};
+ // A game still going is only saved when it ends, so clearing it now loses it (games of 0-1 moves are never saved).
+ const unsaved=state?.mode==='play'&&!state.play_finished&&(state.review_total||state.ply||0)>=2;
+ if(state?.pieces.length||state?.review_total)confirmViewerAction('Clear the game?',unsaved?'This game isn’t finished, so it won’t be saved to the Archive. The board and history will be cleared.':'This will clear the board and game history.','Clear game',payload);else action(payload)};
 
 $('analyzePosition').onclick=()=>{if(!state||state.mode!=='play')return;action({action:'open_analysis',ply:state.ply})};
 
