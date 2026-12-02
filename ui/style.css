@@ -1632,3 +1632,6 @@ header .brand h1,header .brand .tagline{white-space:nowrap}
 .eng-free .eng-chips{flex-direction:column;align-items:flex-start}
 
 /* An empty move list stays small; it grows to fill the side panel once there are moves */
+/* Engine Insight is live while its engine works on the board: the same side stripe as the connected bot */
+#engineInsightPanel.is-live{position:relative;box-shadow:inset 6px 0 0 0 var(--hazard)}
+#engineInsightPanel.is-live::before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;background:repeating-linear-gradient(-45deg,var(--hazard) 0 6px,var(--pitch) 6px 12px)}

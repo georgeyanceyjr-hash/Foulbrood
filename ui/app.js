@@ -308,6 +308,8 @@ function render(s){{const k=highlightSection(s)+(highlightsOn(s)?'1':'0');if(k!=
  if(s.hints&&!s.reviewing){const activity=document.createElement('small');if(s.insight_job==='hint'){activity.className='search-activity insight-activity';activity.textContent=`Searching · ${Math.floor(s.search_elapsed||0)}s${hint?.depth?' · Depth '+hint.depth+' complete':''}`;insight.append(activity)}else if(s.search_finished&&s.analysis_ms===0){activity.textContent=hint?.score!=null&&Math.abs(hint.score)>99000?'Search finished: forced result found.':'Search finished: depth limit reached.';insight.append(activity)}}
 
  }
+ {const eng=(s.engines||[]).find(e=>e.id===s.analysis_engine); // live: the engine is working on the board (suggestions on, or Analyze running)
+  $('engineInsightPanel').classList.toggle('is-live',!!eng?.connected&&!s.reviewing&&(!!s.hints||s.insight_job==='hint'))}
  $('analyze').disabled=(s.job==='computer'&&!s.parallel_insight_allowed)||!!s.reviewing;$('stopAnalysis').hidden=true;
  renderSetupControls();$('hints').disabled=!!editorDraft||!!s.reviewing;if(s.reviewing)insight.textContent='Return to the live game for suggestions.';renderHistory();
  syncAutomaticPreview();renderBoard();window.renderGameReview?.(s);window.renderEngines?.(s);window.renderBotThoughts?.(s);const suggestedTitle=!s.game_review&&insight.querySelector(':scope > .insight-move');$('insightSuggestion').hidden=true;if(suggestedTitle){const text=suggestedTitle.textContent;if($('insightSuggestedMove').textContent!==text)$('insightSuggestedMove').textContent=text;suggestedTitle.remove();}$('insightSuggestedMove').disabled=!(s.hints&&canMove()&&s.legal.some(m=>m.move===s.hint?.move&&m.to));if(s.error&&$('toast').dataset.message!==s.error)toast(s.error)
