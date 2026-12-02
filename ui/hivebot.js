@@ -1064,8 +1064,9 @@ window.foulbroodSfx=(()=>{
  const stamp=make('div','fb-stamp'),names=make('div','fb-names'),line=make('div','fb-line'),buttons=make('div','fb-buttons');
  const open=make('button','go','Open in Analysis'),bury=make('button','','Clear game'),close=make('button','','Close');
  buttons.append(open,bury,close);over.append(stamp,names,line,buttons);wrap.append(over);
- let dismissed='',shownKey='';
- const hide=()=>{dismissed=shownKey;over.hidden=true};
+ // A splash closed with Close (or a click beside it) stays closed for that game, on every page and after a restart.
+ let dismissed=new Set(),shownKey='';try{dismissed=new Set(JSON.parse(localStorage.getItem('foulbrood_splash_closed')||'[]'))}catch(e){}
+ const hide=()=>{if(shownKey){dismissed.add(shownKey);try{localStorage.setItem('foulbrood_splash_closed',JSON.stringify([...dismissed].slice(-60)))}catch(e){}}over.hidden=true};
  close.onclick=hide;over.addEventListener('click',e=>{if(e.target===over)hide()});
  open.onclick=()=>{hide();const b=document.getElementById(document.body.classList.contains('hb-live')?'hbToAnalysis':'analyzePosition');if(b)b.click()};
  bury.onclick=()=>{hide();const b=document.getElementById(document.body.classList.contains('hb-live')?'hbClear':'resetPlay');if(b)b.click()};
@@ -1112,9 +1113,9 @@ window.foulbroodSfx=(()=>{
   if(!state||state.progress){over.hidden=true;return}
   const side=['White','Black'],w=state.winner,winName=w==null?'':[state.white,state.black][w],loseName=w==null?'':[state.white,state.black][1-w];
   shownKey=state.key;
-  // stepping back through the moves takes the stamp away; it returns on the last move
-  if((s.ply||0)<(s.review_total||0)){over.hidden=true;if(dismissed===state.key)dismissed='';return}
-  if(dismissed===state.key){over.hidden=true;return}
+  // stepping back through the moves takes the stamp away; it returns on the last move (unless it was closed)
+  if((s.ply||0)<(s.review_total||0)){over.hidden=true;return}
+  if(dismissed.has(state.key)){over.hidden=true;return}
   stamp.textContent={agreed:'HANDSHAKE',queen:'QUEEN DOWN',both:'QUEENS DOWN',repeat:'STANDOFF',resign:'SURRENDER',time:'OUT OF TIME',other:'FLATLINED'}[state.how];
   names.replaceChildren();
   if(w==null){const c=state.how==='both'?'lost':'plain';names.append(span(c,state.white),span('i',state.how==='both'?'and':'vs'),span(c,state.black))}
