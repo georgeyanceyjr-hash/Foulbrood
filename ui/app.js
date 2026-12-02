@@ -757,10 +757,17 @@ $('pasteLink').onclick=()=>pasteInto('gameLink');$('pasteMoves').onclick=()=>pas
  document.addEventListener('pointerdown',e=>{if(settings?.open&&!settings.contains(e.target))settings.open=false});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&settings)settings.open=false});
  try{enabled=document.cookie.split('; ').includes('foulbrood_sound=on')}catch(e){}
- function sync(){button.textContent=enabled?'Sound on':'Sound off';button.setAttribute('aria-pressed',String(enabled));button.title=enabled?'Mute game sounds':'Enable game sounds'}
+ function sync(){
+  // The viewer opens on a new local address each launch, so the browser holds sound back until the first click or key.
+  const held=enabled&&!(context&&context.state==='running');
+  button.textContent=!enabled?'Sound off':held?'Click for sound':'Sound on';button.setAttribute('aria-pressed',String(enabled));button.title=!enabled?'Enable game sounds':held?'The browser starts sound after your first click or key press':'Mute game sounds'}
+ // When the browser lets sound start: relabel the button and pick the ticking clock back up for the turn in progress.
+ let soundLive=false;
+ function liveCheck(){const live=!!(enabled&&context&&context.state==='running');if(live===soundLive)return;soundLive=live;sync();
+  if(live&&typeof state!=='undefined'&&state)try{window.observeHumanTurn?.(serverState||state)}catch(e){}}
  function unlock(){
   if(!enabled)return;
-  try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;if(!context){context=new Audio();master=context.createGain();master.connect(context.destination);gameGain=context.createGain();tickGain=context.createGain();countdownGain=context.createGain();for(const gain of [gameGain,tickGain,countdownGain])gain.connect(master);setVolume();prepareNumbers();}if(context.state==='suspended')context.resume().catch(()=>{})}catch(e){}
+  try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;if(!context){context=new Audio();master=context.createGain();master.connect(context.destination);gameGain=context.createGain();tickGain=context.createGain();countdownGain=context.createGain();for(const gain of [gameGain,tickGain,countdownGain])gain.connect(master);setVolume();prepareNumbers();}if(!context.fbWatched){context.fbWatched=true;context.addEventListener('statechange',liveCheck)}if(context.state==='suspended')context.resume().then(liveCheck).catch(()=>{});setTimeout(liveCheck,0)}catch(e){}
  }
  function stop(){speechPlaying=false;for(const voice of active){try{voice.stop()}catch(e){}}active=[]}
  function clockTick(at=null){
@@ -838,7 +845,7 @@ $('pasteLink').onclick=()=>pasteInto('gameLink');$('pasteMoves').onclick=()=>pas
    voice.onended=()=>{voice.disconnect();gain.disconnect();active=active.filter(v=>v!==voice)};
   }
  }
- button.onclick=()=>{enabled=!enabled;try{document.cookie=`foulbrood_sound=${enabled?'on':'off'}; Max-Age=31536000; Path=/; SameSite=Strict`}catch(e){}sync();if(enabled){unlock();if(context)context.resume().then(chime).catch(()=>{})}else stop()};
+ button.onclick=()=>{enabled=!enabled;soundLive=false;try{document.cookie=`foulbrood_sound=${enabled?'on':'off'}; Max-Age=31536000; Path=/; SameSite=Strict`}catch(e){}sync();if(enabled){unlock();if(context)context.resume().then(chime).catch(()=>{})}else stop()};
  document.addEventListener('pointerdown',unlock,{capture:true});document.addEventListener('keydown',unlock,{capture:true});
  // The extra sound effects (hivebot.js) play through the same output and volume as the game sounds.
  window.foulbroodAudio=()=>enabled&&context&&context.state==='running'&&channels.game.value>0?{context,out:gameGain}:null;
