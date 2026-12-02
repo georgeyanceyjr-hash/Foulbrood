@@ -118,8 +118,8 @@ function renderBoard(){if(!state)return;if(stackInspection&&stackInspection.game
     layer.append(node('path',{d:window.fbTilePath(x,y+2.25,40.25,7),class:'selection-ring',fill:'none','pointer-events':'none'}));
 
     if(state.last_move?.piece===p.id){ // pink outline hugging the rounded tile (face and edge); a placement also gets a dashed ring on the rim, clear of the bug
-     layer.append(node('path',{d:window.fbTilePath(x,y+2.25,40.25,7),fill:'none',stroke:'#d83c8c','stroke-width':3.5,'pointer-events':'none',class:'last-moved'}));
-     if(!state.last_move.from)layer.append(node('path',{d:window.fbTilePath(x,y+2.25,33.6,5),fill:'none',stroke:'#d83c8c','stroke-width':2,'stroke-dasharray':'5 4','pointer-events':'none',class:'last-moved last-moved-inner'}));}
+     layer.append(node('path',{d:window.fbTilePath(x,y+2.25,40.25,7),fill:'none',stroke:lastMoveColor(),'stroke-width':3.5,'pointer-events':'none',class:'last-moved'}));
+     if(!state.last_move.from)layer.append(node('path',{d:window.fbTilePath(x,y+2.25,33.6,5),fill:'none',stroke:lastMoveColor(),'stroke-width':2,'stroke-dasharray':'5 4','pointer-events':'none',class:'last-moved last-moved-inner'}));}
    }
    g.append(layer);
   }
@@ -129,7 +129,7 @@ function renderBoard(){if(!state)return;if(stackInspection&&stackInspection.game
   }
   if(stack.length===1)g.append(node('title',{},stack.map(s=>s.id).join(' → ')+' (bottom to top)'+(state.last_move?.piece===p.id?' · Last moved':'')));g.onkeydown=e=>{if(e.key==='Escape')cancelPendingMove()};board.append(g)
  }
- if(state.last_move?.from){const [x,y]=xy(...state.last_move.from);board.append(node('path',{d:window.fbTilePath(x,y+2.25,39,7),fill:'none',stroke:'#d83c8c','stroke-width':2.5,'stroke-dasharray':'6 5','pointer-events':'none',class:'last-origin'}))}
+ if(state.last_move?.from){const [x,y]=xy(...state.last_move.from);board.append(node('path',{d:window.fbTilePath(x,y+2.25,39,7),fill:'none',stroke:lastMoveColor(),'stroke-width':2.5,'stroke-dasharray':'6 5','pointer-events':'none',class:'last-origin'}))}
  const destinations=new Map();for(const m of eligible)if(m.to)destinations.set(m.to.join(','),m);
  for(const m of destinations.values()){const [x,y]=xy(...m.to);const g=node('g',{class:'destination',role:'button',tabindex:0,'aria-label':`Play ${m.move}${m.actor?' using '+m.actor:''}`});g.append(node('path',{d:window.fbTilePath(x,y,35.5,6)}));g.append(node('title',{},m.move+(m.actor?' · lifted by '+m.actor:'')));g.style.pointerEvents='none';board.append(g)}
  for(const [side,id]of [['w','whiteReserve'],['b','blackReserve']]){const div=$(id);div.replaceChildren();
@@ -149,6 +149,8 @@ function renderRecordedInsight(board,s){
  const thoughts=[null,null];thoughts[record.side]={status:'thinking',ply:s.ply+1,evaluation:record.evaluation};
  renderOpponentInsight(board,{...s,mode:'play',job:'computer',reviewing:false,players:['recorded','recorded'],engine_thoughts:thoughts},s);
 }
+// Last-move marks: pink for a move really played; a step of the engine's line uses the mover's engine colour (gold White, blue Black).
+function lastMoveColor(){const m=state?.last_move;return m?.line?hintColor(String(m.piece||'')[0]==='b'?1:0):'#d83c8c'}
 function hintColor(side){return side===1?'#83bde6':'#d5b675'}
 function drawMovePreview(layer,o){ // one look for every engine preview (analysis hint, opponent/engine thinking, HotFrass, review): gold for White, blue for Black
  const tp=window.fbTilePath,[x,y]=o.to;layer.classList.add('move-preview');layer.style.setProperty('--mp',o.color);
@@ -939,7 +941,7 @@ $('aboutDetails').onclick=async()=>{try{const r=await fetch('/api/action',{metho
  const refit=()=>{try{lastBoardKey='';requestAnimationFrame(()=>renderBoard())}catch(e){}};
  const set=on=>{if(document.body.classList.contains('board-max')===on)return;document.body.classList.toggle('board-max',on);b.setAttribute('aria-pressed',String(on));
   b.title=on?'Back to the normal view (Esc)':'Fill the screen with the board (Esc to come back)';b.setAttribute('aria-label',on?'Back to the normal view':'Fill the screen with the board');
-  try{if(on&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().then(()=>navigator.keyboard?.lock?.(['Escape'])).catch(()=>{});if(!on){try{navigator.keyboard?.unlock?.()}catch(e){}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}catch(e){}
+  try{if(on&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
   refit()};
  window.foulbroodBoardMax=set;
  b.onclick=()=>set(!document.body.classList.contains('board-max'));

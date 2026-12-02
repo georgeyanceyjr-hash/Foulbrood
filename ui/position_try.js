@@ -112,7 +112,7 @@
    line.moves.forEach((m,i)=>{const k='line|'+i,on=ptPreview&&ptPreview.key===k,step=line.steps&&line.steps[i];
     const item=document.createElement('button');item.type='button';item.className='history-move'+(on?' current':'');
     item.title='Show the board after this move of the engine line';item.setAttribute('aria-label',`Engine line, move ${s.ply+i+1}: ${text(m)}`);
-    item.onclick=()=>{if(!step)return;setPreview(on?null:{game,pieces:step.pieces,last_move:step.last_move,key:k})};
+    item.onclick=()=>{if(!step)return;setPreview(on?null:{game,pieces:step.pieces,last_move:step.last_move?{...step.last_move,line:true}:step.last_move,key:k})};
     const number=document.createElement('span');number.className='move-number';number.textContent=`${s.ply+i+1}.`;
     const move=document.createElement('span');move.textContent=text(m);item.append(number,move);
     const r=line.scores&&line.scores[i]!=null?reviewPoint(line.scores[i]):null;

@@ -1738,3 +1738,6 @@ body.board-max .arena>.board-wrap{flex:1 1 auto;height:auto!important;min-height
 body.board-max .fs-controls{display:flex;align-items:center;gap:5px;padding-left:12px;margin-left:2px;border-left:1px solid var(--line)}
 body.board-max .fs-controls button{min-width:40px}
 .fs-controls #fsSound[aria-pressed="true"]{background:var(--hazard);border-color:var(--hazard);color:var(--pitch)}
+/* Engine-line marks on the light board: the deeper gold and blue, as for the engine previews */
+html:not([data-theme="dark"]) .last-moved[stroke="#d5b675"],html:not([data-theme="dark"]) .last-origin[stroke="#d5b675"]{stroke:#c49231}
+html:not([data-theme="dark"]) .last-moved[stroke="#83bde6"],html:not([data-theme="dark"]) .last-origin[stroke="#83bde6"]{stroke:#5ea3d6}
