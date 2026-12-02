@@ -1474,7 +1474,7 @@ label.switch:has(input:disabled){color:var(--muted)}
 .hivebot-panel:has(#hbLight.on){position:relative;box-shadow:inset 6px 0 0 0 var(--hazard)}
 .hivebot-panel:has(#hbLight.on)::before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;background:repeating-linear-gradient(-45deg,var(--hazard) 0 6px,var(--pitch) 6px 12px)}
 #hivebotDetails>summary #hbSummary{display:inline-block;margin-left:2px;padding:3px 7px;border:1px dashed var(--line);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);vertical-align:1px}
-#hivebotDetails>summary #hbLight{display:none}
+#hivebotDetails>summary #hbLight{display:inline-block;margin:0 2px 0 8px;vertical-align:1px} /* the bot's own light: green connected (playing too), red off, yellow connecting */
 #hivebotDetails>summary:has(#hbLight.on) #hbSummary{border:1px solid var(--hazard);background:var(--hazard);color:var(--pitch)}
 #hivebotDetails>summary:has(#hbLight.off) #hbSummary{border:1px solid #e0533c;color:#e0533c}
 #hivebotDetails>summary:has(#hbLight.wait) #hbSummary{border-style:solid;border-color:var(--hazard);color:var(--hazard);animation:engPulse 1.4s ease-in-out infinite}
