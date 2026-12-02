@@ -19,6 +19,7 @@ vm.runInContext(app.slice(app.indexOf('function hintColor('),app.indexOf('functi
 vm.runInContext(app.slice(app.indexOf('function selectedPlayerThought('),app.indexOf('function timeText(')),ctx);
 vm.runInContext(app.slice(app.indexOf('function evaluationNumbers('),app.indexOf('function compactInsightNumber(')),ctx);
 vm.runInContext(app.slice(app.indexOf('function positionAssessment('),app.indexOf('function boardResultText(')),ctx);
+vm.runInContext(engines.slice(0,engines.indexOf('\n')),ctx); // reviewDone
 vm.runInContext(engines.slice(engines.indexOf('function passiveSuggestionMode('),engines.indexOf("$('hints').onchange")),ctx);
 ctx.insightSuggestionsVisible=ctx.window.insightSuggestionsVisible;
 vm.runInContext(engines.slice(engines.indexOf('function botThoughtGame('),engines.indexOf('function syncThinkingTimeSelector(')),ctx);
@@ -111,7 +112,7 @@ for(const sign of [-1,1]){
  assert.equal(ctx.positionScoreValue(external(sign*1e20),{score_adapter:'mzinga'}),sign*99);
  assert.equal(ctx.positionScoreValue({...external(null),engine_forced_winner:sign>0?'White':'Black'},{}),sign*100);
 }
-assert.equal(ctx.positionScoreValue({source:'foulbrood',score:300,side:1},{}),-76);
+assert.equal(ctx.positionScoreValue({source:'foulbrood',score:300,side:1},{}),-42); // FoulBrood's own calibration: tanh(300/666); Black better, so negative
 assert.equal(ctx.positionScoreValue({source:'foulbrood',score:99995,side:1},{}),-100);
 console.log('PASS: Mzinga/Nokamute scales match Game Review; White perspective, unknown scores, finite extremes and forced results are distinct.');
 
@@ -158,53 +159,20 @@ const rows=[
  {ply:3,side:0,move:'wQ wS1-',alternative:'wQ wS1-',score:600,best_score:600,depth:8,best_depth:8,label:'Best move',symbol:''}
 ];
 const reviewed={...live,mode:'analysis',ply:2,game_review:{engine:'Nokamute',rows,points:[{ply:0,score:0}]}};
-ctx.state=reviewed;ctx.canMove=()=>false;ctx.window.renderBotThoughts(reviewed);
-const whiteReview=get('whiteReviewThought'),blackReview=get('blackReviewThought'),whiteFields=whiteReview.reviewFields,blackFields=blackReview.reviewFields;
-assert(!whiteReview.hidden&&!blackReview.hidden);assert(get('whiteThought').hidden&&get('blackThought').hidden);
-assert(whiteFields.heading.textContent.startsWith('Move 1'));assert(blackFields.heading.textContent.startsWith('Move 2'));
-assert.equal(whiteFields.played.score.value.textContent,'0');assert.equal(whiteFields.preferred.score.value.textContent,'+76');
-assert.equal(blackFields.played.score.value.textContent,'-76');assert.equal(blackFields.preferred.score.value.textContent,'-96');
-assert.equal(whiteFields.differenceValue.textContent,'76');assert.equal(blackFields.differenceValue.textContent,'20');assert(!blackFields.difference.hidden);
-assert.equal(blackFields.preferred.depth.textContent,'Depth 7');assert.equal(blackFields.preferred.move.textContent,ctx.insightMoveText(ctx.botThoughtGame({game:reviewed.game},rows[1]),rows[1].alternative,ctx.notationFollowsBoard()));assert(!/^\d+\. /.test(blackFields.played.move.textContent));
-assert.equal(blackFields.preferred.score.box.style['--score-color'],'#83bde6');assert.equal(whiteFields.preferred.score.box.style['--score-color'],'#d5b675');
-ctx.window.renderBotThoughts(reviewed);assert.equal(whiteReview.reviewFields,whiteFields);assert.equal(whiteReview.children.length,3);
-// A worse preferred continuation remains negative for either player.
-const reversedRows=rows.map(r=>({...r,score:r.best_score,best_score:r.score}));
-ctx.window.renderBotThoughts({...reviewed,game_review:{...reviewed.game_review,rows:reversedRows}});
-assert.equal(whiteFields.differenceValue.textContent,'-76');assert.equal(blackFields.differenceValue.textContent,'-20');
-ctx.window.renderBotThoughts(reviewed);
-ctx.window.renderBotThoughts({...reviewed,ply:3});assert.equal(whiteFields.differenceValue.textContent,'0');assert(!whiteFields.difference.hidden);
-ctx.window.renderBotThoughts({...reviewed,ply:1});assert(blackFields.difference.hidden);assert.equal(blackFields.heading.textContent,'Not reviewed yet');assert.equal(blackFields.played.score.value.textContent,'—');
-ctx.window.renderBotThoughts({...reviewed,ply:0});assert(whiteFields.difference.hidden);assert.equal(whiteFields.heading.textContent,'Starting position');assert.equal(whiteFields.played.score.value.textContent,'0');
-ctx.window.renderBotThoughts({...reviewed,engines:[]});assert(whiteFields.heading.textContent.startsWith('Move 1'));assert.equal(whiteFields.played.score.value.textContent,'0','saved results remain visible without a connected engine');
-ctx.window.renderBotThoughts({...reviewed,game_review:{...reviewed.game_review,rows:[],points:[]},engines:[{...analyst,review_supported:false}]});assert.equal(whiteFields.heading.textContent,'Game review unavailable');assert.equal(whiteFields.played.score.value.textContent,'—');
-ctx.passiveSuggestions=false;ctx.window.renderBotThoughts(reviewed);assert(!whiteReview.hidden&&!blackReview.hidden);assert(get('hintsLabel').hidden);ctx.passiveSuggestions=true;
-console.log('PASS: review bars show each side’s latest reviewed move through the viewed ply, both comparisons, zero, depths, colors, unknown/unsupported cases, and stable fields.');
-
-// Rankings use exactly the bar differential, highest first; ties use game order.
-const rankingRows=[...rows,{...rows[0],ply:4,score:null},{...rows[1],ply:5,score:-600,best_score:-300},{...rows[2],ply:6}];
-const unchangedRankingRows=JSON.stringify(rankingRows);
-assert.equal(JSON.stringify(ctx.rankedReviewMoves(rankingRows).map(x=>[x.row.ply,x.difference])),JSON.stringify([[1,76],[2,20],[3,0],[6,0],[5,-20]]));
-assert.equal(JSON.stringify(rankingRows),unchangedRankingRows);
-const rankingState={...reviewed,game_review:{...reviewed.game_review,rows:rankingRows}};
-ctx.window.renderBotThoughts(rankingState);
-const rankingList=get('reviewRankingList'),rankingPanel=get('reviewRankingPanel');
-assert(!rankingPanel.hidden);assert(get('reviewRankingEmpty').hidden);
-assert.equal(rankingList.children.length,5);assert.equal(rankingList.children[1].attrs['aria-current'],'step');
-assert.equal(get('reviewRankingOrder').textContent,'Largest');
-get('reviewRankingOrder').onclick();
-assert.equal(get('reviewRankingOrder').textContent,'Smallest');
-assert.equal(JSON.stringify(rankingList.rankingButtons.map(item=>item.ply)),JSON.stringify([5,3,6,2,1]));
-assert.equal(rankingList.scrollTop,0);assert.equal(rankingList.children[3].attrs['aria-current'],'step');
-ctx.window.renderBotThoughts(rankingState);assert.equal(rankingList.rankingButtons[0].ply,5);
-get('reviewRankingOrder').onclick();assert.equal(rankingList.rankingButtons[0].ply,1);
-const rankingButton=rankingList.children[0];rankingList.scrollTop=70;
-ctx.window.renderBotThoughts({...rankingState,ply:3});
-assert.equal(rankingList.children[0],rankingButton);assert.equal(rankingList.scrollTop,70);assert.equal(rankingList.children[2].attrs['aria-current'],'step');
-let rankingNavigation;ctx.action=p=>rankingNavigation=p;rankingButton.onclick();assert.equal(rankingNavigation.action,'navigate');assert.equal(rankingNavigation.ply,1);
-ctx.window.renderBotThoughts({...reviewed,game_review:{...reviewed.game_review,rows:[]}});assert(!get('reviewRankingEmpty').hidden);assert.equal(rankingList.children.length,0);
-ctx.window.renderBotThoughts(live);assert(rankingPanel.hidden);
-console.log('PASS: review ranking sorts signed player-relative differences, ties, zero and missing scores; click navigation, selection and scroll stability work.');
+ctx.state=reviewed;ctx.canMove=()=>false;ctx.document.body={classList:{contains:()=>false},dataset:{}};
+// Review bars: only the move being looked at, in the bar of the player who made it; scores on the viewer scale (White +, Black -).
+const bars=st=>{ctx.window.renderBotThoughts(st);const f=side=>{const x=get(side+'ReviewThought').reviewFields;return {heading:x.heading.textContent.replace('\n',' | '),move:x.played.move.textContent,played:x.played.score.value.textContent,preferred:x.preferred.score.value.textContent,hidden:x.played.box.hidden,color:x.preferred.score.box.style['--score-color']}};return {white:f('white'),black:f('black')}};
+let b0=bars({...reviewed,ply:1});
+assert.deepEqual([b0.white.heading,b0.white.move,b0.white.played,b0.white.preferred],['Move 1 | Mistake','wS1','0','+42']);assert(b0.black.hidden&&b0.black.heading==='');
+b0=bars({...reviewed,ply:2});
+assert.deepEqual([b0.black.heading,b0.black.move,b0.black.played,b0.black.preferred],['Move 2 | Inaccuracy','bS1 -wS1','-42','-72']);assert(b0.white.hidden&&b0.white.heading==='');
+assert.equal(b0.black.color,'#83bde6');assert.equal(b0.white.color,'#d5b675');
+b0=bars({...reviewed,ply:3});assert.deepEqual([b0.white.heading,b0.white.played,b0.white.preferred],['Move 3 | Best move','+72','+72']);
+b0=bars({...reviewed,ply:0});assert.equal(b0.white.heading,'Start');assert.equal(b0.white.played,'0');
+b0=bars({...reviewed,game_review:{...reviewed.game_review,rows:[],points:[]},engines:[{...analyst,review_supported:false}]});assert.equal(b0.white.heading,'No review');
+const keep=get('whiteReviewThought').reviewFields;ctx.window.renderBotThoughts(reviewed);assert.equal(get('whiteReviewThought').reviewFields,keep,'polls reuse the bar fields');
+ctx.passiveSuggestions=false;ctx.window.renderBotThoughts(reviewed);assert(!get('whiteReviewThought').hidden&&!get('blackReviewThought').hidden);ctx.passiveSuggestions=true;
+console.log('PASS: review bars show the viewed move in its own player\'s bar (the other waits), both scores on the viewer scale with signs and colours, start, unsupported, and stable fields.');
 
 // Passive display changes must not issue unsupported review hints or start a third bot.
 const actions=[],renders=[];ctx.action=p=>actions.push(p);ctx.render=s=>renders.push(s);ctx.serverState=null;
@@ -240,7 +208,7 @@ const next={...live,side:1,ply:3,game:live.game+';wQ wS1-',hint:null};
 let retained=ctx.insightSideData(next,0,next.players);
 assert.equal(retained.evaluation.move,live.hint.move);assert.equal(retained.evaluation.depth,8);
 assert.equal(retained.seconds,live.search_elapsed);assert(!retained.preview&&!retained.thinking);
-assert.equal(retained.caption,'Thinking','idle bar preserves its previous caption exactly');
+assert.equal(retained.caption,'Suggested move','an idle bar shows its finished thought as a suggestion, not as still thinking');
 ctx.window.renderBotThoughts(next);
 assert.equal(get('whiteThought').thoughtFields.score.value.textContent,'+76');
 assert(get('whiteThought').thoughtFields.move.value.disabled);

@@ -23,7 +23,7 @@ def classify(best, played, same_move=False, best_depth=None, played_depth=None):
     uneven=best_depth is not None and played_depth is not None and best_depth!=played_depth and not mate(best) and not mate(played)
     if loss>=46:return 'Blunder','??'
     if loss>=24:return 'Mistake','?'
-    if loss>=10:return ('Uncertain','') if uneven else ('Inaccuracy','?!')
+    if loss>=9.9:return ('Uncertain','') if uneven else ('Inaccuracy','?!')  # raw 60 in a close game is 100*tanh(0.1) = 9.97
     return 'No clear error',''
 
 def white_score(result):

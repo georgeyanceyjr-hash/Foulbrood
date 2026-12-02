@@ -43,14 +43,17 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(self.app.review.points,points)
             self.assertEqual(self.app.review.status,'complete')
 
-    def test_leaving_running_review_keeps_finished_rows_but_stops_work(self):
+    def test_leaving_running_review_keeps_it_running_in_the_background(self):
+        # Leaving the review page does not stop a running review: it carries on (own engine process)
+        # and is picked up again, with its progress, on coming back.
         self.app.command(dict(action='review_enter'));review=self.app.review
         review.status='running';review.rows=[{'ply':1}];generation=review.generation
         self.app.command(dict(action='review_exit'))
-        self.assertGreater(review.generation,generation)
+        self.assertEqual(review.generation,generation);self.assertEqual(review.status,'running')
         self.app.command(dict(action='review_enter'))
         self.assertIs(self.app.review,review)
-        self.assertEqual(review.status,'stopped');self.assertEqual(review.rows,[{'ply':1}])
+        self.assertEqual(review.status,'running');self.assertEqual(review.rows,[{'ply':1}])
+        review.stop()
 
     def test_different_game_does_not_reuse_saved_review(self):
         self.app.command(dict(action='review_enter'));review=self.app.review

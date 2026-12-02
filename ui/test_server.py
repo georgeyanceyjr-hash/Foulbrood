@@ -9,8 +9,10 @@ from server import App, Clock, TIMES, ROOT, snapshot, match_budget_ms
 
 class ClockTests(unittest.TestCase):
     def test_five_controls_and_increment_only_after_completion(self):
-        self.assertEqual(list(TIMES),['1+2','3+3','5+4','10+10','20+20'])
-        for initial,increment in TIMES.values():
+        self.assertEqual(list(TIMES),['1+2','3+3','5+4','10+10','20+20','untimed'])
+        self.assertEqual(TIMES['untimed'],(None,0))  # No time control: no clock at all
+        for control,(initial,increment) in TIMES.items():
+            if initial is None:continue
             now=[0.0];c=Clock(initial,increment,lambda:now[0]);c.start(0)
             now[0]=3;self.assertEqual(c.values(),[initial-3,initial])
             self.assertTrue(c.commit());self.assertEqual(c.remaining,[initial-3+increment,initial])
@@ -320,7 +322,7 @@ class BoardTests(unittest.TestCase):
         self.new(['Computer','Computer']);self.app.book_enabled=False
         self.app.launch_search('computer',5000)
         thought=self.app.view()['engine_thoughts'][0]
-        self.assertEqual(thought['engine'],'FoulBrood');self.assertEqual(thought['status'],'thinking')
+        self.assertEqual(thought['engine'],'Foulbrood Legacy (bundled)');self.assertEqual(thought['status'],'thinking')  # the built-in fallback engine's name
         self.assertEqual(thought['ply'],1);self.assertGreaterEqual(thought['elapsed'],0)
         proc=self.app.process
         self.app.command(dict(action='insight_time',milliseconds=2000))

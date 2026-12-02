@@ -36,8 +36,11 @@ class HivegameTests(unittest.TestCase):
                 with self.assertRaises(ValueError):fetch_game(u)
             opener.assert_not_called()
     def test_unfinished_mismatched_and_incomplete(self):
+        # A game still being played opens as it stands (result *); one claiming both unfinished and a result is refused.
+        d=game();d['finished']=False;d['game_status']='InProgress'
+        text=pgn_from_page(page(d),ID);self.assertEqual(len(read_export(text)[1]),33);self.assertIn('[Result "*"]',text)
         d=game();d['finished']=False
-        with self.assertRaisesRegex(ValueError,'still in progress'):pgn_from_page(page(d),ID)
+        with self.assertRaisesRegex(ValueError,'inconsistent completion'):pgn_from_page(page(d),ID)
         with self.assertRaises(ValueError):pgn_from_page(page(game()),'anotherGame')
         d=game();d['turn']=34
         with self.assertRaisesRegex(ValueError,'incomplete'):pgn_from_page(page(d),ID)
