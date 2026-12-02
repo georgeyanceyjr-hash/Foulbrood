@@ -759,6 +759,9 @@ $('pasteLink').onclick=()=>pasteInto('gameLink');$('pasteMoves').onclick=()=>pas
  function sync(){
   // The button just says Sound on / Sound off. (The browser still holds sound back until the first click or key after a launch; that starts it quietly.)
   button.textContent=enabled?'Sound on':'Sound off';button.setAttribute('aria-pressed',String(enabled));button.title=enabled?'Mute game sounds':'Enable game sounds'}
+ // Hold the button at the wider label's width so Sound on / Sound off never shifts the header.
+ function holdWidth(){if(!button.style||!button.getBoundingClientRect)return;const was=button.textContent;let w=0;button.style.minWidth='';for(const t of['Sound on','Sound off']){button.textContent=t;w=Math.max(w,button.getBoundingClientRect().width)}button.textContent=was;if(w)button.style.minWidth=Math.ceil(w)+'px'}
+ holdWidth();document.fonts?.ready?.then(holdWidth);
  // When the browser lets sound start: relabel the button and pick the ticking clock back up for the turn in progress.
  let soundLive=false;
  function liveCheck(){const live=!!(enabled&&context&&context.state==='running');if(live===soundLive)return;soundLive=live;sync();
