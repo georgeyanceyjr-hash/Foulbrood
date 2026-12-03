@@ -1254,6 +1254,17 @@ def main():
                     payload['checked_entry']=inspect_engine(entry['path'])
                 if payload.get('action')=='engine_add':
                     payload={'action':'engine_add','entry':inspect_engine(payload.get('path',''))}
+                if payload.get('action')=='tv_list':
+                    import hivetv  # the Online page's Live games panel: hivegame.com's public feed, read-only
+                    hivetv.FEED.touch();self.send(200,json.dumps(hivetv.FEED.view()).encode());return
+                if payload.get('action')=='tv_load':
+                    import hivetv
+                    from hivegame import pgn_from_data
+                    with app.lock:warning=app.review_clear_warning(dict(payload,action='load'))
+                    if warning and payload.get('confirm_review_clear') is not True:
+                        self.send(200,json.dumps(dict(review_confirmation=warning)).encode());return
+                    gid=str(payload.get('id',''))
+                    payload={'action':'load','text':pgn_from_data(hivetv.FEED.game(gid),gid),'filename':'hivegame.pgn','confirm_review_clear':payload.get('confirm_review_clear')}
                 if payload.get('action')=='load_link':
                     with app.lock:warning=app.review_clear_warning(dict(payload,action='load'))
                     if warning and payload.get('confirm_review_clear') is not True:

@@ -8,6 +8,53 @@
  const keepCleared=v=>{cleared=v;try{v?localStorage.setItem('foulbrood_live_cleared',v):localStorage.removeItem('foulbrood_live_cleared')}catch(e){}};
  const setCleared=v=>{keepCleared(v);clearedAt=Date.now();try{post({action:'hivebot_cleared',id:v||''}).catch(()=>{})}catch(e){}};
  let bot=null,shown={id:null,turn:-1},starting=false,timer=null,clockCard=null,clockFetched=0;
+
+ // Live games on hivegame.com (its public feed, as on its home page): click one to watch it on the Online board.
+ // The bot's own game always comes first: watching stops when the bot starts a game.
+ const tv={view:null,watching:null,card:null,fetched:0,asking:false};
+ const watchCard=()=>tv.watching&&tv.card&&tv.card.id===tv.watching&&!(bot&&bot.current)?tv.card:null;
+ const stopWatching=()=>{if(!tv.watching)return;tv.watching=null;tv.card=null;drawTv()};
+ const tvCard=g=>({tv:true,id:g.id,turn:g.turn,white:g.white.name,black:g.black.name,timed:g.timed,white_left:g.white_left,black_left:g.black_left,clock_age:0,finished:g.finished,result:g.result,url:'https://hivegame.com/game/'+g.id});
+ const drawTv=()=>{
+  const list=el('tvList'),note=el('tvNote');if(!list)return;
+  const v=tv.view,games=(v&&v.games)||[],busyBot=!!(bot&&bot.current);
+  el('tvCount').textContent=games.filter(g=>!g.finished).length||'';
+  note.textContent=!v?'':busyBot?'Your bot is playing: its game is on the board.':v.state==='connecting'&&!games.length?'Connecting to hivegame.com…':v.state==='retrying'&&!games.length?"Can't reach hivegame.com. Trying again…":!games.length?'No live games right now.':'';
+  note.hidden=!note.textContent;
+  const key=JSON.stringify([games.map(g=>[g.id,g.turn,g.finished,g.result,g.white,g.black]),tv.watching,busyBot]);if(list.dataset.key===key)return;list.dataset.key=key;
+  list.replaceChildren();
+  for(const g of games){
+   const b=document.createElement('button');b.type='button';b.className='tv-game';b.disabled=busyBot;
+   const on=tv.watching===g.id;b.classList.toggle('watching',on);b.classList.toggle('done',g.finished);b.setAttribute('aria-pressed',String(on));
+   const who=p=>`${p.name}${p.rating?' '+p.rating:''}`;
+   const top=document.createElement('span');top.className='tv-players';top.textContent=`${who(g.white)} – ${who(g.black)}`;
+   const sub=document.createElement('span');sub.className='tv-meta';sub.textContent=[g.time,g.rated?'rated':null,g.finished?(g.result||'finished'):`move ${g.turn+1}`,on?'watching':null].filter(Boolean).join(' · ');
+   b.append(top,sub);b.title=on?'Stop following this game':'Watch this game on the board';
+   b.onclick=()=>watch(on?null:g.id);list.append(b);
+  }
+ };
+ const watch=async id=>{
+  if(!id){stopWatching();return}
+  if(bot&&bot.current)return;
+  const g=((tv.view&&tv.view.games)||[]).find(x=>x.id===id);if(!g)return;
+  tv.watching=id;tv.card=tvCard(g);tv.fetched=Date.now();drawTv();
+  shown={id:null,turn:-1};await showOnBoard(tv.card);clockCard=tv.card;clockFetched=tv.fetched;drawClocks();
+  if(typeof toast==='function')toast(`Watching ${g.white.name} – ${g.black.name}`);
+ };
+ const pollTv=async()=>{
+  if(tv.asking||!liveOn()||document.visibilityState!=='visible'||!el('tvPanel')||el('tvPanel').classList.contains('hb-folded')&&!tv.watching)return;
+  tv.asking=true;
+  try{
+   tv.view=await post({action:'tv_list'});
+   if(tv.watching){
+    const g=(tv.view.games||[]).find(x=>x.id===tv.watching);
+    if(g){tv.card=tvCard(g);tv.fetched=Date.now();if(watchCard()){clockCard=tv.card;clockFetched=tv.fetched;if(g.turn!==shown.turn||shown.id!==g.id)await showOnBoard(tv.card)}}
+    else if(tv.card&&!tv.card.finished){tv.card=Object.assign({},tv.card,{finished:true})} // dropped from the feed: leave the last position on the board
+   }
+   drawTv();
+  }catch(e){}finally{tv.asking=false}
+ };
+ setInterval(pollTv,2500);
  const post=async payload=>{
   const r=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json','X-Board-Token':window.BOARD_TOKEN},body:JSON.stringify(payload)});
   const data=await r.json();if(!r.ok)throw Error(data.error||'The bot did not answer.');return data;
@@ -41,6 +88,7 @@
   el('liveTab').classList.toggle('active',on&&!document.body.classList.contains('history-open'));
   if(on||document.body.classList.contains('history-open'))el('analysisTab').classList.remove('active');
   el('hivebotPanel').hidden=!on;el('hbChallengesPanel').hidden=!on||el('hbChallenges').hidden;
+  {const t=el('tvPanel');if(t)t.hidden=!on}
  };
  const setLive=v=>{live=v;try{localStorage.setItem('foulbrood_live_tab',v?'1':'0')}catch(e){}};
  // Leaving Analysis while a game is in review: remember it, so coming back goes straight to that review again.
@@ -124,7 +172,7 @@
   shown={id:g.id,turn:g.turn};
   if(have)return;
   if(g.finished&&/^Aborted/.test(g.result||''))return; // an aborted game has no record on hivegame.com to load
-  try{await action({action:'load_link',url:g.url,confirm_review_clear:true});try{if(typeof state!=='undefined'&&state)window.foulbroodLinkSeen?.(state.review_game||state.game,g.url)}catch(e){}if(back!=null)await whenFree(()=>action({action:'navigate',ply:back}))}catch(e){}
+  try{await action(g.tv?{action:'tv_load',id:g.id,confirm_review_clear:true}:{action:'load_link',url:g.url,confirm_review_clear:true});try{if(typeof state!=='undefined'&&state)window.foulbroodLinkSeen?.(state.review_game||state.game,g.url)}catch(e){}if(back!=null)await whenFree(()=>action({action:'navigate',ply:back}))}catch(e){}
  };
  // Clocks tick locally between status updates.
  const fmt=t=>{if(t==null||!Number.isFinite(t))return '—';t=Math.max(0,t);const m=Math.floor(t/60),sec=Math.floor(t%60);return (m<10?'0':'')+m+':'+(sec<10?'0':'')+sec};
@@ -360,7 +408,8 @@
   // Same button as on the Play page: take what is on the Live board over to Analysis.
   el('hbToAnalysis').hidden=false;{const some=typeof state!=='undefined'&&state&&hasGame(state.game);el('hbClear').disabled=!!g||!some;el('hbToAnalysis').disabled=!some} // nothing to clear mid-game, nothing to open or clear on an empty board
   el('hbToAnalysis').textContent='Open in Analysis';
-  clockCard=card||null;clockFetched=Date.now();drawClocks();drawThought(card);
+  if(g)stopWatching();
+  clockCard=watchCard()||card||null;clockFetched=watchCard()?tv.fetched:Date.now();drawClocks();drawThought(watchCard()?null:card);
   if(connected){
    {const real=!!bot.direct,box=el('hbAuto');if(box.checked!==real&&Date.now()-(render.autoAt||0)>4000)box.checked=real}
    if(Date.now()-(render.autoAt||0)>4000)for(const [id,k] of [['hbDirectMin','direct_min'],['hbDirectMax','direct_max']]){const v=Array.isArray(bot[k])?bot[k].join('+'):null;if(v&&[...el(id).options].some(o=>o.value===v)&&el(id).value!==v)el(id).value=v}
@@ -379,7 +428,7 @@
   if(card&&!card.finished&&cleared&&cleared===card.id)setCleared(null); // only the cleared game itself coming back to life undoes the clear: a new game that is then aborted or refused must not bring the old cleared game back
   // Playing by hand: after our own move the board is already right, so it is not reloaded from the site.
   if(bot.manual&&card&&card.id===shown.id&&card.turn!==shown.turn&&typeof state!=='undefined'&&state&&(state.review_total||0)===card.turn&&(state.ply||0)===card.turn)shown={id:card.id,turn:card.turn};
-  if(liveOn()&&el('hbFollow').checked&&card&&cleared!==card.id&&(card.id!==shown.id||card.turn!==shown.turn))showOnBoard(card);
+  if(liveOn()&&el('hbFollow').checked&&card&&!watchCard()&&cleared!==card.id&&(card.id!==shown.id||card.turn!==shown.turn))showOnBoard(card);
   try{handPanel(connected)}catch(e){}
   try{if(typeof state!=='undefined'&&state){drawNativeStrip(state);drawNativePreview(state);drawIdentity(state)}}catch(e){}
   try{feedSounds()}catch(e){}
@@ -589,8 +638,8 @@
 
  const toAnalysis=async()=>{
   const card=bot&&(bot.current||[...(bot.games||[])].reverse().find(realGame));
-  if(card&&cleared!==card.id&&(card.id!==shown.id||card.turn!==shown.turn))await showOnBoard(card);
-  stash(null);botBoard(false); // the Live game now is the Analysis game
+  if(card&&!watchCard()&&cleared!==card.id&&(card.id!==shown.id||card.turn!==shown.turn))await showOnBoard(card);
+  stopWatching();stash(null);botBoard(false); // the Live game now is the Analysis game
   setLive(false);fixTabs();render();
   if(typeof window.render==='function'&&typeof serverState!=='undefined'&&serverState)window.render(serverState);
  };
@@ -649,6 +698,7 @@
  el('hivebotDetails').addEventListener('toggle',()=>{refresh();schedule()});
  el('hbPassword').addEventListener('keydown',e=>{if(e.key==='Enter')el('hbStart').click()});
  setTimeout(()=>{refresh().then(()=>{if(bot&&bot.running)el('hivebotDetails').open=true;schedule()})},600);
+ {const c=el('hbClear').onclick;el('hbClear').onclick=e=>{if(watchCard())stopWatching();return c&&c(e)}}
 })();
 
 // ---- History tab: every game played, played by the bot, or imported, saved automatically ----

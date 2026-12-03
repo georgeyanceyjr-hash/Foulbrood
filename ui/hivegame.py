@@ -56,41 +56,46 @@ def pgn_from_page(page, game_id):
                 continue
             if not isinstance(data, dict) or data.get('game_id') != game_id:
                 continue
-            finished = data.get('finished')
-            status = data.get('game_status')
-            if type(finished) is not bool:
-                raise ValueError('The game link has no clear completion status.')
-            if not finished and status not in ('InProgress', 'NotStarted'):
-                raise ValueError('The game link has an inconsistent completion status.')
-            history = data.get('history')
-            if (not isinstance(history, list) or len(history) > 10000
-                    or type(data.get('turn')) is not int or data['turn'] != len(history)):
-                raise ValueError('The game link contains incomplete move history.')
-            moves = []
-            for pair in history:
-                if (not isinstance(pair, list) or len(pair) != 2
-                        or not all(isinstance(x, str) for x in pair)):
-                    raise ValueError('The game link contains an invalid move.')
-                moves.append(' '.join(pair).strip())
-            result = status.get('Finished') if isinstance(status, dict) else None
-            result = ('*' if not finished else 'Draw' if result == 'Draw' else
-                      {'White': 'WhiteWins', 'Black': 'BlackWins'}.get(
-                          result.get('Winner') if isinstance(result, dict) else None))
-            if result is None:
-                raise ValueError('This finished game has no recognized result.')
-            def name(side):
-                player = data.get(side + '_player')
-                value = player.get('username') if isinstance(player, dict) else None
-                if not isinstance(value, str) or not value.strip(): return side.title()
-                return re.sub(r'[\x00-\x1f\x7f"\\]', '', value).strip()[:100]
-            tags = {'GameType': variant(data.get('game_type')), 'Site': 'https://hivegame.com/game/' + game_id,
-                    'White': name('white'), 'Black': name('black'), 'Result': result}
-            if not finished: tags['FoulBroodSnapshot'] = 'InProgress'
-            pgn = '\n'.join('[%s "%s"]' % item for item in tags.items()) + '\n\n'
-            pgn += '\n'.join(f'{i}. {m}' for i, m in enumerate(moves, 1)) + '\n' + result
-            read_export(pgn, 'game.pgn')  # Validate notation before replay.
-            return pgn
+            return pgn_from_data(data, game_id)
     raise ValueError('Could not read this game link. Check the link, or import its PGN/JSON download instead.')
+
+
+def pgn_from_data(data, game_id):
+    """A hivegame.com game record (page snapshot or the live feed) as PGN."""
+    finished = data.get('finished')
+    status = data.get('game_status')
+    if type(finished) is not bool:
+        raise ValueError('The game link has no clear completion status.')
+    if not finished and status not in ('InProgress', 'NotStarted'):
+        raise ValueError('The game link has an inconsistent completion status.')
+    history = data.get('history')
+    if (not isinstance(history, list) or len(history) > 10000
+            or type(data.get('turn')) is not int or data['turn'] != len(history)):
+        raise ValueError('The game link contains incomplete move history.')
+    moves = []
+    for pair in history:
+        if (not isinstance(pair, list) or len(pair) != 2
+                or not all(isinstance(x, str) for x in pair)):
+            raise ValueError('The game link contains an invalid move.')
+        moves.append(' '.join(pair).strip())
+    result = status.get('Finished') if isinstance(status, dict) else None
+    result = ('*' if not finished else 'Draw' if result == 'Draw' else
+              {'White': 'WhiteWins', 'Black': 'BlackWins'}.get(
+                  result.get('Winner') if isinstance(result, dict) else None))
+    if result is None:
+        raise ValueError('This finished game has no recognized result.')
+    def name(side):
+        player = data.get(side + '_player')
+        value = player.get('username') if isinstance(player, dict) else None
+        if not isinstance(value, str) or not value.strip(): return side.title()
+        return re.sub(r'[\x00-\x1f\x7f"\\]', '', value).strip()[:100]
+    tags = {'GameType': variant(data.get('game_type')), 'Site': 'https://hivegame.com/game/' + game_id,
+            'White': name('white'), 'Black': name('black'), 'Result': result}
+    if not finished: tags['FoulBroodSnapshot'] = 'InProgress'
+    pgn = '\n'.join('[%s "%s"]' % item for item in tags.items()) + '\n\n'
+    pgn += '\n'.join(f'{i}. {m}' for i, m in enumerate(moves, 1)) + '\n' + result
+    read_export(pgn, 'game.pgn')  # Validate notation before replay.
+    return pgn
 
 
 class NoRedirect(HTTPRedirectHandler):
