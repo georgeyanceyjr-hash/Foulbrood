@@ -665,7 +665,7 @@
 
  const toAnalysis=async()=>{
   const card=bot&&(bot.current||[...(bot.games||[])].reverse().find(realGame));
-  if(card&&!watchCard()&&cleared!==card.id&&(card.id!==shown.id||card.turn!==shown.turn))await showOnBoard(card);
+  if(card&&!watchCard()&&onlineMode!=='watch'&&cleared!==card.id&&(card.id!==shown.id||card.turn!==shown.turn))await showOnBoard(card);
   stopWatching();stash(null);botBoard(false); // the Live game now is the Analysis game
   setLive(false);fixTabs();render();
   if(typeof window.render==='function'&&typeof serverState!=='undefined'&&serverState)window.render(serverState);
@@ -728,6 +728,16 @@
  {const c=el('hbClear').onclick;el('hbClear').onclick=e=>{if(watchCard())stopWatching();return c&&c(e)}}
  el('onlineModeBot').onclick=()=>setOnlineMode('bot');el('onlineModeWatch').onclick=()=>setOnlineMode('watch');
  setOnlineMode(onlineMode);setInterval(drawOnlineModes,1000);
+ // Watch: Save to Archive / Open in Analysis / Clear game for the game on the board.
+ {const has=()=>typeof state!=='undefined'&&state&&state.mode==='analysis'&&hasGame(state.game);
+  setInterval(()=>{const h=has();for(const id of ['tvSave','tvToAnalysis','tvClear'])el(id).disabled=!h},700);
+  el('tvSave').onclick=async()=>{if(!has())return;const names=state.player_names||[],g=tv.card||{};
+   const res={WhiteWins:'White won',BlackWins:'Black won',Draw:'Draw'}[state.completed_state]||'In progress';
+   try{await post({action:'library_save',game:state.review_game||state.game,white:names[0]||g.white||'',black:names[1]||g.black||'',result:res,source:'Watched',
+     url:g.id?'https://hivegame.com/game/'+g.id:'',note:g.id?'Watched on hivegame.com':''});if(typeof toast==='function')toast('Saved to the Archive')}
+   catch(e){if(typeof toast==='function')toast(e.message||'Could not save the game')}};
+  el('tvToAnalysis').onclick=()=>{if(has())el('hbToAnalysis').click()};
+  el('tvClear').onclick=()=>{if(!has())return;ask('Clear the game?','This will clear the board and the game history. Continue?','Clear game',async()=>{stopWatching();await clearBoard()})};}
 })();
 
 // ---- History tab: every game played, played by the bot, or imported, saved automatically ----
@@ -982,7 +992,8 @@
   // Not the bot's game being played (the Online board loads it on every move; it is kept when it ends), and only the
   // window being looked at saves (another open window would save each of those loads as a new game).
   const liveLoad=bot&&bot.current&&!bot.current.finished&&/^(InProgress|NotStarted)$/.test(s.completed_state||'')&&(s.player_names||[]).some(n=>n&&bot.user&&String(n).toLowerCase()===String(bot.user).toLowerCase());
-  if(s.import_info&&!/^Set-up position/.test(s.import_info)&&importKey!==lastImport&&s.ply===s.review_total&&!liveLoad&&document.visibilityState==='visible'){
+  const watched=document.body.classList.contains('online-watch')&&document.body.classList.contains('hb-live'); // watched games are saved only with Save to Archive
+  if(s.import_info&&!/^Set-up position/.test(s.import_info)&&importKey!==lastImport&&s.ply===s.review_total&&!liveLoad&&!watched&&document.visibilityState==='visible'){
    lastImport=importKey;
    save({game:s.review_game,white:names[0]||'',black:names[1]||'',result:outcome(s),source:'Imported',note:String(s.import_info).slice(0,150)});
   }
