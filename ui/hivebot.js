@@ -17,7 +17,7 @@
  const tvCard=g=>({tv:true,id:g.id,turn:g.turn,white:g.white.name,black:g.black.name,timed:g.timed,white_left:g.white_left,black_left:g.black_left,clock_age:0,finished:g.finished,result:g.result,url:'https://hivegame.com/game/'+g.id});
  const drawTv=()=>{
   const list=el('tvList'),note=el('tvNote');if(!list)return;
-  {const r=el('hbInsightRow');if(r){if(onlineMode==='watch')r.hidden=false;const t=[...r.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(t)t.textContent=onlineMode==='watch'?'Engine insight on both players':'Engine insight on the opponent'}}
+  {const r=el('hbInsightRow');if(r){if(liveOn())r.hidden=false;const t=[...r.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(t)t.textContent=onlineMode==='watch'?'Engine insight on both players':'Engine insight on the opponent'}}
   const v=tv.view,games=(v&&v.games)||[],busyBot=!!(bot&&bot.current);
   el('tvCount').textContent=games.filter(g=>!g.finished).length||'';
   note.textContent=!v?'':busyBot?'Your bot is playing: its game is on the board.':v.state==='connecting'&&!games.length?'Connecting to hivegame.com…':v.state==='retrying'&&!games.length?"Can't reach hivegame.com. Trying again…":!games.length?'No live games right now.':'';
@@ -52,7 +52,7 @@
   drawOnlineModes();drawTv();if(m==='watch'&&tv.view===null)pollTv();
  };
  const drawOnlineModes=()=>{
-  const box=el('onlineModes');if(!box)return;box.hidden=!liveOn();
+  const box=el('onlineModes');if(!box)return;box.hidden=!liveOn();{const r=el('hbInsightRow');if(r)r.hidden=!liveOn()}
   const busyBot=!!(bot&&bot.current);
   el('onlineModeBot').setAttribute('aria-pressed',String(onlineMode==='bot'));el('onlineModeWatch').setAttribute('aria-pressed',String(onlineMode==='watch'));
   el('onlineModeWatch').disabled=busyBot;el('onlineModeWatch').title=busyBot?'Your bot is playing a game: its game has the board':'Watch the games being played on hivegame.com right now';
@@ -319,7 +319,7 @@
   if('open_all' in bot&&document.activeElement!==el('hbOpenAll')&&Date.now()-(render.openAllAt||0)>3000)el('hbOpenAll').checked=!!bot.open_all;
   el('hbOTime').disabled=el('hbOpenAll').checked; // every standard time control is already up
   el('hbResignRow').hidden=!connected||!('resign_lost' in bot);if(document.activeElement!==el('hbResignLost'))el('hbResignLost').checked=!!bot.resign_lost;
-  el('hbInsightRow').hidden=!(connected||onlineMode==='watch');el('hbHandRow').hidden=!card; // the insight switch also for a watched game (no login needed)
+  el('hbInsightRow').hidden=!liveOn(); // always there on Online, so it can be set before a gameel('hbHandRow').hidden=!card; // the insight switch also for a watched game (no login needed)
   {const box=el('hbBoardActions');const show=!!(on&&card&&document.body.classList.contains('hb-live'));if(box.hidden===show)box.hidden=!show; // play by hand: the same buttons as on the Local page
    el('hbTakeback').disabled=!(card&&!card.finished&&(card.turn||0)>0);el('hbDrawOffer').disabled=!(card&&!card.finished);el('hbBoardResign').disabled=!(card&&!card.finished)}
   const s=typeof state!=='undefined'?state:null;
