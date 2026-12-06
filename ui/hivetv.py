@@ -164,7 +164,7 @@ def summary(game, now=None):
     return dict(id=str(game.get('game_id')), white=white, black=black, turn=turn, rated=bool(game.get('rated')),
                 time=f'{base // 60 if base % 60 == 0 else round(base / 60, 1)}+{inc or 0}' if timed else (str(mode or '').lower() or None),
                 speed=game.get('speed'), timed=timed, white_left=wl, black_left=bl,
-                finished=finished, result=_result(game), expansions=game.get('game_type'))
+                finished=finished, result=_result(game), how=str(game.get('conclusion') or ''), expansions=game.get('game_type'))
 
 
 class Feed:
@@ -178,6 +178,7 @@ class Feed:
         self.state = 'off'  # off, connecting, live, retrying
         self.error = None
         self.sock = None
+        self.pinned = {}  # games put on the board: kept after they leave the feed, until something else is watched
 
     def touch(self):
         """The Online page is asking: keep (or start) the connection."""
@@ -260,7 +261,9 @@ class Feed:
 
     def game(self, game_id):
         with self.lock:
-            game = self.games.get(str(game_id))
+            game = self.games.get(str(game_id)) or self.pinned.get(str(game_id))
+            if game is not None:
+                self.pinned = {str(game_id): game}
         if game is None:
             raise ValueError('That game is no longer live on hivegame.com.')
         return game

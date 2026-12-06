@@ -12,12 +12,13 @@
  // Live games on hivegame.com (its public feed, as on its home page): click one to watch it on the Online board.
  // The bot's own game always comes first: watching stops when the bot starts a game.
  const tv={view:null,watching:null,card:null,fetched:0,asking:false};
- const watchCard=()=>tv.watching&&tv.card&&tv.card.id===tv.watching&&!(bot&&bot.current)?tv.card:null;
+ const watchCard=()=>tv.watching&&tv.card&&tv.card.id===tv.watching&&onlineMode==='watch'&&!(bot&&bot.current)?tv.card:null; // Play bot shows the bot's games; the watched game waits
  // Engine insight switches on Online: Play bot has "on the opponent"; Watch has one per side.
  const insightRows=()=>{const on=liveOn(),w=onlineMode==='watch';for(const id of ['hbInsightRow','hbInsightBotRow']){const r=el(id);if(r)r.hidden=!on||w}
   for(const id of ['tvInsightWRow','tvInsightBRow']){const x=el(id);if(x)x.hidden=!on||!w}};
  const stopWatching=()=>{if(!tv.watching)return;tv.watching=null;tv.card=null;document.body.classList.remove('tv-watching');drawTv()};
- const tvCard=g=>({tv:true,id:g.id,turn:g.turn,white:g.white.name,black:g.black.name,timed:g.timed,white_left:g.white_left,black_left:g.black_left,clock_age:0,finished:g.finished,result:g.result,url:'https://hivegame.com/game/'+g.id});
+ const tvCard=g=>({tv:true,id:g.id,turn:g.turn,white:g.white.name,black:g.black.name,timed:g.timed,white_left:g.white_left,black_left:g.black_left,clock_age:0,finished:g.finished,
+  result:{'White wins':'White won','Black wins':'Black won',Draw:'Draw'}[g.result]||g.result,how:g.how==='Draw'?'agreed':g.how,url:'https://hivegame.com/game/'+g.id});
  const drawTv=()=>{
   const list=el('tvList'),note=el('tvNote');if(!list)return;
   insightRows();
@@ -54,7 +55,6 @@
   if(m==='watch'&&bot&&bot.current)m='bot';
   onlineMode=m;try{localStorage.setItem('foulbrood_online_mode',m)}catch(e){}
   document.body.classList.toggle('online-watch',m==='watch');
-  if(m==='bot')stopWatching();
   drawOnlineModes();drawTv();if(m==='watch'&&tv.view===null)pollTv();
  };
  const drawOnlineModes=()=>{
@@ -71,7 +71,8 @@
    if(tv.watching){
     const g=(tv.view.games||[]).find(x=>x.id===tv.watching);
     if(g){tv.card=tvCard(g);tv.fetched=Date.now();if(watchCard()){clockCard=tv.card;clockFetched=tv.fetched;if(g.turn!==shown.turn||shown.id!==g.id)await showOnBoard(tv.card)}}
-    else if(tv.card&&!tv.card.finished){tv.card=Object.assign({},tv.card,{finished:true})} // dropped from the feed: leave the last position on the board
+    else if(tv.card){if(!tv.card.finished)tv.card=Object.assign({},tv.card,{finished:true}); // dropped from the feed: the last position stays
+     if(watchCard()&&shown.id!==tv.card.id)await showOnBoard(tv.card)} // back on Watch: the watched game comes back (kept by the server)
    }
    drawTv();
   }catch(e){}finally{tv.asking=false}
@@ -434,7 +435,7 @@
   // Same button as on the Play page: take what is on the Live board over to Analysis.
   el('hbToAnalysis').hidden=false;{const some=typeof state!=='undefined'&&state&&hasGame(state.game);el('hbClear').disabled=!!g||!some;el('hbToAnalysis').disabled=!some} // nothing to clear mid-game, nothing to open or clear on an empty board
   el('hbToAnalysis').textContent='Open in Analysis';
-  if(g&&onlineMode==='watch')setOnlineMode('bot');else if(g)stopWatching();
+  if(g){if(onlineMode==='watch')setOnlineMode('bot');stopWatching()} // a bot game replaces the watched game
   drawOnlineModes();
   clockCard=watchCard()||card||null;clockFetched=watchCard()?tv.fetched:Date.now();drawClocks();drawThought(watchCard()?null:card);
   if(connected){
@@ -666,7 +667,7 @@
  const toAnalysis=async()=>{
   const card=bot&&(bot.current||[...(bot.games||[])].reverse().find(realGame));
   if(card&&!watchCard()&&onlineMode!=='watch'&&cleared!==card.id&&(card.id!==shown.id||card.turn!==shown.turn))await showOnBoard(card);
-  stopWatching();stash(null);botBoard(false); // the Live game now is the Analysis game
+  if(onlineMode!=='watch')stopWatching();stash(null);botBoard(false); // the Live game now is the Analysis game (a watched game stays watched)
   setLive(false);fixTabs();render();
   if(typeof window.render==='function'&&typeof serverState!=='undefined'&&serverState)window.render(serverState);
  };
@@ -715,7 +716,7 @@
  if(typeof action==='function'&&!action.liveWrapped){const real=action;action=async function(payload){
   if(payload&&['open_analysis','load','review_load','setup_position'].includes(payload.action)&&!live&&botBoard()){stash(null);botBoard(false);shown={id:null,turn:-1}}
   return real.apply(this,arguments)};action.liveWrapped=true}
- window.foulbroodLive={botName:()=>{try{return (bot&&(bot.user||bot.saved_login))||''}catch(e){return ''}},stepped:s=>{try{const c=boardCard(s);return !!c&&!c.finished&&document.body.classList.contains('hb-live')&&typeof s.ply==='number'&&s.ply<(s.review_total??s.ply)}catch(e){return false}},ask,card:()=>soundCard(),setLive:v=>{setLive(v);fixTabs()},boardIsLive:()=>botBoard(),hasStash:()=>hasGame(stash()),dropStash:()=>{stash(null);botBoard(false);shown={id:null,turn:-1}}};
+ window.foulbroodLive={botName:()=>{try{return (bot&&(bot.user||bot.saved_login))||''}catch(e){return ''}},stepped:s=>{try{const c=boardCard(s);return !!c&&!c.finished&&document.body.classList.contains('hb-live')&&typeof s.ply==='number'&&s.ply<(s.review_total??s.ply)}catch(e){return false}},ask,card:()=>watchCard()||soundCard(),setLive:v=>{setLive(v);fixTabs()},boardIsLive:()=>botBoard(),hasStash:()=>hasGame(stash()),dropStash:()=>{stash(null);botBoard(false);shown={id:null,turn:-1}}};
  setTimeout(()=>{if(typeof state==='undefined'||!state||state.mode!=='analysis')return;(live?takeBoard():releaseBoard()).catch(()=>{})},1500);
  el('hbFollow').addEventListener('change',()=>{if(el('hbFollow').checked)shown={id:null,turn:-1};render()});
  // The bot box and its three challenge boxes: open on a fresh install, then as they were left.
@@ -1140,7 +1141,7 @@ window.foulbroodSfx=(()=>{
  const hide=()=>{if(shownKey){dismissed.add(shownKey);try{localStorage.setItem('foulbrood_splash_closed',JSON.stringify([...dismissed].slice(-60)))}catch(e){}}over.hidden=true};
  close.onclick=hide;over.addEventListener('click',e=>{if(e.target===over)hide()});
  open.onclick=()=>{hide();const b=document.getElementById(document.body.classList.contains('hb-live')?'hbToAnalysis':'analyzePosition');if(b)b.click()};
- bury.onclick=()=>{hide();const b=document.getElementById(document.body.classList.contains('hb-live')?'hbClear':'resetPlay');if(b)b.click()};
+ bury.onclick=()=>{hide();const live=document.body.classList.contains('hb-live'),b=document.getElementById(live?(document.body.classList.contains('online-watch')?'tvClear':'hbClear'):'resetPlay');if(b)b.click()};
  const around=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
  const boxed=(s,id)=>{const taken=new Set((s.pieces||[]).map(p=>p.q+','+p.r)),q=(s.pieces||[]).find(p=>p.id===id);return !!q&&around.every(([dq,dr])=>taken.has((q.q+dq)+','+(q.r+dr)))};
  const span=(cls,text)=>{const e=document.createElement(cls==='i'?'i':'span');if(cls!=='i')e.className=cls;e.textContent=text;return e};
