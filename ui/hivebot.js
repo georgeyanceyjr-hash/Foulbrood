@@ -163,14 +163,15 @@
  // Live borrows the Analysis board. Whatever game was in Analysis is set aside first and put back when
  // the user goes to the Analysis tab, unless they chose to open the Live game there.
  const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}return null};
- const stash=v=>ls('foulbrood_analysis_stash',v),botBoard=v=>v===undefined?ls('foulbrood_live_board')==='1':ls('foulbrood_live_board',v?'1':null);
+ const stashNames=()=>{try{return JSON.parse(ls('foulbrood_analysis_stash_names')||'null')}catch(e){return null}};
+ const stash=v=>{if(v!==undefined){let n=null;try{n=v&&typeof state!=='undefined'&&state&&(state.player_names||[]).some(Boolean)?JSON.stringify(state.player_names):null}catch(e){}ls('foulbrood_analysis_stash_names',n)}return ls('foulbrood_analysis_stash',v)},botBoard=v=>v===undefined?ls('foulbrood_live_board')==='1':ls('foulbrood_live_board',v?'1':null);
  const hasGame=text=>!!text&&text.split(';').length>3;
  const whenFree=async fn=>{for(let i=0;i<40&&typeof busy!=='undefined'&&busy;i++)await new Promise(r=>setTimeout(r,100));return fn()};
  const releaseBoard=async()=>{
   if(!botBoard()||typeof state==='undefined'||!state)return;
-  const saved=stash();botBoard(false);stash(null);shown={id:null,turn:-1};
+  const saved=stash(),names=stashNames();botBoard(false);stash(null);shown={id:null,turn:-1};
   const empty=state.game.split(';')[0].split('~')[0];
-  try{await whenFree(()=>action({action:'load',text:saved||empty,confirm_review_clear:true}))}
+  try{await whenFree(()=>action({action:'load',text:saved||empty,confirm_review_clear:true,...(saved&&names?{names}:{})}))}
   catch(e){if(saved)await whenFree(()=>action({action:'load',text:empty,confirm_review_clear:true}))}
  };
  // Entering Live: set the Analysis game aside and start from an empty board (the bot's game is loaded next, if any).

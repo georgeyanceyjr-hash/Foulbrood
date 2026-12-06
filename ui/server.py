@@ -1111,6 +1111,9 @@ class App:
                 stay_in_review=self.review is not None
                 self.discard_analysis_reviews(keep=data['game']!=(self.analysis.review_game if self.analysis else None))
                 self.step_aside();self.mode='analysis';self.analysis=Session(data,players=['Human','Human']);self.analysis.import_info=info;self.analysis.reported_result=reported_result(text);self.analysis.player_names=player_names(text);self.analysis.setup_placed=placed
+                names=payload.get('names')  # a game set aside and put back (Online borrowing the Analysis board) keeps its players
+                if isinstance(names,list) and len(names)==2 and all(n is None or isinstance(n,str) for n in names) and not any(self.analysis.player_names or []):
+                    self.analysis.player_names=[(' '.join(n.split())[:40] or None) if isinstance(n,str) else None for n in names]
                 if saved:
                     self.analysis.analysis_history=saved['in_game_history']
                     engine=next((e for e in self.engines.entries if e.get('connected') and e.get('review_supported') and engine_matches(saved['engine'],e)),None)
