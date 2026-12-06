@@ -13,10 +13,11 @@
  // The bot's own game always comes first: watching stops when the bot starts a game.
  const tv={view:null,watching:null,card:null,fetched:0,asking:false};
  const watchCard=()=>tv.watching&&tv.card&&tv.card.id===tv.watching&&!(bot&&bot.current)?tv.card:null;
- const stopWatching=()=>{if(!tv.watching)return;tv.watching=null;tv.card=null;drawTv()};
+ const stopWatching=()=>{if(!tv.watching)return;tv.watching=null;tv.card=null;document.body.classList.remove('tv-watching');drawTv()};
  const tvCard=g=>({tv:true,id:g.id,turn:g.turn,white:g.white.name,black:g.black.name,timed:g.timed,white_left:g.white_left,black_left:g.black_left,clock_age:0,finished:g.finished,result:g.result,url:'https://hivegame.com/game/'+g.id});
  const drawTv=()=>{
   const list=el('tvList'),note=el('tvNote');if(!list)return;
+  {const r=el('hbInsightRow');if(r){if(onlineMode==='watch')r.hidden=false;const t=[...r.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(t)t.textContent=onlineMode==='watch'?'Engine insight on both players':'Engine insight on the opponent'}}
   const v=tv.view,games=(v&&v.games)||[],busyBot=!!(bot&&bot.current);
   el('tvCount').textContent=games.filter(g=>!g.finished).length||'';
   note.textContent=!v?'':busyBot?'Your bot is playing: its game is on the board.':v.state==='connecting'&&!games.length?'Connecting to hivegame.com…':v.state==='retrying'&&!games.length?"Can't reach hivegame.com. Trying again…":!games.length?'No live games right now.':'';
@@ -37,12 +38,27 @@
   if(!id){stopWatching();return}
   if(bot&&bot.current)return;
   const g=((tv.view&&tv.view.games)||[]).find(x=>x.id===id);if(!g)return;
-  tv.watching=id;tv.card=tvCard(g);tv.fetched=Date.now();drawTv();
+  tv.watching=id;tv.card=tvCard(g);tv.fetched=Date.now();document.body.classList.add('tv-watching');drawTv();
   shown={id:null,turn:-1};await showOnBoard(tv.card);clockCard=tv.card;clockFetched=tv.fetched;drawClocks();
   if(typeof toast==='function')toast(`Watching ${g.white.name} – ${g.black.name}`);
  };
+ // Online is split like Analysis: Play bot | Watch games. Watching is only possible while the bot has no game of its own.
+ let onlineMode='bot';try{if(localStorage.getItem('foulbrood_online_mode')==='watch')onlineMode='watch'}catch(e){}
+ const setOnlineMode=m=>{
+  if(m==='watch'&&bot&&bot.current)m='bot';
+  onlineMode=m;try{localStorage.setItem('foulbrood_online_mode',m)}catch(e){}
+  document.body.classList.toggle('online-watch',m==='watch');
+  if(m==='bot')stopWatching();
+  drawOnlineModes();drawTv();if(m==='watch'&&tv.view===null)pollTv();
+ };
+ const drawOnlineModes=()=>{
+  const box=el('onlineModes');if(!box)return;box.hidden=!liveOn();
+  const busyBot=!!(bot&&bot.current);
+  el('onlineModeBot').setAttribute('aria-pressed',String(onlineMode==='bot'));el('onlineModeWatch').setAttribute('aria-pressed',String(onlineMode==='watch'));
+  el('onlineModeWatch').disabled=busyBot;el('onlineModeWatch').title=busyBot?'Your bot is playing a game: its game has the board':'Watch the games being played on hivegame.com right now';
+ };
  const pollTv=async()=>{
-  if(tv.asking||!liveOn()||document.visibilityState!=='visible'||!el('tvPanel')||el('tvPanel').classList.contains('hb-folded')&&!tv.watching)return;
+  if(tv.asking||!liveOn()||onlineMode!=='watch'||document.visibilityState!=='visible'||!el('tvPanel')||el('tvPanel').classList.contains('hb-folded')&&!tv.watching)return;
   tv.asking=true;
   try{
    tv.view=await post({action:'tv_list'});
@@ -303,7 +319,7 @@
   if('open_all' in bot&&document.activeElement!==el('hbOpenAll')&&Date.now()-(render.openAllAt||0)>3000)el('hbOpenAll').checked=!!bot.open_all;
   el('hbOTime').disabled=el('hbOpenAll').checked; // every standard time control is already up
   el('hbResignRow').hidden=!connected||!('resign_lost' in bot);if(document.activeElement!==el('hbResignLost'))el('hbResignLost').checked=!!bot.resign_lost;
-  el('hbInsightRow').hidden=!connected;el('hbHandRow').hidden=!card;
+  el('hbInsightRow').hidden=!(connected||onlineMode==='watch');el('hbHandRow').hidden=!card; // the insight switch also for a watched game (no login needed)
   {const box=el('hbBoardActions');const show=!!(on&&card&&document.body.classList.contains('hb-live'));if(box.hidden===show)box.hidden=!show; // play by hand: the same buttons as on the Local page
    el('hbTakeback').disabled=!(card&&!card.finished&&(card.turn||0)>0);el('hbDrawOffer').disabled=!(card&&!card.finished);el('hbBoardResign').disabled=!(card&&!card.finished)}
   const s=typeof state!=='undefined'?state:null;
@@ -364,7 +380,8 @@
   const engine=(state.engines||[]).find(e=>e.id===state.analysis_engine),rating=typeof positionScoreValue==='function'?positionScoreValue(state.hint,engine):null;
   if(rating==null)return;(oppRatings[card.id]=oppRatings[card.id]||{})[card.turn+1]={rating,depth:state.hint.depth||null};
  };
- setInterval(()=>{try{const card=bot&&bot.running?bot.current:null;syncInsight(card,bot&&bot.manual);recordOpp(card)}catch(e){}},700);
+ // A watched game (Live games): "Engine insight on the opponent" follows whoever is to move, as both sides are opponents.
+ setInterval(()=>{try{const card=bot&&bot.running?bot.current:null,w=card?null:watchCard();syncInsight(card||(w?Object.assign({},w,{our_turn:false}):null),card?bot&&bot.manual:false);recordOpp(card)}catch(e){}},700);
  el('hbPass').onclick=()=>{if(typeof action==='function')action({action:'move',move:'pass'})};
  el('hbBoardResign').onclick=()=>el('hbResign').click();
  el('hbBoardPass').onclick=()=>el('hbPass').click();
@@ -408,7 +425,8 @@
   // Same button as on the Play page: take what is on the Live board over to Analysis.
   el('hbToAnalysis').hidden=false;{const some=typeof state!=='undefined'&&state&&hasGame(state.game);el('hbClear').disabled=!!g||!some;el('hbToAnalysis').disabled=!some} // nothing to clear mid-game, nothing to open or clear on an empty board
   el('hbToAnalysis').textContent='Open in Analysis';
-  if(g)stopWatching();
+  if(g&&onlineMode==='watch')setOnlineMode('bot');else if(g)stopWatching();
+  drawOnlineModes();
   clockCard=watchCard()||card||null;clockFetched=watchCard()?tv.fetched:Date.now();drawClocks();drawThought(watchCard()?null:card);
   if(connected){
    {const real=!!bot.direct,box=el('hbAuto');if(box.checked!==real&&Date.now()-(render.autoAt||0)>4000)box.checked=real}
@@ -428,7 +446,7 @@
   if(card&&!card.finished&&cleared&&cleared===card.id)setCleared(null); // only the cleared game itself coming back to life undoes the clear: a new game that is then aborted or refused must not bring the old cleared game back
   // Playing by hand: after our own move the board is already right, so it is not reloaded from the site.
   if(bot.manual&&card&&card.id===shown.id&&card.turn!==shown.turn&&typeof state!=='undefined'&&state&&(state.review_total||0)===card.turn&&(state.ply||0)===card.turn)shown={id:card.id,turn:card.turn};
-  if(liveOn()&&el('hbFollow').checked&&card&&!watchCard()&&cleared!==card.id&&(card.id!==shown.id||card.turn!==shown.turn))showOnBoard(card);
+  if(liveOn()&&el('hbFollow').checked&&card&&!watchCard()&&onlineMode!=='watch'&&cleared!==card.id&&(card.id!==shown.id||card.turn!==shown.turn))showOnBoard(card);
   try{handPanel(connected)}catch(e){}
   try{if(typeof state!=='undefined'&&state){drawNativeStrip(state);drawNativePreview(state);drawIdentity(state)}}catch(e){}
   try{feedSounds()}catch(e){}
@@ -699,6 +717,8 @@
  el('hbPassword').addEventListener('keydown',e=>{if(e.key==='Enter')el('hbStart').click()});
  setTimeout(()=>{refresh().then(()=>{if(bot&&bot.running)el('hivebotDetails').open=true;schedule()})},600);
  {const c=el('hbClear').onclick;el('hbClear').onclick=e=>{if(watchCard())stopWatching();return c&&c(e)}}
+ el('onlineModeBot').onclick=()=>setOnlineMode('bot');el('onlineModeWatch').onclick=()=>setOnlineMode('watch');
+ setOnlineMode(onlineMode);setInterval(drawOnlineModes,1000);
 })();
 
 // ---- History tab: every game played, played by the bot, or imported, saved automatically ----
