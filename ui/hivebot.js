@@ -364,9 +364,9 @@
  {const row=el('hbInsightRow'),panel=el('engineInsightPanel'),head=panel&&panel.querySelector('h2');if(row&&head){head.after(el('hbInsightBotRow'));el('hbInsightBotRow').after(row);row.after(el('tvInsightWRow'));el('tvInsightWRow').after(el('tvInsightBRow'))}}
  try{el('hbInsightBot').checked=localStorage.getItem('foulbrood_live_insight_bot')!=='0'}catch(e){}
  el('hbInsightBot').onchange=()=>{try{localStorage.setItem('foulbrood_live_insight_bot',el('hbInsightBot').checked?'1':'0')}catch(e){}try{if(typeof state!=='undefined'&&state){const b=el('board');b.querySelectorAll('.hb-native-preview').forEach(n=>n.remove());if(typeof render==='function')render()}}catch(e){}};
- for(const [id,key] of [['tvInsightW','foulbrood_watch_insight_w'],['tvInsightB','foulbrood_watch_insight_b']]){try{el(id).checked=localStorage.getItem(key)==='1'}catch(e){}el(id).onchange=()=>{try{localStorage.setItem(key,el(id).checked?'1':'0')}catch(e){}}} // in the Engine insight panel, with the engine and time it uses
+ for(const [id,key] of [['tvInsightW','foulbrood_watch_insight_w'],['tvInsightB','foulbrood_watch_insight_b']]){try{el(id).checked=localStorage.getItem(key)==='1'}catch(e){}el(id).onchange=()=>{try{localStorage.setItem(key,el(id).checked?'1':'0')}catch(e){}window.foulbroodKickInsight?.()}} // in the Engine insight panel, with the engine and time it uses
  try{el('hbInsight').checked=localStorage.getItem('foulbrood_live_insight')==='1'}catch(e){}
- el('hbInsight').onchange=()=>{try{localStorage.setItem('foulbrood_live_insight',el('hbInsight').checked?'1':'0')}catch(e){}render()};
+ el('hbInsight').onchange=()=>{try{localStorage.setItem('foulbrood_live_insight',el('hbInsight').checked?'1':'0')}catch(e){}render();window.foulbroodKickInsight?.()};
  // Online keeps its own engine-insight switch. While Online is open it decides whether the engine looks at the
  // position (only on the opponent's turn when the bot is playing, so the bot's own thinking is never slowed);
  // on leaving, the suggestions setting the other pages had is put back.
@@ -392,7 +392,10 @@
   if(rating==null)return;(oppRatings[card.id]=oppRatings[card.id]||{})[card.turn+1]={rating,depth:state.hint.depth||null};
  };
  // A watched game (Live games): "Engine insight on the opponent" follows whoever is to move, as both sides are opponents.
- setInterval(()=>{try{const card=bot&&bot.running?bot.current:null,w=card?null:watchCard();syncInsight(card||w||null,card?bot&&bot.manual:false);recordOpp(card)}catch(e){}},700);
+ const insightTick=()=>{try{const card=bot&&bot.running?bot.current:null,w=card?null:watchCard();syncInsight(card||w||null,card?bot&&bot.manual:false);recordOpp(card)}catch(e){}};
+ setInterval(insightTick,700);
+ // Flipping an insight switch asks the engine straight away (no wait for the next tick or the pause between requests).
+ window.foulbroodKickInsight=()=>{insightAt=0;insightTick()};
  el('hbPass').onclick=()=>{if(typeof action==='function')action({action:'move',move:'pass'})};
  el('hbBoardResign').onclick=()=>el('hbResign').click();
  el('hbBoardPass').onclick=()=>el('hbPass').click();
