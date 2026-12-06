@@ -732,11 +732,14 @@
  setOnlineMode(onlineMode);setInterval(drawOnlineModes,1000);
  // Watch: Save to Archive / Open in Analysis / Clear game for the game on the board.
  {const has=()=>typeof state!=='undefined'&&state&&state.mode==='analysis'&&hasGame(state.game);
-  setInterval(()=>{const h=has();for(const id of ['tvSave','tvToAnalysis','tvClear'])el(id).disabled=!h},700);
+  let savedFor=null;
+  const paintSave=()=>{const b=el('tvSave'),g=typeof state!=='undefined'&&state?(state.review_game||state.game):null,done=!!g&&g===savedFor;
+   b.textContent=done?'Saved ✓':'Save to Archive';b.classList.toggle('saved',done);b.disabled=!has()||done;b.title=done?'This game is in the Archive (new moves can be saved again)':'Keep this game in the Archive (watched games are not saved on their own)'};
+  setInterval(()=>{const h=has();for(const id of ['tvToAnalysis','tvClear'])el(id).disabled=!h;paintSave()},500);
   el('tvSave').onclick=async()=>{if(!has())return;const names=state.player_names||[],g=tv.card||{};
    const res={WhiteWins:'White won',BlackWins:'Black won',Draw:'Draw'}[state.completed_state]||'In progress';
    try{await post({action:'library_save',game:state.review_game||state.game,white:names[0]||g.white||'',black:names[1]||g.black||'',result:res,source:'Watched',
-     url:g.id?'https://hivegame.com/game/'+g.id:'',note:g.id?'Watched on hivegame.com':''});if(typeof toast==='function')toast('Saved to the Archive')}
+     url:g.id?'https://hivegame.com/game/'+g.id:'',note:g.id?'Watched on hivegame.com':''});savedFor=state.review_game||state.game;paintSave();if(typeof toast==='function')toast('Saved to the Archive')}
    catch(e){if(typeof toast==='function')toast(e.message||'Could not save the game')}};
   el('tvToAnalysis').onclick=()=>{if(has())el('hbToAnalysis').click()};
   el('tvClear').onclick=()=>{if(!has())return;ask('Clear the game?','This will clear the board and the game history. Continue?','Clear game',async()=>{stopWatching();await clearBoard()})};}
@@ -1091,7 +1094,7 @@ window.foulbroodSfx=(()=>{
   // game start / game found
   if(playing&&!wasPlaying&&!(s.review_total>0)&&on('start'))sfx.start();
   wasPlaying=playing;
-  if(card&&!card.finished&&card.id!==liveId){if((liveId!==null||(card.turn||0)<=1)&&on('start'))sfx.start();liveId=card.id}else if(card&&liveId===null)liveId=card.id;
+  if(card&&!card.finished&&card.id!==liveId){if(!card.tv&&(liveId!==null||(card.turn||0)<=1)&&on('start'))sfx.start();liveId=card.id} // no start call for a watched gameelse if(card&&liveId===null)liveId=card.id;
   // a piece lands on the board being played (Local or Online): a tap, heavier when it climbs onto the hive
   // Online, the last move of a game can arrive together with the result: it still gets its tap.
   const liveLast=!!(card&&card.finished&&s.mode==='analysis'&&landed.key.startsWith('live:'+card.id+'|'));

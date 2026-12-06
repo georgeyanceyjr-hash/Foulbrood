@@ -1750,3 +1750,4 @@ body.local-split #hintsLabel{display:none!important}
 #engineInsightPanel .side-hints{margin:0 0 8px}
 
 .tv-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}.tv-actions button{min-width:0;padding-left:4px;padding-right:4px;font-size:11px}
+.tv-actions button.saved{color:var(--hazard);border-color:var(--hazard);opacity:1}
