@@ -1737,3 +1737,4 @@ body.hb-live .online-modes{order:-3;grid-column:1/-1}
 body.hb-live.online-watch .hivebot-panel,body.hb-live.online-watch #hbChallengesPanel{display:none!important}
 body.hb-live:not(.online-watch) .tv-panel{display:none!important}
 .online-modes button:disabled{opacity:.45;cursor:default}
+#onlineModes{display:grid;grid-template-columns:1fr 1fr}#onlineModes button{width:100%;min-width:0;flex:none}
