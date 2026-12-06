@@ -29,7 +29,7 @@
 <label id="hbEngineRow">Engine playing on the account<select id="hbEngine" aria-label="Bot engine"></select></label>
 <label class="switch" id="hbManualRow" hidden><input id="hbManual" type="checkbox">Play the moves myself</label>
 <label class="switch" id="hbResignRow" hidden title="When the engine sees that the opponent has a forced win, the bot resigns instead of playing it out"><input id="hbResignLost" type="checkbox">Resign when lost</label>
-<label class="switch" id="hbInsightRow" hidden title="While the opponent is thinking, show what the engine makes of the position on the opponent's bar. Separate from the Local page's suggestions."><input id="hbInsight" type="checkbox">Engine insight on the opponent</label>
+<label class="switch tv-insight-row" id="tvInsightWRow" hidden title="Show the engine's suggestion and rating when White is to move"><input id="tvInsightW" type="checkbox">Engine insight for White</label><label class="switch tv-insight-row" id="tvInsightBRow" hidden title="Show the engine's suggestion and rating when Black is to move"><input id="tvInsightB" type="checkbox">Engine insight for Black</label><label class="switch" id="hbInsightRow" hidden title="While the opponent is thinking, show what the engine makes of the position on the opponent's bar. Separate from the Local page's suggestions."><input id="hbInsight" type="checkbox">Engine insight on the opponent</label>
 <div class="two hb-two" id="hbHandRow" hidden><button id="hbPass" disabled>Pass</button><button id="hbResign">Resign</button></div>
 <div class="two"><button id="hbStart" class="primary">Start bot</button><button id="hbStop" disabled>Stop bot</button></div>
 <p id="hbBusyNote" class="caption" hidden>Challenge controls come back when this game ends.</p>
