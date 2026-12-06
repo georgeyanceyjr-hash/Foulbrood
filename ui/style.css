@@ -1744,3 +1744,7 @@ body.hb-live.online-watch .hivebot-panel,body.hb-live.online-watch #hbChallenges
 body.hb-live:not(.online-watch) .tv-panel{display:none!important}
 .online-modes button:disabled{opacity:.45;cursor:default}
 #onlineModes{display:grid;grid-template-columns:1fr 1fr}#onlineModes button{width:100%;min-width:0;flex:none}
+
+/* Local: suggestions per side (White / Black) in place of the single Show suggestions switch. */
+body.local-split #hintsLabel{display:none!important}
+#engineInsightPanel .side-hints{margin:0 0 8px}

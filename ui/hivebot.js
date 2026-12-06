@@ -14,7 +14,7 @@
  const tv={view:null,watching:null,card:null,fetched:0,asking:false};
  const watchCard=()=>tv.watching&&tv.card&&tv.card.id===tv.watching&&!(bot&&bot.current)?tv.card:null;
  // Engine insight switches on Online: Play bot has "on the opponent"; Watch has one per side.
- const insightRows=()=>{const on=liveOn(),w=onlineMode==='watch';const r=el('hbInsightRow');if(r)r.hidden=!on||w;
+ const insightRows=()=>{const on=liveOn(),w=onlineMode==='watch';for(const id of ['hbInsightRow','hbInsightBotRow']){const r=el(id);if(r)r.hidden=!on||w}
   for(const id of ['tvInsightWRow','tvInsightBRow']){const x=el(id);if(x)x.hidden=!on||!w}};
  const stopWatching=()=>{if(!tv.watching)return;tv.watching=null;tv.card=null;document.body.classList.remove('tv-watching');drawTv()};
  const tvCard=g=>({tv:true,id:g.id,turn:g.turn,white:g.white.name,black:g.black.name,timed:g.timed,white_left:g.white_left,black_left:g.black_left,clock_age:0,finished:g.finished,result:g.result,url:'https://hivegame.com/game/'+g.id});
@@ -359,7 +359,9 @@
   const insight=(state.engines||[]).find(e=>e.id===state.analysis_engine);if(!insight||!bot.engine||insight.name!==bot.engine)return null;
   return {id:card.id,move:state.hint.move}};
  el('hbManual').onchange=async()=>{try{const on=el('hbManual').checked,ready=on?null:thoughtMove();bot=await post({action:'hivebot_manual',on,...(ready||{})})}catch(e){el('hbStatus').textContent=e.message;el('hbStatus').hidden=false}render()};
- {const row=el('hbInsightRow'),panel=el('engineInsightPanel'),head=panel&&panel.querySelector('h2');if(row&&head){head.after(row);row.after(el('tvInsightWRow'));el('tvInsightWRow').after(el('tvInsightBRow'))}}
+ {const row=el('hbInsightRow'),panel=el('engineInsightPanel'),head=panel&&panel.querySelector('h2');if(row&&head){head.after(el('hbInsightBotRow'));el('hbInsightBotRow').after(row);row.after(el('tvInsightWRow'));el('tvInsightWRow').after(el('tvInsightBRow'))}}
+ try{el('hbInsightBot').checked=localStorage.getItem('foulbrood_live_insight_bot')!=='0'}catch(e){}
+ el('hbInsightBot').onchange=()=>{try{localStorage.setItem('foulbrood_live_insight_bot',el('hbInsightBot').checked?'1':'0')}catch(e){}try{if(typeof state!=='undefined'&&state){const b=el('board');b.querySelectorAll('.hb-native-preview').forEach(n=>n.remove());if(typeof render==='function')render()}}catch(e){}};
  for(const [id,key] of [['tvInsightW','foulbrood_watch_insight_w'],['tvInsightB','foulbrood_watch_insight_b']]){try{el(id).checked=localStorage.getItem(key)==='1'}catch(e){}el(id).onchange=()=>{try{localStorage.setItem(key,el(id).checked?'1':'0')}catch(e){}}} // in the Engine insight panel, with the engine and time it uses
  try{el('hbInsight').checked=localStorage.getItem('foulbrood_live_insight')==='1'}catch(e){}
  el('hbInsight').onchange=()=>{try{localStorage.setItem('foulbrood_live_insight',el('hbInsight').checked?'1':'0')}catch(e){}render()};
@@ -371,13 +373,13 @@
   if(typeof state==='undefined'||!state||typeof action!=='function')return;
   // Online, Engine Insight is live (its side stripe) for the whole game while "Engine insight on the opponent" or playing
   // by hand has the engine looking at the board, not just during the turns it is thinking.
-  {const panel=el('engineInsightPanel');if(panel)panel.classList.toggle('hb-is-live',liveOn()&&!!card&&!card.finished&&(card.tv?(el('tvInsightW').checked||el('tvInsightB').checked):(el('hbInsight').checked||!!manual)))}
+  {const panel=el('engineInsightPanel');if(panel)panel.classList.toggle('hb-is-live',liveOn()&&!!card&&!card.finished&&(card.tv?(el('tvInsightW').checked||el('tvInsightB').checked):(el('hbInsight').checked||!!manual&&el('hbInsightBot').checked)))}
   if(document.visibilityState!=='visible')return; // only the window being looked at switches the insight (two windows would fight over it)
   if(!liveOn()){if(outsideHints!==null&&Date.now()-insightAt>800){const v=outsideHints;outsideHints=null;insightAt=Date.now();if(!!state.hints!==v)action({action:'hints',enabled:v}).catch(()=>{})}return}
   if(state.mode!=='analysis')return;
   if(outsideHints===null)outsideHints=!!state.hints;
   // Playing by hand: the engine's suggestion is always shown on our turn; on the opponent's turn only with "Engine insight on the opponent".
-  const want=!!card&&!card.finished&&(card.tv?((card.turn||0)%2===0?el('tvInsightW').checked:el('tvInsightB').checked):((!!manual&&!!card.our_turn)||(el('hbInsight').checked&&!card.our_turn)));
+  const want=!!card&&!card.finished&&(card.tv?((card.turn||0)%2===0?el('tvInsightW').checked:el('tvInsightB').checked):((!!manual&&!!card.our_turn&&el('hbInsightBot').checked)||(el('hbInsight').checked&&!card.our_turn)));
   if(!!state.hints!==want&&Date.now()-insightAt>1500&&!(typeof busy!=='undefined'&&busy)){insightAt=Date.now();action({action:'hints',enabled:want}).catch(()=>{})}
  };
  // With "Engine insight on the opponent", the engine's rating of each position the opponent moved from is kept for the move list.
@@ -482,7 +484,7 @@
   if(typeof editorDraft!=='undefined'&&editorDraft)return null;
   return card;
  };
- const nativeCard=s=>{const card=boardCard(s);return card&&card.info?card:null};
+ const nativeCard=s=>{if(!el('hbInsightBot').checked)return null;const card=boardCard(s);return card&&card.info?card:null}; // "Engine insight on the bot" off: no thinking shown
  // The bot's rating of each of its moves in the game on the Online board, for the move list.
  // The game's hivegame.com link sits in the History box, right under its title (Online only).
  {const wrap=document.createElement('div');wrap.id='hbLinkRow';wrap.className='hb-link-row';wrap.append(el('hbLink'));

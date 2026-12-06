@@ -392,3 +392,23 @@ function syncThinkingTimeSelector(s,available,reviewUnsupported){
  const title=busy?'Stop analysis before changing the thinking time.':'';
  if(select.title!==title)select.title=title;
 }
+
+// Local: Suggestions for White / for Black. The engine's suggestion shows when a chosen side is to move; the single
+// Show suggestions switch stays for Analysis and Game review. Both choices are remembered.
+(()=>{
+ const W=$('hintsW'),B=$('hintsB');if(!W||!B)return;
+ const load=k=>{try{const v=localStorage.getItem(k);return v!==null?v==='1':localStorage.getItem('foulbrood_show_suggestions')==='1'}catch(e){return false}};
+ W.checked=load('foulbrood_hints_w');B.checked=load('foulbrood_hints_b');
+ const save=()=>{try{localStorage.setItem('foulbrood_hints_w',W.checked?'1':'0');localStorage.setItem('foulbrood_hints_b',B.checked?'1':'0');localStorage.setItem('foulbrood_show_suggestions',W.checked||B.checked?'1':'0')}catch(e){}};
+ let at=0;
+ const sync=()=>{
+  const s=serverState||state,local=!!s&&s.mode==='play'&&!document.body.classList.contains('hb-live')&&!s.game_review&&!enginePageOpen;
+  document.body.classList.toggle('local-split',local);$('hintsWRow').hidden=!local;$('hintsBRow').hidden=!local;
+  if(!local||$('hints').disabled||typeof editorDraft!=='undefined'&&editorDraft)return;
+  const want=(s.side===1?B:W).checked;
+  if(passiveSuggestionMode(s,seatPreviewPlayers||s.players)){if(passiveSuggestions!==want){passiveSuggestions=want;lastBoardKey='';render(s)}return}
+  if(!!s.hints!==want&&Date.now()-at>1200&&!busy){at=Date.now();action({action:'hints',enabled:want,milliseconds:Number($('analysisTime').value)})}
+ };
+ W.onchange=B.onchange=()=>{save();at=0;sync()};
+ if(typeof setInterval==='function')setInterval(()=>{try{sync()}catch(e){}},400);
+})();
