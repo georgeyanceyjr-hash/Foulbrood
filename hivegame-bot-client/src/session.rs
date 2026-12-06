@@ -684,6 +684,11 @@ impl Session {
             if casual_bot(&challenge) {
                 continue;
             }
+            // Challenges sent to us by name are only taken automatically when rated (from anyone, bot or person);
+            // a casual one waits in the lobby for the user to decide.
+            if addressed_to_us && challenge.rated != Some(true) {
+                continue;
+            }
             if addressed_to_us {
                 // A challenge sent to us by name: only with the "accept all direct challenges" rule on,
                 // and never while a game is being played. Otherwise it waits in the lobby for the user.
@@ -926,7 +931,7 @@ mod tests {
             .push(json!({"Ok": {"Ping": {"nonce": 2, "value": 0.0}}}))
             .await;
         connection
-            .push(json!({"Ok": {"Challenge": {"Direct": {"challenge_id": "ours", "opponent": user(ME), "time_mode": "RealTime", "time_base": 600, "time_increment": 10}}}}))
+            .push(json!({"Ok": {"Challenge": {"Direct": {"challenge_id": "ours", "opponent": user(ME), "rated": true, "time_mode": "RealTime", "time_base": 600, "time_increment": 10}}}}))
             .await;
         assert_eq!(
             connection.next_frame().await,
@@ -988,7 +993,7 @@ mod tests {
             .push(json!({"Ok": {"Challenge": {"Direct": {"challenge_id": "other", "opponent": user(THEM)}}}}))
             .await;
         connection
-            .push(json!({"Ok": {"Challenge": {"Direct": {"challenge_id": "ours", "opponent": user(ME), "time_mode": "RealTime", "time_base": 600, "time_increment": 10}}}}))
+            .push(json!({"Ok": {"Challenge": {"Direct": {"challenge_id": "ours", "opponent": user(ME), "rated": true, "time_mode": "RealTime", "time_base": 600, "time_increment": 10}}}}))
             .await;
 
         assert_eq!(
@@ -998,7 +1003,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn never_takes_a_casual_game_from_a_bot() {
+    async fn direct_challenges_are_taken_only_when_rated() {
         let hivegame = Hivegame::start().await;
         let mut connection = hivegame.authenticated().await;
         let bot = json!({"username": "OtherBot", "uid": THEM, "bot": true});
@@ -1010,7 +1015,8 @@ mod tests {
         connection.push(direct("casual-bot", &bot, json!(false))).await;
         connection.push(direct("unknown-bot", &bot, Value::Null)).await;
         connection.push(direct("casual-human", &human, json!(false))).await;
-        assert_eq!(connection.next_frame().await, json!({"Challenge": {"Accept": "casual-human"}}));
+        connection.push(direct("rated-human", &human, json!(true))).await;
+        assert_eq!(connection.next_frame().await, json!({"Challenge": {"Accept": "rated-human"}}));
     }
 
     #[tokio::test]
