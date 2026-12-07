@@ -12,13 +12,15 @@ FoulBrood II v1.0 for Mac (Apple Silicon) and Windows (Intel/AMD 64-bit): see [R
 
 ## Features
 
-- Human play and UHP engine play, including engine-versus-engine games and game clocks.
-- Position setup and analysis; full-game review with played/preferred comparisons and move differences.
-- Engine information in player bars, gold White suggestions and blue Black suggestions.
-- Board flip, rotation, zoom, auto fitting and optional notation that follows board orientation.
-- Traditional and Analytic notation, move history, PGN/JSON import/export and hivegame.com imports.
-- Save and load reviewed games as PGN, preserving analysis; resume interrupted reviews.
-- Light and dark themes, sound and spoken countdown controls.
+- **The FoulBrood engine built in**, with its opening book: play against it, watch it play, or ask it for help on any page.
+- **Local:** play at one board against a friend or an engine, or watch two engines play, with game clocks, takebacks, draw offers and game-over splash screens.
+- **Online on hivegame.com:** log in with a bot account and let FoulBrood (or any UHP engine) play there. Open challenges at every standard time control, accept rated challenges automatically, or play the moves yourself.
+- **Watch live hivegame.com games** on the board, full screen, with the engine's thoughts on either player.
+- **Engine insight for each side**, shown in the player bars and as gold (White) and blue (Black) moves on the board.
+- **Analysis:** set up any position, explore it with the engine, or have it review a whole game move by move.
+- **Archive:** every game is saved automatically, with players, ratings and results. Star, search, reopen in Analysis, or export to PGN.
+- **Any UHP engine** (Mzinga, Nokamute and others) can be added alongside the built-in one.
+- Light and dark themes, a full-screen board, sound effects, and Check for updates in the About box.
 
 ## Start here
 
