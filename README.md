@@ -18,7 +18,7 @@ FoulBrood II v1.0 for Mac (Apple Silicon) and Windows (Intel/AMD 64-bit): see [R
 - **Watch live hivegame.com games** on the board, full screen, with the engine's thoughts on either player.
 - **Engine insight for each side**, shown in the player bars and as gold (White) and blue (Black) moves on the board.
 - **Analysis:** set up any position, explore it with the engine, or have it review a whole game move by move.
-- **Archive:** every game is saved automatically, with players, ratings and results. Star, search, reopen in Analysis, or export to PGN.
+- **Archive:** every game you or the bot play is saved automatically, with players, ratings and results; watched games when you choose. Star, search, reopen in Analysis, or export to PGN.
 - **Any UHP engine** (Mzinga, Nokamute and others) can be added alongside the built-in one.
 - Light and dark themes, a full-screen board, sound effects, and Check for updates in the About box.
 
