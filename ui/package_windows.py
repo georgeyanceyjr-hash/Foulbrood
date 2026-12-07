@@ -67,7 +67,7 @@ def main():
         text = text.replace('Mac downloads available. Connection verified with this viewer.', 'Windows downloads available. Choose the Windows x64 version.')
         text = text.replace('Mac users build from source.', 'Choose a Windows release or build from source.')
         text = text.replace('Intel Mac download; Apple silicon may need Rosetta or a build from source.', 'Choose a Windows build.')
-        text = text.replace('<title>FoulBrood II v1.0 · Hive</title>', '<title>FoulBrood II v1.0 · Hive for Windows</title>')
+        text = text.replace('<title>FoulBrood II v1.0 · Swarm Global. Hive Local.</title>', '<title>FoulBrood II v1.0 for Windows · Swarm Global. Hive Local.</title>')
         path.write_text(text, encoding='utf-8')
     runtime = resources/'python'
     runtime.mkdir()
@@ -104,6 +104,7 @@ def main():
     build_id = hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()[:16]
     (resources/'release.json').write_text(json.dumps(dict(version=VIEWER_VERSION, build_id=build_id, architecture='x86_64', engines_included=True),indent=2)+'\n',encoding='utf-8')
     (app/'START-HERE.txt').write_text('''FoulBrood II v1.0 for Windows (Intel/AMD 64-bit)
+Swarm Global. Hive Local.
 
 1. Right-click the ZIP and choose Extract All.
 2. Open the extracted folder and double-click FoulBrood II.exe.

@@ -1,5 +1,7 @@
 # FoulBrood II user guide
 
+*Swarm Global. Hive Local.*
+
 ## Install
 
 **Mac (Apple Silicon):** extract the ZIP and drag FoulBrood II into Applications. The first time only, right-click it and choose Open, then Open again. macOS warns that it cannot check the developer, because the app is not signed through Apple. If there is no Open button, go to System Settings > Privacy & Security > Open Anyway.

@@ -2,6 +2,8 @@
 
 # FoulBrood II
 
+**Swarm Global. Hive Local.**
+
 A Hive board for playing, exploring positions and reviewing games, with the FoulBrood engine built in. Play it yourself, against the engine, or put it online on hivegame.com with a bot account. Any UHP engine can be connected too.
 
 ## Downloads

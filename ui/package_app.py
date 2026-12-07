@@ -53,7 +53,7 @@ subprocess.run(['/usr/bin/clang',str(root/'ui/launcher.m'),'-fobjc-arc','-framew
 launcher.chmod(0o755)
 with (contents/'Info.plist').open('wb') as f:
     plistlib.dump(dict(CFBundleExecutable='FoulBrood',CFBundleIdentifier='local.foulbrood.board',
-                      CFBundleName='FoulBrood II',CFBundleIconFile='FoulBrood',CFBundleDisplayName='FoulBrood II',CFBundlePackageType='APPL',
+                      CFBundleName='FoulBrood II',CFBundleGetInfoString='FoulBrood II · Swarm Global. Hive Local.',NSHumanReadableCopyright='Swarm Global. Hive Local.',CFBundleIconFile='FoulBrood',CFBundleDisplayName='FoulBrood II',CFBundlePackageType='APPL',
                       CFBundleVersion=VIEWER_VERSION,CFBundleShortVersionString=VIEWER_VERSION,LSMinimumSystemVersion='11.0'),f)
 if args.release:
     shutil.copytree(args.engines,resources/'engines/macos-arm64',ignore=engine_ignore(args.engines))
