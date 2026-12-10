@@ -159,7 +159,7 @@
   const v=el('hbAcceptTime').value;
   const clk=id=>el(id).value.split('+').map(Number);
   const tri=id=>{const b=el(id)&&el(id).querySelector('button[aria-pressed=true]');return b?b.dataset.v:'both'};
-  return {direct:el('hbAuto').checked,direct_who:tri('hbDirectWho'),direct_rated:tri('hbDirectRated'),direct_min:clk('hbDirectMin'),direct_max:clk('hbDirectMax'),humans:false,accept:[],anyone:false,max_games:0,clock:v==='any'?null:v.split('+').map(Number)};
+  return {direct:el('hbAuto').checked,direct_who:tri('hbDirectWho'),direct_rated:tri('hbDirectRated'),direct_color:tri('hbDirectColor'),direct_min:clk('hbDirectMin'),direct_max:clk('hbDirectMax'),humans:false,accept:[],anyone:false,max_games:0,clock:v==='any'?null:v.split('+').map(Number)};
  };
  const names=g=>`${g.white||'White'} vs ${g.black||'Black'}`;
  // Live borrows the Analysis board. Whatever game was in Analysis is set aside first and put back when
@@ -443,9 +443,9 @@
   if(connected){
    {const real=!!bot.direct,box=el('hbAuto');if(box.checked!==real&&Date.now()-(render.autoAt||0)>4000)box.checked=real}
    if(Date.now()-(render.autoAt||0)>4000)for(const [id,k] of [['hbDirectMin','direct_min'],['hbDirectMax','direct_max']]){const v=Array.isArray(bot[k])?bot[k].join('+'):null;if(v&&[...el(id).options].some(o=>o.value===v)&&el(id).value!==v)el(id).value=v}
-   if(Date.now()-(render.autoAt||0)>4000)for(const [id,k] of [['hbDirectWho','direct_who'],['hbDirectRated','direct_rated']])if(bot[k])setTri(id,bot[k]);
+   if(Date.now()-(render.autoAt||0)>4000)for(const [id,k] of [['hbDirectWho','direct_who'],['hbDirectRated','direct_rated'],['hbDirectColor','direct_color']])if(bot[k])setTri(id,bot[k]);
    el('hbDirectRange').classList.toggle('off',!el('hbAuto').checked); // the switch shows what the bot is really doing, in every window
-   for(const id of ['hbDirectWho','hbDirectRated'])el(id).classList.toggle('off',!el('hbAuto').checked);
+   for(const id of ['hbDirectWho','hbDirectRated','hbDirectColor'])el(id).classList.toggle('off',!el('hbAuto').checked);
    {const ok=!!(bot.repeat||bot.repeat_available),row=el('hbRepeatRow');el('hbRepeat').disabled=!ok;row.classList.toggle('hb-unavailable',!ok)}
    el('hbAccepting').hidden=true;
    drawLobby(!!g);
@@ -709,9 +709,9 @@
  el('hbDirectMin').addEventListener('change',()=>{if(len(el('hbDirectMin').value)>len(el('hbDirectMax').value))el('hbDirectMax').value=el('hbDirectMin').value},true);
  el('hbDirectMax').addEventListener('change',()=>{if(len(el('hbDirectMax').value)<len(el('hbDirectMin').value))el('hbDirectMin').value=el('hbDirectMax').value},true);
  el('hbAuto').addEventListener('change',()=>{if(el('hbAuto').checked&&el('hbRepeat').checked){el('hbRepeat').checked=false;render.repeatAt=Date.now()}}); // the two never together
- // Direct challenges: from bots, humans or both; rated, casual or both (one button pressed in each).
- for(const id of ['hbDirectWho','hbDirectRated'])el(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.getAttribute('aria-pressed')==='true')return;setTri(id,b.dataset.v);el(id).dispatchEvent(new Event('change'))});
- for(const id of ['hbAuto','hbAcceptTime','hbMax','hbOnly','hbHumans','hbDirectMin','hbDirectMax','hbDirectWho','hbDirectRated'])el(id).addEventListener('change',async()=>{
+ // Auto-Accept: from bots, humans or both; rated, casual or both; we play white, black or both (one button pressed in each).
+ for(const id of ['hbDirectWho','hbDirectRated','hbDirectColor'])el(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.getAttribute('aria-pressed')==='true')return;setTri(id,b.dataset.v);el(id).dispatchEvent(new Event('change'))});
+ for(const id of ['hbAuto','hbAcceptTime','hbMax','hbOnly','hbHumans','hbDirectMin','hbDirectMax','hbDirectWho','hbDirectRated','hbDirectColor'])el(id).addEventListener('change',async()=>{
   remember();render.autoAt=Date.now();if(!bot||!bot.running)return;
   try{bot=await post({action:'hivebot_accept',...rules()})}catch(e){el('hbStatus').textContent=(window.plainMessage?window.plainMessage(e.message):e.message)}render();
  });

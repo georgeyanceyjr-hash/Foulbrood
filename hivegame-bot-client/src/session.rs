@@ -110,9 +110,11 @@ fn listen_for_commands(outbox: mpsc::UnboundedSender<Outgoing>, auto: Arc<AutoSt
                 // Whose direct challenges ("bots", "humans" or "both") and which kind ("rated", "casual" or "both").
                 let direct_who = command.get("direct_who").and_then(|w| w.as_str()).unwrap_or("both").to_string();
                 let direct_rated = command.get("direct_rated").and_then(|r| r.as_str()).unwrap_or("rated").to_string();
+                // The colour we play ("white", "black" or "both"; a random-colour challenge only with "both").
+                let direct_color = command.get("direct_color").and_then(|c| c.as_str()).unwrap_or("both").to_string();
                 *auto.rules.lock().unwrap() = AutoRules {
                     from, min_base_secs, max_games, anyone, clock, humans_only, direct, direct_min, direct_max,
-                    direct_who, direct_rated,
+                    direct_who, direct_rated, direct_color,
                 };
                 // A fresh allowance from now, and a new lobby snapshot to act on at once.
                 auto.accepted.store(0, std::sync::atomic::Ordering::Relaxed);
@@ -276,6 +278,8 @@ struct AutoRules {
     direct_who: String,
     /// Direct challenges that are "rated", "casual" or "both" ("" = rated).
     direct_rated: String,
+    /// Direct challenges where we play "white", "black" or "both" ("" = both).
+    direct_color: String,
 }
 
 impl AutoState {
@@ -325,6 +329,7 @@ pub async fn run(bot: BotConfig, shared: Arc<Shared>) {
         direct_max: 2000,
         direct_who: "both".into(),
         direct_rated: "rated".into(),
+        direct_color: "both".into(),
     };
     listen_for_commands(outbox.clone(), auto.clone());
     let mut reconnect_delay = RECONNECT_DELAY_MIN;
@@ -699,11 +704,11 @@ impl Session {
                 // A challenge sent to us by name: only with "Accept direct challenges" on, from the chosen kind
                 // of player (bots, humans or both), rated, casual or both as chosen, and never while a game is
                 // being played. Otherwise it waits in the lobby for the user.
-                let (direct, lo, hi, who, kind) = {
+                let (direct, lo, hi, who, kind, colour) = {
                     let r = self.auto.rules.lock().unwrap();
-                    (r.direct, r.direct_min, r.direct_max, r.direct_who.clone(), r.direct_rated.clone())
+                    (r.direct, r.direct_min, r.direct_max, r.direct_who.clone(), r.direct_rated.clone(), r.direct_color.clone())
                 };
-                if !direct_matches(&challenge, &who, &kind) {
+                if !direct_matches(&challenge, &who, &kind, &colour) {
                     continue;
                 }
                 // Only timed games inside the chosen range are taken automatically (a custom clock counts by its
@@ -768,8 +773,9 @@ impl Session {
 
 /// A challenge from another bot that is not rated (or does not say): never accepted automatically.
 /// A direct challenge matches the viewer's choices: who ("bots", "humans", "both") and kind ("rated", "casual",
-/// "both"). An unknown rated flag counts as casual; an unknown challenger as a human.
-fn direct_matches(challenge: &Challenge, who: &str, kind: &str) -> bool {
+/// "both") and the colour we play ("white", "black", "both"). An unknown rated flag counts as casual, an unknown
+/// challenger as a human, and a random or unknown colour matches only "both".
+fn direct_matches(challenge: &Challenge, who: &str, kind: &str, colour: &str) -> bool {
     let bot = challenge.challenger.as_ref().is_some_and(|c| c.bot);
     let rated = challenge.rated == Some(true);
     let who_ok = match who {
@@ -782,7 +788,17 @@ fn direct_matches(challenge: &Challenge, who: &str, kind: &str) -> bool {
         "casual" => !rated,
         _ => rated,
     };
-    who_ok && kind_ok
+    // color_choice is the challenger's colour: we play the other one.
+    let we_play = match challenge.color_choice.as_deref().map(|c| c.to_ascii_lowercase()) {
+        Some(c) if c == "white" => Some("black"),
+        Some(c) if c == "black" => Some("white"),
+        _ => None,
+    };
+    let colour_ok = match colour {
+        "white" | "black" => we_play == Some(colour),
+        _ => true,
+    };
+    who_ok && kind_ok && colour_ok
 }
 
 fn casual_bot(challenge: &Challenge) -> bool {
@@ -794,6 +810,25 @@ mod tests {
     use super::*;
     use serde_json::{json, Value};
     use std::fs;
+
+    #[test]
+    fn auto_accept_matches_players_games_and_colour() {
+        let ch = |bot: bool, rated: bool, colour: &str| -> Challenge {
+            serde_json::from_value(json!({
+                "challenge_id": "x", "challenger": {"uid": "u", "username": "p", "bot": bot},
+                "rated": rated, "color_choice": colour,
+            }))
+            .unwrap()
+        };
+        // They take Black, so we play White.
+        assert!(direct_matches(&ch(false, true, "Black"), "both", "rated", "white"));
+        assert!(!direct_matches(&ch(false, true, "Black"), "both", "rated", "black"));
+        assert!(!direct_matches(&ch(false, true, "Random"), "both", "rated", "white"));
+        assert!(direct_matches(&ch(false, true, "Random"), "both", "rated", "both"));
+        assert!(!direct_matches(&ch(true, true, "White"), "humans", "both", "both"));
+        assert!(direct_matches(&ch(true, false, "White"), "bots", "casual", "black"));
+        assert!(!direct_matches(&ch(false, false, "White"), "both", "rated", "both"));
+    }
     use tempfile::TempDir;
     use tokio::net::TcpListener;
     use tokio_tungstenite::accept_async;
