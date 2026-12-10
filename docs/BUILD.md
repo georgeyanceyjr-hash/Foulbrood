@@ -40,7 +40,7 @@ JavaScript checks are individual `ui/test_*.cjs` files, run with Node.js from th
 
 ## Desktop packaging
 
-`ui/package_app.py` creates the macOS bundle. Its beta mode takes a compatible standalone Python distribution. `ui/package_windows.py` creates the Windows x64 folder using explicitly supplied Python runtime, compiled native launcher, compiled rules helper, toolchain files and license files. Use each script's `--help` for arguments.
+`ui/package_app.py` creates the macOS bundle. Its release mode takes a compatible standalone Python distribution and ships only what the viewer uses, with the standard library packed into one `lib/pythonXY.zip` (a handful of files instead of over a thousand). `ui/package_windows.py` creates the Windows x64 folder using explicitly supplied Python runtime, compiled native launcher, compiled rules helper, toolchain files and license files. Use each script's `--help` for arguments.
 
 This source archive does not contain compiled applications, runtimes, installed engines, credentials or live game data.
 

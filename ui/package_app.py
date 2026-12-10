@@ -9,8 +9,35 @@ from pathlib import Path
 import plistlib
 import shutil
 import subprocess
+import zipfile
 
 root=Path(__file__).resolve().parents[1]
+TOP_UNUSED=('tcl*','tk*','itcl*','thread*','libtcl*','libtk*','pkgconfig')  # Tcl/Tk, beside the standard library
+UNUSED=('*.a','__pycache__','site-packages','config-*','test','tests','idlelib','tkinter','turtledemo','turtle.py','ensurepip',
+        'pydoc_data','sqlite3','curses','dbm','venv','lib2to3','_tkinter*','_curses*','_sqlite3*','_dbm*','_gdbm*')
+def slim_runtime(lib,runtime,version):
+    """Copy the standalone Python's lib with only what the viewer uses, and pack the standard library into one zip
+    (10 Dec): Python reads it straight from lib/pythonXY.zip, so the app holds a few dozen files instead of over a
+    thousand, which is what made unpacking and the first open slow. Left out: Tcl/Tk and tkinter, IDLE, turtle,
+    pip's installer, docs data, sqlite, curses, dbm, venv and the test suites; the viewer imports none of them."""
+    import fnmatch
+    def ignore(d,names):
+        pats=UNUSED+(TOP_UNUSED if Path(d)==Path(lib) else ())
+        return [n for n in names if any(fnmatch.fnmatch(n,p) for p in pats)]
+    shutil.copytree(lib,runtime/'lib',ignore=ignore,symlinks=True)
+    stdlib=runtime/'lib'/('python'+version)
+    python=runtime/'bin/python3'
+    subprocess.run([str(python),'-I','-m','compileall','-q','-b','-j','0',str(stdlib)],check=True)  # .pyc beside each .py, by the bundled Python
+    with zipfile.ZipFile(runtime/'lib'/('python'+version.replace('.','')+'.zip'),'w',zipfile.ZIP_DEFLATED) as archive:
+        for path in sorted(stdlib.rglob('*')):
+            rel=path.relative_to(stdlib)
+            if path.is_file() and rel.parts[0] not in ('lib-dynload','site-packages') and path.suffix!='.py' and '__pycache__' not in rel.parts:
+                archive.write(path,rel.as_posix())
+    for item in stdlib.iterdir():
+        if item.name!='lib-dynload':
+            shutil.rmtree(item) if item.is_dir() else item.unlink()
+    check=subprocess.run([str(python),'-I','-c','import json,http.server,ssl,socket,subprocess,threading,zipfile,urllib.request,ctypes,email,uuid,secrets,plistlib,unittest;print("ok")'],capture_output=True,text=True)
+    if check.stdout.strip()!='ok':raise SystemExit('The slimmed Python runtime does not start: '+check.stderr[-400:])
 ap=argparse.ArgumentParser();ap.add_argument('destination');ap.add_argument('--python-distribution',type=Path)
 # A release carries everything prebuilt, so nothing is built or downloaded on the user's computer: Python,
 # the two FoulBrood engines (with their nets and books) and the hivegame.com bot client.
@@ -65,7 +92,7 @@ if args.release:
     runtime=resources/'python';(runtime/'bin').mkdir(parents=True)
     version=metadata['python_major_minor_version']
     shutil.copy2(distribution/'install/bin'/('python'+version),runtime/'bin/python3')
-    shutil.copytree(distribution/'install/lib',runtime/'lib',ignore=shutil.ignore_patterns('*.a','__pycache__','site-packages','pkgconfig','config-*','test','tests'))
+    slim_runtime(distribution/'install/lib',runtime,version)
     licenses=resources/'Licenses';licenses.mkdir()
     shutil.copy2(root/'LICENSE',licenses/'FoulBrood-MIT.txt')
     shutil.copytree(distribution/'licenses',licenses/'Python')

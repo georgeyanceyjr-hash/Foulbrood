@@ -27,3 +27,4 @@ tempfile = "3.20"
 
 [profile.release]
 opt-level = 2
+strip = true  # no debug symbols in the shipped bot (about a quarter smaller)
