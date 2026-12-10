@@ -222,10 +222,10 @@ _CHOICES = dict(direct_who=('bots', 'both', 'humans'), direct_rated=('rated', 'b
 
 def _direct_choice(key):
     """Who direct challenges are taken from (bots / both / humans) and which kind (rated / both / casual),
-    kept in the same file as the time range. Fresh install: both, rated (as before 10 Dec)."""
+    and which colour we play, kept in the same file as the time range. Fresh install: both, both, both."""
     _direct_range('direct_min')
     if key not in _RANGE:
-        _RANGE[key] = 'rated' if key == 'direct_rated' else 'both'
+        _RANGE[key] = 'both'
         try:
             saved = json.loads((BOT_DIR / 'direct-range.json').read_text()).get(key)
             if saved in _CHOICES[key]:

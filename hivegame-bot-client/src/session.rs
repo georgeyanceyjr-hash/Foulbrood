@@ -109,7 +109,7 @@ fn listen_for_commands(outbox: mpsc::UnboundedSender<Outgoing>, auto: Arc<AutoSt
                 let direct_max = command.get("direct_max").and_then(|m| m.as_i64()).unwrap_or(2000);
                 // Whose direct challenges ("bots", "humans" or "both") and which kind ("rated", "casual" or "both").
                 let direct_who = command.get("direct_who").and_then(|w| w.as_str()).unwrap_or("both").to_string();
-                let direct_rated = command.get("direct_rated").and_then(|r| r.as_str()).unwrap_or("rated").to_string();
+                let direct_rated = command.get("direct_rated").and_then(|r| r.as_str()).unwrap_or("both").to_string();
                 // The colour we play ("white", "black" or "both"; a random-colour challenge only with "both").
                 let direct_color = command.get("direct_color").and_then(|c| c.as_str()).unwrap_or("both").to_string();
                 *auto.rules.lock().unwrap() = AutoRules {
@@ -276,7 +276,7 @@ struct AutoRules {
     direct_max: i64,
     /// Direct challenges from "bots", "humans" or "both" ("" = both).
     direct_who: String,
-    /// Direct challenges that are "rated", "casual" or "both" ("" = rated).
+    /// Direct challenges that are "rated", "casual" or "both" ("" = both).
     direct_rated: String,
     /// Direct challenges where we play "white", "black" or "both" ("" = both).
     direct_color: String,
@@ -328,7 +328,7 @@ pub async fn run(bot: BotConfig, shared: Arc<Shared>) {
         direct_min: 0,
         direct_max: 2000,
         direct_who: "both".into(),
-        direct_rated: "rated".into(),
+        direct_rated: "both".into(),
         direct_color: "both".into(),
     };
     listen_for_commands(outbox.clone(), auto.clone());
@@ -784,9 +784,9 @@ fn direct_matches(challenge: &Challenge, who: &str, kind: &str, colour: &str) ->
         _ => true,
     };
     let kind_ok = match kind {
-        "both" => true,
+        "rated" => rated,
         "casual" => !rated,
-        _ => rated,
+        _ => true,
     };
     // color_choice is the challenger's colour: we play the other one.
     let we_play = match challenge.color_choice.as_deref().map(|c| c.to_ascii_lowercase()) {
@@ -1066,7 +1066,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn direct_challenges_are_taken_only_when_rated() {
+    async fn direct_challenges_follow_the_defaults() {
+        // Until the viewer sends its choices: any player, rated or casual, either colour (all "both").
         let hivegame = Hivegame::start().await;
         let mut connection = hivegame.authenticated().await;
         let bot = json!({"username": "OtherBot", "uid": THEM, "bot": true});
@@ -1079,7 +1080,7 @@ mod tests {
         connection.push(direct("unknown-bot", &bot, Value::Null)).await;
         connection.push(direct("casual-human", &human, json!(false))).await;
         connection.push(direct("rated-human", &human, json!(true))).await;
-        assert_eq!(connection.next_frame().await, json!({"Challenge": {"Accept": "rated-human"}}));
+        assert_eq!(connection.next_frame().await, json!({"Challenge": {"Accept": "casual-bot"}}));
     }
 
     #[tokio::test]
