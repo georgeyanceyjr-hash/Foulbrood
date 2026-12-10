@@ -301,7 +301,7 @@ def discover_engines(roots=None, seconds=8, max_files=60000, registered_entries=
         roots=list(dict.fromkeys([
             Path(os.environ.get('FOULBROOD_DATA_DIR',str(home/'Documents/Codex/FoulBroodData')))/'Engines',
             # every place a FoulBrood copy keeps its data: release, earlier betas, development
-            home/'Library/Application Support/FoulBrood II/Engines',home/'Documents/FoulBroodData/Engines',
+            home/'Library/Application Support/FoulBrood/Engines',home/'Documents/FoulBroodData/Engines',
             home/'Documents/Codex/FoulBroodData/Engines',
             home/'Documents/Engines',home/'Downloads',home/'Desktop',home/'Applications',Path('/Applications'),
             home/'Documents',Path('/usr/local/bin'),Path('/opt/homebrew/bin')]))

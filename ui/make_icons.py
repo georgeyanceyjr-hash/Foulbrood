@@ -1,4 +1,4 @@
-"""Build the FoulBrood II app icons (macOS .icns, Windows .ico) from the viewer's bee picture."""
+"""Build the FoulBrood app icons (macOS .icns, Windows .ico) from the viewer's bee picture."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 

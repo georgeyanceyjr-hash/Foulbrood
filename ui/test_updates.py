@@ -23,20 +23,20 @@ class UpdateCheckTests(unittest.TestCase):
     def test_newer_release_links_to_its_page(self):
         r=updates.check(self.root,gh([rel('v1.1'),rel('v1.0')]),platform='darwin')
         self.assertTrue(r['newer']);self.assertEqual(r['latest'],'v1.1');self.assertTrue(r['url'].endswith('/tag/v1.1'))
-        self.assertEqual(r['message'],'FoulBrood II v1.1 is available. You have v1.0.')
+        self.assertEqual(r['message'],'FoulBrood v1.1 is available. You have v1.0.')
     def test_drafts_and_prereleases_are_ignored(self):
         r=updates.check(self.root,gh([rel('v2.0',draft=True),rel('v1.5',pre=True),rel('beta-3-macos',pre=True),rel('v1.0')]),platform='darwin')
         self.assertFalse(r['newer'])
         r=updates.check(self.root,gh([rel('beta-3-macos',pre=True)]),platform='darwin')
         self.assertEqual(r['message'],'No release has been published on GitHub yet.')
     def test_separate_mac_and_windows_releases(self):
-        both=[rel('v1.1-windows','FoulBrood II v1.1 — Windows'),rel('v1.1-macos','FoulBrood II v1.1 — Mac'),rel('v1.0-macos')]
+        both=[rel('v1.1-windows','FoulBrood v1.1 — Windows'),rel('v1.1-macos','FoulBrood v1.1 — Mac'),rel('v1.0-macos')]
         self.assertTrue(updates.check(self.root,gh(both),platform='darwin')['url'].endswith('/v1.1-macos'))
         self.assertTrue(updates.check(self.root,gh(both),platform='win32')['url'].endswith('/v1.1-windows'))
     def test_versions_compare_as_numbers(self):
         self.assertTrue(updates.check(self.root,gh([rel('v1.10'),rel('v1.9')]),platform='darwin')['latest']=='v1.10')
         self.assertTrue(updates.check(self.root,gh([rel('v1.0.1')]),platform='darwin')['newer'])
-        self.assertEqual(updates.parse_version('FoulBrood II v1.2'),(1,2,0))
+        self.assertEqual(updates.parse_version('FoulBrood v1.2'),(1,2,0))
     def test_offline(self):
         def down(request,timeout=8):raise URLError('offline')
         r=updates.check(self.root,down);self.assertFalse(r['ok']);self.assertIn("Couldn't reach GitHub",r['message'])

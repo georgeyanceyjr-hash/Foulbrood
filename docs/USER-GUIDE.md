@@ -1,16 +1,16 @@
-# FoulBrood II user guide
+# FoulBrood user guide
 
 *Swarm Global. Hive Local.*
 
 ## Install
 
-**Mac (Apple Silicon):** extract the ZIP and drag FoulBrood II into Applications. The first time only, right-click it and choose Open, then Open again. macOS warns that it cannot check the developer, because the app is not signed through Apple. If there is no Open button, go to System Settings > Privacy & Security > Open Anyway.
+**Mac (Apple Silicon):** extract the ZIP and drag FoulBrood into Applications. The first time only, right-click it and choose Open, then Open again. macOS warns that it cannot check the developer, because the app is not signed through Apple. If there is no Open button, go to System Settings > Privacy & Security > Open Anyway.
 
-**Windows (64-bit):** right-click the ZIP, choose Extract All, and double-click FoulBrood II.exe. Keep the Resources folder beside it. If Windows shows "Windows protected your PC", choose More info, then Run anyway.
+**Windows (64-bit):** right-click the ZIP, choose Extract All, and double-click FoulBrood.exe. Keep the Resources folder beside it. If Windows shows "Windows protected your PC", choose More info, then Run anyway.
 
 Everything is included: Python, the FoulBrood engines and the hivegame.com bot. Nothing else needs installing. The board opens in your browser.
 
-Your settings, games and logs are kept in Documents/FoulBroodData (Mac) or %LOCALAPPDATA%\FoulBrood II (Windows).
+Your settings, games and logs are kept in Documents/FoulBroodData (Mac) or %LOCALAPPDATA%\FoulBrood (Windows).
 
 ## The pages
 

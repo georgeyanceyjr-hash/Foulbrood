@@ -1,4 +1,4 @@
-/* FoulBrood II for macOS: a Dock app around the local board.
+/* FoulBrood for macOS: a Dock app around the local board.
    Opening it (or clicking it in the Dock) starts the board if needed and shows it in the browser.
    Quit (Dock menu, Cmd-Q) stops the board cleanly: HotFrass goes offline and the engines close.
    When the board is quit from its own Quit button, this app quits too. */
@@ -75,7 +75,7 @@ int main(void) {
         app.delegate = board;
         NSMenu *bar = [NSMenu new]; NSMenuItem *item = [NSMenuItem new]; [bar addItem:item];
         NSMenu *menu = [NSMenu new];
-        [menu addItemWithTitle:@"Quit FoulBrood II" action:@selector(terminate:) keyEquivalent:@"q"];
+        [menu addItemWithTitle:@"Quit FoulBrood" action:@selector(terminate:) keyEquivalent:@"q"];
         item.submenu = menu; app.mainMenu = bar;
         [app run];
     }

@@ -1236,7 +1236,7 @@ def main():
                     log=PREFS_FILE.parent/'server.log'
                     try:tail=log.read_text(errors='replace').splitlines()[-60:]
                     except OSError:tail=[]
-                    text='\n'.join(['FoulBrood II '+os.environ.get('FOULBROOD_BUILD_ID','development'),
+                    text='\n'.join(['FoulBrood '+os.environ.get('FOULBROOD_BUILD_ID','development'),
                                     platform.platform()+' · Python '+platform.python_version(),
                                     'Engines: '+', '.join(str(e.get('name','?'))+('' if e.get('connected') else ' (off)') for e in getattr(app.engines,'entries',[]) if isinstance(e,dict)),
                                     '--- log (last lines) ---',*tail])

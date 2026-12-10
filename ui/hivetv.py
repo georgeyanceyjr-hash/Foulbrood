@@ -32,7 +32,7 @@ def _connect(timeout=15):
     key = base64.b64encode(os.urandom(16)).decode()
     sock.sendall((f'GET {PATH} HTTP/1.1\r\nHost: {HOST}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
                   f'Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n'
-                  'User-Agent: FoulBrood-II (live games)\r\n\r\n').encode())
+                  'User-Agent: FoulBrood (live games)\r\n\r\n').encode())
     head = b''
     while b'\r\n\r\n' not in head:
         chunk = sock.recv(4096)

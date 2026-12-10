@@ -12,7 +12,7 @@ from launcher import working_board, check_space
 def main():
     resources = Path(__file__).resolve().parent
     config = json.loads((resources/'release.json').read_text(encoding='utf-8'))
-    default = Path(os.environ.get('LOCALAPPDATA', str(Path.home()/'AppData/Local')))/'FoulBrood II'
+    default = Path(os.environ.get('LOCALAPPDATA', str(Path.home()/'AppData/Local')))/'FoulBrood'
     runtime = Path(os.environ.get('FOULBROOD_DATA_DIR', str(default)))
     check_space(runtime, resources)
     runtime.mkdir(parents=True, exist_ok=True)
@@ -57,5 +57,5 @@ if __name__ == '__main__':
     try:
         main()
     except Exception as exc:
-        ctypes.windll.user32.MessageBoxW(None, str(exc), 'FoulBrood II', 0x10)
+        ctypes.windll.user32.MessageBoxW(None, str(exc), 'FoulBrood', 0x10)
         raise SystemExit(1)

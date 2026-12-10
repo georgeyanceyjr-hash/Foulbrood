@@ -40,14 +40,14 @@ def check_space(runtime, resources):
     while not probe.exists() and probe.parent!=probe:probe=probe.parent
     free=shutil.disk_usage(probe).free/1e6
     if free<need:
-        raise RuntimeError(f'FoulBrood II needs about {need:.0f} MB free on this disk and only {free:.0f} MB is free. '
-                           'Free up some space, then open FoulBrood II again.')
+        raise RuntimeError(f'FoulBrood needs about {need:.0f} MB free on this disk and only {free:.0f} MB is free. '
+                           'Free up some space, then open FoulBrood again.')
 
 
 def main():
     resources=Path(__file__).resolve().parents[1]/'Resources'
     config=json.loads((resources/'release.json').read_text()) if (resources/'release.json').exists() else {}
-    default=Path.home()/'Library'/'Application Support'/'FoulBrood II' if config else Path.home()/'Documents'/'FoulBroodData'  # a release keeps its data where macOS asks no permission
+    default=Path.home()/'Library'/'Application Support'/'FoulBrood' if config else Path.home()/'Documents'/'FoulBroodData'  # a release keeps its data where macOS asks no permission
     dev=Path.home()/'Documents'/'Codex'/'FoulBroodData'
     if not config and dev.is_dir():default=dev  # the development Mac keeps its data here
     runtime=Path(os.environ.get('FOULBROOD_DATA_DIR',str(default)))
@@ -86,11 +86,11 @@ def main():
             if state.exists():
                 url=json.loads(state.read_text())['url'];break
             time.sleep(.1)
-        if url is None:raise RuntimeError('FoulBrood II took too long to start. Details: '+str(runtime/'server.log'))
+        if url is None:raise RuntimeError('FoulBrood took too long to start. Details: '+str(runtime/'server.log'))
     subprocess.run(['/usr/bin/open',url],check=True)
 
 
 if __name__=='__main__':
     try:main()
     except Exception as exc:
-        subprocess.run(['/usr/bin/osascript','-e','on run argv\ndisplay alert "FoulBrood II" message (item 1 of argv)\nend run',str(exc)])
+        subprocess.run(['/usr/bin/osascript','-e','on run argv\ndisplay alert "FoulBrood" message (item 1 of argv)\nend run',str(exc)])

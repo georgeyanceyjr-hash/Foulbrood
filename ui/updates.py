@@ -21,7 +21,7 @@ def installed_version(root):
 
 
 def parse_version(text):
-    """'v1.2', '1.2.0', 'FoulBrood II v1.2' -> (1, 2, 0); None when there is no version number."""
+    """'v1.2', '1.2.0', 'FoulBrood v1.2' -> (1, 2, 0); None when there is no version number."""
     match = re.search(r'(\d+)\.(\d+)(?:\.(\d+))?', str(text or ''))
     return tuple(int(x or 0) for x in match.groups()) if match else None
 
@@ -61,7 +61,7 @@ def pick(releases, words):
 def check(root, opener=urlopen, timeout=8, platform=None):
     current = installed_version(root)
     try:
-        request = Request(RELEASES, headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'FoulBrood-II'})
+        request = Request(RELEASES, headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'FoulBrood'})
         with opener(request, timeout=timeout) as response:
             releases = json.loads(response.read().decode('utf-8'))
     except Exception:  # offline, GitHub down, rate limit ...
@@ -76,9 +76,9 @@ def check(root, opener=urlopen, timeout=8, platform=None):
     mine = parse_version(current)
     if mine is None:  # a development copy: say what is out, without calling it an update
         return dict(ok=True, newer=False, current=None, latest=shown(latest), url=url,
-                    message='This is a development copy. The latest release is FoulBrood II %s.' % shown(latest))
+                    message='This is a development copy. The latest release is FoulBrood %s.' % shown(latest))
     if latest > mine:
         return dict(ok=True, newer=True, current=shown(mine), latest=shown(latest), url=url,
-                    message='FoulBrood II %s is available. You have %s.' % (shown(latest), shown(mine)))
+                    message='FoulBrood %s is available. You have %s.' % (shown(latest), shown(mine)))
     return dict(ok=True, newer=False, current=shown(mine), latest=shown(latest), url=url,
                 message='You have the latest version (%s).' % shown(mine))

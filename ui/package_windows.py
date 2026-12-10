@@ -1,4 +1,4 @@
-"""Package FoulBrood II for Windows x64 from prebuilt, local build inputs."""
+"""Package FoulBrood for Windows x64 from prebuilt, local build inputs."""
 from version import VIEWER_VERSION  # one version for Mac and Windows (ui/version.py)
 import argparse
 import hashlib
@@ -42,7 +42,7 @@ def main():
         pe_x64(args.engines/name/'thoraxrex.exe')
     pe_x64(args.bot)
     root = Path(__file__).resolve().parents[1]
-    app = args.destination/'FoulBrood-II-v1.0-Windows-x64'
+    app = args.destination/('FoulBrood-v%s-Windows-x64' % VIEWER_VERSION)
     if app.exists():
         ap.error('Use a new staging directory; destination already exists.')
     pe_x64(args.board_helper)
@@ -67,7 +67,7 @@ def main():
         text = text.replace('Mac downloads available. Connection verified with this viewer.', 'Windows downloads available. Choose the Windows x64 version.')
         text = text.replace('Mac users build from source.', 'Choose a Windows release or build from source.')
         text = text.replace('Intel Mac download; Apple silicon may need Rosetta or a build from source.', 'Choose a Windows build.')
-        text = text.replace('<title>FoulBrood II v1.0 · Swarm Global. Hive Local.</title>', '<title>FoulBrood II v1.0 for Windows · Swarm Global. Hive Local.</title>')
+        text = text.replace('<title>FoulBrood v1.0 · Swarm Global. Hive Local.</title>', '<title>FoulBrood v1.0 for Windows · Swarm Global. Hive Local.</title>')
         path.write_text(text, encoding='utf-8')
     runtime = resources/'python'
     runtime.mkdir()
@@ -87,7 +87,7 @@ def main():
     unwind = args.toolchain/'x86_64-w64-mingw32/bin/libunwind.dll'
     pe_x64(unwind)
     shutil.copy2(unwind, resources/'target/release/libunwind.dll')
-    shutil.copy2(args.launcher, app/'FoulBrood II.exe')
+    shutil.copy2(args.launcher, app/'FoulBrood.exe')
     ENGINE_FILES = {'thoraxrex', 'thoraxrex.exe', 'thoraxrex-net.txt', 'thoraxrex-policy.txt', 'thoraxrex-book.txt'}  # only the engine ships
     shutil.copytree(args.engines, resources/'engines/windows-x64', ignore=lambda d, names: [n for n in names if (Path(d) == args.engines and n not in folders) or (Path(d) != args.engines and n not in ENGINE_FILES and not n.upper().startswith(('LICENSE', 'NOTICE', 'README')))])
     (resources/'bot/windows-x64').mkdir(parents=True)
@@ -103,17 +103,17 @@ def main():
     files = {str(p.relative_to(app)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(app.rglob('*')) if p.is_file()}
     build_id = hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()[:16]
     (resources/'release.json').write_text(json.dumps(dict(version=VIEWER_VERSION, build_id=build_id, architecture='x86_64', engines_included=True),indent=2)+'\n',encoding='utf-8')
-    (app/'START-HERE.txt').write_text('''FoulBrood II v1.0 for Windows (Intel/AMD 64-bit)
+    (app/'START-HERE.txt').write_text('''FoulBrood v1.0 for Windows (Intel/AMD 64-bit)
 Swarm Global. Hive Local.
 
 1. Right-click the ZIP and choose Extract All.
-2. Open the extracted folder and double-click FoulBrood II.exe.
+2. Open the extracted folder and double-click FoulBrood.exe.
 3. The board opens in your browser. Keep Resources beside the program.
 
 Everything is included: Python, the FoulBrood engines and the hivegame.com bot.
 Windows may warn about an unknown publisher; choose More info, then Run anyway.
 
-Settings, games and logs: %LOCALAPPDATA%\\FoulBrood II
+Settings, games and logs: %LOCALAPPDATA%\\FoulBrood
 ''',encoding='utf-8')
     files = {str(p.relative_to(app)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(app.rglob('*')) if p.is_file()}
     (app/'SHA256SUMS.json').write_text(json.dumps(files,indent=2)+'\n',encoding='utf-8')

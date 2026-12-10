@@ -58,7 +58,7 @@ if args.release:
         reply=subprocess.run([str(exe)],input='info\nexit\n',capture_output=True,text=True,timeout=60).stdout
         if 'id ' not in reply:ap.error(f'{exe} did not answer the UHP info command')
     if not args.bot.is_file():ap.error(f'missing prebuilt bot client: {args.bot}')
-app=Path(args.destination)/('FoulBrood II.app' if args.release else 'FoulBrood.app');contents=app/'Contents'
+app=Path(args.destination)/'FoulBrood.app';contents=app/'Contents'
 if app.exists():raise SystemExit('Destination app already exists; use a new staging directory.')
 (contents/'MacOS').mkdir(parents=True,exist_ok=True)
 resources=contents/'Resources'
@@ -80,7 +80,7 @@ subprocess.run(['/usr/bin/clang',str(root/'ui/launcher.m'),'-fobjc-arc','-framew
 launcher.chmod(0o755)
 with (contents/'Info.plist').open('wb') as f:
     plistlib.dump(dict(CFBundleExecutable='FoulBrood',CFBundleIdentifier='local.foulbrood.board',
-                      CFBundleName='FoulBrood II',CFBundleGetInfoString='FoulBrood II · Swarm Global. Hive Local.',NSHumanReadableCopyright='Swarm Global. Hive Local.',CFBundleIconFile='FoulBrood',CFBundleDisplayName='FoulBrood II',CFBundlePackageType='APPL',
+                      CFBundleName='FoulBrood',CFBundleGetInfoString='FoulBrood · Swarm Global. Hive Local.',NSHumanReadableCopyright='Swarm Global. Hive Local.',CFBundleIconFile='FoulBrood',CFBundleDisplayName='FoulBrood',CFBundlePackageType='APPL',
                       CFBundleVersion=VIEWER_VERSION,CFBundleShortVersionString=VIEWER_VERSION,LSMinimumSystemVersion='11.0'),f)
 if args.release:
     shutil.copytree(args.engines,resources/'engines/macos-arm64',ignore=engine_ignore(args.engines))
@@ -88,7 +88,7 @@ if args.release:
 if args.release:
     distribution=args.python_distribution
     metadata=json.loads((distribution/'PYTHON.json').read_text())
-    if metadata['target_triple']!='aarch64-apple-darwin':raise SystemExit('FoulBrood II for Mac needs the Apple Silicon Python distribution.')
+    if metadata['target_triple']!='aarch64-apple-darwin':raise SystemExit('FoulBrood for Mac needs the Apple Silicon Python distribution.')
     runtime=resources/'python';(runtime/'bin').mkdir(parents=True)
     version=metadata['python_major_minor_version']
     shutil.copy2(distribution/'install/bin'/('python'+version),runtime/'bin/python3')
@@ -109,11 +109,11 @@ if args.release:
                 subprocess.run(['/usr/bin/codesign','--force','--sign','-',str(path)],check=True,capture_output=True)
     subprocess.run(['/usr/bin/codesign','--force','--deep','--sign','-',str(app)],check=True,capture_output=True)
     subprocess.run(['/usr/bin/codesign','--verify','--deep','--strict',str(app)],check=True,capture_output=True)
-    (Path(args.destination)/'START-HERE.txt').write_text('''FoulBrood II v1.0 for Mac (Apple Silicon)
+    (Path(args.destination)/'START-HERE.txt').write_text('''FoulBrood v1.0 for Mac (Apple Silicon)
 
-1. Double-click the ZIP to extract it, and drag FoulBrood II into Applications.
-2. The first time only: right-click (or Control-click) FoulBrood II and choose Open, then Open again.
-   (macOS says it cannot check the developer, because FoulBrood II is not signed through Apple.
+1. Double-click the ZIP to extract it, and drag FoulBrood into Applications.
+2. The first time only: right-click (or Control-click) FoulBrood and choose Open, then Open again.
+   (macOS says it cannot check the developer, because FoulBrood is not signed through Apple.
     If there is no Open button: System Settings > Privacy & Security > Open Anyway.)
 3. The board opens in your browser.
 
