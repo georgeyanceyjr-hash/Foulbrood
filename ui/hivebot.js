@@ -17,7 +17,7 @@
  const insightRows=()=>{const on=liveOn(),w=onlineMode==='watch';for(const id of ['hbInsightRow','hbInsightBotRow']){const r=el(id);if(r)r.hidden=!on||w}
   for(const id of ['tvInsightWRow','tvInsightBRow']){const x=el(id);if(x)x.hidden=!on||!w}};
  const stopWatching=()=>{if(!tv.watching)return;tv.watching=null;tv.card=null;document.body.classList.remove('tv-watching');drawTv()};
- const tvCard=g=>({tv:true,id:g.id,turn:g.turn,white:g.white.name,black:g.black.name,timed:g.timed,white_left:g.white_left,black_left:g.black_left,clock_age:0,finished:g.finished,
+ const tvCard=g=>({tv:true,id:g.id,turn:g.turn,white:g.white.name,black:g.black.name,timed:g.timed,base:g.base,increment:g.increment,white_left:g.white_left,black_left:g.black_left,clock_age:0,finished:g.finished,
   result:{'White wins':'White won','Black wins':'Black won',Draw:'Draw'}[g.result]||g.result,how:g.how==='Draw'?'agreed':g.how,url:'https://hivegame.com/game/'+g.id});
  const drawTv=()=>{
   const list=el('tvList'),note=el('tvNote');if(!list)return;
@@ -70,7 +70,7 @@
    tv.view=await post({action:'tv_list'});
    if(tv.watching){
     const g=(tv.view.games||[]).find(x=>x.id===tv.watching);
-    if(g){tv.card=tvCard(g);tv.fetched=Date.now();if(watchCard()){clockCard=tv.card;clockFetched=tv.fetched;if(g.turn!==shown.turn||shown.id!==g.id)await showOnBoard(tv.card)}}
+    if(g){tv.card=tvCard(g);tv.fetched=Date.now();if(watchCard()){clockCard=tv.card;clockFetched=tv.fetched;if(g.turn!==shown.turn||shown.id!==g.id)await showOnBoard(tv.card);try{feedSounds()}catch(e){}}} // a watched game sounds like any other (the Sound menu decides)
     else if(tv.card){if(!tv.card.finished)tv.card=Object.assign({},tv.card,{finished:true}); // dropped from the feed: the last position stays
      if(watchCard()&&shown.id!==tv.card.id)await showOnBoard(tv.card)} // back on Watch: the watched game comes back (kept by the server)
    }
@@ -597,9 +597,11 @@
   if(typeof updatePositionScore==='function')updatePositionScore(fields.score,h,null,{side,label:'Position'});
  };
  // ---- Sounds: feed the viewer's own sound logic a play-style picture of the bot's game ----
- // (turn chirp on every move, the ending fanfare). The Sound button and volume settings apply as usual.
+ // (turn chirp on every move, the ending fanfare), and the same for a watched game. The Sound menu and volume
+ // settings apply as usual, on every page.
  const soundTurn={key:null,clocks:[null,null]};
  const soundCard=()=>{
+  {const w=watchCard();if(w)return w}
   if(!bot||!bot.running)return null;
   const card=bot.current||[...(bot.games||[])].reverse().find(realGame);
   return card&&shown.id===card.id?card:null;
@@ -620,9 +622,9 @@
   const gameKey=card.id+(soundTurn.epoch?'#'+soundTurn.epoch:''),control=card.base!=null?`${Math.round(card.base/60)}+${card.increment||0}`:'10+10';
   const ending=done?({'White won':'WhiteWins','Black won':'BlackWins','Draw':'Draw'}[card.result]||null):null;
   // Playing by hand: your own clock, for the low-time heartbeat.
-  window.foulbroodHandClock=bot.manual&&card.our_turn&&!done&&(card.turn||0)>=2?{seconds:live[side],control}:null;
+  window.foulbroodHandClock=!card.tv&&bot&&bot.manual&&card.our_turn&&!done&&(card.turn||0)>=2?{seconds:live[side],control}:null;
   nativeObserve({mode:'play',running:!done,timeout_side:null,resigned_side:null,completed_state:ending,state:'InProgress',
-   live_bot:true,bot_won:done?(card.result==='White won')===(card.white===bot.user):null,
+   live_bot:!card.tv,bot_won:done&&!card.tv&&bot?(card.result==='White won')===(card.white===bot.user):null,
    players:['Human','Human'],side,live_side:side,game:gameKey,live_game:gameKey+';InProgress',
    clocks:soundTurn.clocks,time_control:control,review_total:(card.turn||0)});
  };
