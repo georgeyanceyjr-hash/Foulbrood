@@ -231,7 +231,7 @@
  const clockText=c=>c.mode==='RealTime'&&c.base!=null?`${Math.round(c.base/60)}+${c.increment||0}`:c.mode==='Correspondence'?'correspondence':c.mode==='Untimed'?'untimed':(c.mode||'');
  const drawLobby=playing=>{
   const speed=c=>c.mode==='RealTime'&&c.base!=null?c.base+40*(c.increment||0):c.mode==='Correspondence'?1e9:2e9; // fastest first
-  // Who is online on hivegame.com, for "Send a challenge": people first, then bots.
+  // Who is online on hivegame.com, for "Challenge a Player": people first, then bots.
   {const sel=el('hbOpponent'),list=(bot.online||[]).slice().sort((a,b)=>a.bot-b.bot||a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));
    const [tb,ti]=el('hbTime').value.split('+').map(Number),tot=tb+40*ti,spd=tot<180?'Bullet':tot<480?'Blitz':tot<1500?'Rapid':'Classic';
    const k=JSON.stringify([list,spd]);
@@ -252,7 +252,7 @@
   {const ids=direct.map(c=>c.id||[c.who,c.base,c.increment,c.color].join('|'));render.knocked=render.knocked||null;
    if(render.knocked&&ids.some(id=>!render.knocked.has(id))&&(window.foulbroodSoundOn?.('knock')??true))window.foulbroodSfx?.knock();render.knocked=new Set(ids)}
   const key=JSON.stringify([rows,mine,direct,playing,el('hbAuto').checked]);if(box.dataset.key===key)return;box.dataset.key=key;box.replaceChildren();
-  // Our own waiting challenges are listed where they were made: open ones under "Open a challenge", sent ones under "Send a challenge".
+  // Our own waiting challenges are listed where they were made: open ones under "Open Challenges", sent ones under "Challenge a Player".
   for(const [id,list] of [['hbMineOpen',mine.filter(c=>!c.to)],['hbMineSent',mine.filter(c=>c.to)]]){
    const host=el(id);host.replaceChildren();host.hidden=!list.length;
    for(const c of list){
