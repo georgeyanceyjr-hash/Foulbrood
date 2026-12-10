@@ -1751,3 +1751,13 @@ body.local-split #hintsLabel{display:none!important}
 
 .tv-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}.tv-actions button{min-width:0;padding-left:4px;padding-right:4px;font-size:11px}
 .tv-actions button.saved{color:var(--hazard);border-color:var(--hazard);opacity:1}
+
+/* Accepted challenges: players (bots / both / humans) and games (rated / both / casual), three-way switches (10 Dec) */
+.hb-tri-label{display:block;margin:12px 0 5px}
+.hb-tri{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px;border:1px solid var(--line);border-radius:2px;background:var(--paper)}
+.hb-tri button{min-width:0;padding:7px 4px;border:0;border-radius:2px;background:transparent;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer}
+.hb-tri button:hover{color:var(--ink)}
+.hb-tri button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+[data-theme="dark"] .hb-tri button[aria-pressed=true]{background:var(--hazard);color:var(--pitch)}
+.hb-tri.off,.hb-tri.off+*{opacity:.45}
+#hbDirectPanel .hb-range{margin-top:12px}

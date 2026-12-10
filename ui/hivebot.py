@@ -214,8 +214,37 @@ def _direct_range(key):
 def _set_direct_range(key, clock):
     _direct_range(key)
     _RANGE[key] = tuple(clock)
+    _save_direct()
+
+
+_CHOICES = dict(direct_who=('bots', 'both', 'humans'), direct_rated=('rated', 'both', 'casual'))
+
+
+def _direct_choice(key):
+    """Who direct challenges are taken from (bots / both / humans) and which kind (rated / both / casual),
+    kept in the same file as the time range. Fresh install: both, rated (as before 10 Dec)."""
+    _direct_range('direct_min')
+    if key not in _RANGE:
+        _RANGE[key] = 'rated' if key == 'direct_rated' else 'both'
+        try:
+            saved = json.loads((BOT_DIR / 'direct-range.json').read_text()).get(key)
+            if saved in _CHOICES[key]:
+                _RANGE[key] = saved
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
+    return _RANGE[key]
+
+
+def _set_direct_choice(key, value):
+    if value in _CHOICES[key]:
+        _direct_choice(key)
+        _RANGE[key] = value
+        _save_direct()
+
+
+def _save_direct():
     try:
-        (BOT_DIR / 'direct-range.json').write_text(json.dumps({k: list(v) for k, v in _RANGE.items()}))
+        (BOT_DIR / 'direct-range.json').write_text(json.dumps({k: (list(v) if isinstance(v, tuple) else v) for k, v in _RANGE.items()}))
     except OSError:
         pass
 
@@ -680,6 +709,7 @@ class HiveBot:
                        # While repeating an open challenge, no direct challenge is taken: one game at a time.
                        direct=bool(getattr(self, 'direct', False)) and not getattr(self, 'repeat', False),
                        direct_min=_length(_direct_range('direct_min'), 0), direct_max=_length(_direct_range('direct_max'), 2000),
+                       direct_who=_direct_choice('direct_who'), direct_rated=_direct_choice('direct_rated'),
                        **{'from': self.accept})
         if self.clock:
             command.update(base=self.clock[0], increment=self.clock[1])
@@ -1097,6 +1127,7 @@ class HiveBot:
                         saved_login=saved_login(), accept=list(self.accept), max_games=self.max_games,
                         anyone=self.anyone, humans=bool(getattr(self, 'humans', False)), direct=bool(getattr(self, 'direct', False)), clock=list(self.clock) if self.clock else None,
                         direct_min=list(_direct_range('direct_min')), direct_max=list(_direct_range('direct_max')),
+                        direct_who=_direct_choice('direct_who'), direct_rated=_direct_choice('direct_rated'),
                         lobby=list(self.lobby) if self.state == 'connected' else [],
                         online=list(getattr(self, 'online', [])) if self.state == 'connected' else [],
                         site=True if self.state == 'connected' else site_online(),
@@ -1503,6 +1534,9 @@ def hivebot_action(payload, engines):
             with BOT.lock:
                 BOT.repeat, BOT.repeat_target, BOT.repeat_restore_direct = False, None, False  # the two never together: one game at a time
         # The range of time controls taken automatically; challenges outside it wait in the list for Accept or Reject.
+        for key in ('direct_who', 'direct_rated'):
+            if payload.get(key) is not None:
+                _set_direct_choice(key, payload.get(key))
         for key in ('direct_min', 'direct_max'):
             clock = BOT._clock(payload.get(key)) if payload.get(key) is not None else None
             if clock:

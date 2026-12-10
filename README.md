@@ -14,7 +14,7 @@ FoulBrood II v1.0 for Mac (Apple Silicon) and Windows (Intel/AMD 64-bit): see [R
 
 - **The FoulBrood engine built in**, with its opening book: play against it, watch it play, or ask it for help on any page.
 - **Local:** play at one board against a friend or an engine, or watch two engines play, with game clocks, takebacks, draw offers and game-over splash screens.
-- **Online on hivegame.com:** log in with a bot account and let FoulBrood (or any UHP engine) play there. Open challenges at every standard time control, accept rated challenges automatically, or play the moves yourself.
+- **Online on hivegame.com:** log in with a bot account and let FoulBrood (or any UHP engine) play there. Open challenges at every standard time control, accept challenges automatically (from bots, humans or both; rated, casual or both; in a time range you choose), or play the moves yourself.
 - **Watch live hivegame.com games** on the board, full screen, with the engine's thoughts on either player.
 - **Engine insight for each side**, shown in the player bars and as gold (White) and blue (Black) moves on the board.
 - **Analysis:** set up any position, explore it with the engine, or have it review a whole game move by move.

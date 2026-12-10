@@ -107,8 +107,13 @@ fn listen_for_commands(outbox: mpsc::UnboundedSender<Outgoing>, auto: Arc<AutoSt
                 // Range of time controls taken automatically, as an estimated game length (base + 40 x increment, seconds).
                 let direct_min = command.get("direct_min").and_then(|m| m.as_i64()).unwrap_or(0);
                 let direct_max = command.get("direct_max").and_then(|m| m.as_i64()).unwrap_or(2000);
-                *auto.rules.lock().unwrap() =
-                    AutoRules { from, min_base_secs, max_games, anyone, clock, humans_only, direct, direct_min, direct_max };
+                // Whose direct challenges ("bots", "humans" or "both") and which kind ("rated", "casual" or "both").
+                let direct_who = command.get("direct_who").and_then(|w| w.as_str()).unwrap_or("both").to_string();
+                let direct_rated = command.get("direct_rated").and_then(|r| r.as_str()).unwrap_or("rated").to_string();
+                *auto.rules.lock().unwrap() = AutoRules {
+                    from, min_base_secs, max_games, anyone, clock, humans_only, direct, direct_min, direct_max,
+                    direct_who, direct_rated,
+                };
                 // A fresh allowance from now, and a new lobby snapshot to act on at once.
                 auto.accepted.store(0, std::sync::atomic::Ordering::Relaxed);
                 if outbox.send(Outgoing::Resync).is_err() {
@@ -267,6 +272,10 @@ struct AutoRules {
     /// Direct challenges are taken automatically only when base + 40 x increment falls in this range (seconds).
     direct_min: i64,
     direct_max: i64,
+    /// Direct challenges from "bots", "humans" or "both" ("" = both).
+    direct_who: String,
+    /// Direct challenges that are "rated", "casual" or "both" ("" = rated).
+    direct_rated: String,
 }
 
 impl AutoState {
@@ -314,6 +323,8 @@ pub async fn run(bot: BotConfig, shared: Arc<Shared>) {
         direct: true, // as hive-hydra itself behaves, until the viewer sends its rules (it does so at start)
         direct_min: 0,
         direct_max: 2000,
+        direct_who: "both".into(),
+        direct_rated: "rated".into(),
     };
     listen_for_commands(outbox.clone(), auto.clone());
     let mut reconnect_delay = RECONNECT_DELAY_MIN;
@@ -679,23 +690,22 @@ impl Session {
             if !addressed_to_us && !self.wants_open(&challenge) {
                 continue;
             }
-            // Never take an unrated game from another bot automatically, open or direct: bots have been using
-            // casual games to protect or inflate their ratings. It waits in the lobby for the user to decide.
-            if casual_bot(&challenge) {
-                continue;
-            }
-            // Challenges sent to us by name are only taken automatically when rated (from anyone, bot or person);
-            // a casual one waits in the lobby for the user to decide.
-            if addressed_to_us && challenge.rated != Some(true) {
+            // Never take an unrated open game from another bot automatically: bots have been using casual games
+            // to protect or inflate their ratings. (Direct challenges follow the viewer's choices below.)
+            if !addressed_to_us && casual_bot(&challenge) {
                 continue;
             }
             if addressed_to_us {
-                // A challenge sent to us by name: only with the "accept all direct challenges" rule on,
-                // and never while a game is being played. Otherwise it waits in the lobby for the user.
-                let (direct, lo, hi) = {
+                // A challenge sent to us by name: only with "Accept direct challenges" on, from the chosen kind
+                // of player (bots, humans or both), rated, casual or both as chosen, and never while a game is
+                // being played. Otherwise it waits in the lobby for the user.
+                let (direct, lo, hi, who, kind) = {
                     let r = self.auto.rules.lock().unwrap();
-                    (r.direct, r.direct_min, r.direct_max)
+                    (r.direct, r.direct_min, r.direct_max, r.direct_who.clone(), r.direct_rated.clone())
                 };
+                if !direct_matches(&challenge, &who, &kind) {
+                    continue;
+                }
                 // Only timed games inside the chosen range are taken automatically (a custom clock counts by its
                 // estimated length, base + 40 x increment); anything else waits in the list for Accept or Reject.
                 let in_range = challenge.time_mode.as_deref() == Some("RealTime")
@@ -757,6 +767,24 @@ impl Session {
 }
 
 /// A challenge from another bot that is not rated (or does not say): never accepted automatically.
+/// A direct challenge matches the viewer's choices: who ("bots", "humans", "both") and kind ("rated", "casual",
+/// "both"). An unknown rated flag counts as casual; an unknown challenger as a human.
+fn direct_matches(challenge: &Challenge, who: &str, kind: &str) -> bool {
+    let bot = challenge.challenger.as_ref().is_some_and(|c| c.bot);
+    let rated = challenge.rated == Some(true);
+    let who_ok = match who {
+        "bots" => bot,
+        "humans" => !bot,
+        _ => true,
+    };
+    let kind_ok = match kind {
+        "both" => true,
+        "casual" => !rated,
+        _ => rated,
+    };
+    who_ok && kind_ok
+}
+
 fn casual_bot(challenge: &Challenge) -> bool {
     challenge.challenger.as_ref().is_some_and(|c| c.bot) && challenge.rated != Some(true)
 }
