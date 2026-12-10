@@ -96,7 +96,8 @@ def foulbrood_name(name):
     shown = 'FoulBrood Engine'
     if version and int(version.group(1)) >= 1:
         shown += ' v%s.%s' % (version.group(1), version.group(2))
-    return shown + (' Formi Book' if 'Formi Book' in name else ' Book' if ' Book' in name else '')
+    # The built-in engine carries its book, so "Book" is not shown; a developer's copy without it says "No Book".
+    return shown + (' Formi Book' if 'Formi Book' in name else ' No Book' if 'No Book' in name else '')
 
 
 def is_foulbrood(name):
