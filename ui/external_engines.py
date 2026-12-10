@@ -86,8 +86,8 @@ def release_display_name(path, name):
 
 
 def foulbrood_name(name):
-    """The FoulBrood engine is shown without net tags or build numbers: "FoulBrood Engine", "FoulBrood Engine Book".
-    A published version (1.0 and up) keeps its number: "FoulBrood Engine v1.0", "FoulBrood Engine v1.0 Book".
+    """The FoulBrood engine is shown without net tags or build numbers: "FoulBrood Engine" (it carries its opening book).
+    A published version (1.0 and up) keeps its number: "FoulBrood Engine v1.0".
     Pre-release builds are 0.x and show no number."""
     if not (isinstance(name, str) and name.startswith(('ThoraxRex', 'FoulBrood')) and not name.startswith('FoulBrood Legacy')):
         return name
@@ -156,9 +156,9 @@ class EngineLibrary:
         if previous:entry['id']=previous['id'];self.entries.remove(previous)
         entry['connected']=True;self.entries.append(entry);self.save();return entry
     def remove(self,key):
-        # The two built-in FoulBrood engines (Book and no book) are part of the viewer and stay installed.
+        # The built-in FoulBrood Engine is part of the viewer and stays installed.
         e=self.get(key) or {}
-        if is_foulbrood(e.get('name')) and Path(e.get('path') or '').parent.name in ('ThoraxRex','ThoraxRex-NoBook'):
+        if is_foulbrood(e.get('name')) and Path(e.get('path') or '').parent.name=='ThoraxRex':
             raise ValueError('FoulBrood is built in and cannot be removed.')
         self.entries=[e for e in self.entries if e['id']!=key];self.save()
     def check_variant(self,key,variant):

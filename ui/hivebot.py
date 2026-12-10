@@ -1318,8 +1318,12 @@ except Exception:
 
 
 ENGINES_DIR = Path(os.environ.get('FOULBROOD_DATA_DIR', str(Path.home() / 'Documents/Codex/FoulBroodData'))) / 'Engines'
-BUILT_IN = [ENGINES_DIR / 'ThoraxRex' / ('thoraxrex' + EXE), ENGINES_DIR / 'ThoraxRex-NoBook' / ('thoraxrex' + EXE)]  # FoulBrood Engine Book, FoulBrood Engine
-# The engines shipped inside the app (engines/<system>-<cpu>/ThoraxRex and ThoraxRex-NoBook).
+# One built-in engine: FoulBrood Engine, with its opening book (10 Dec: the release has only this one). A copy without
+# the book (Engines/ThoraxRex-NoBook) is a developer's tool: if it is there it is listed as an ordinary engine,
+# "FoulBrood Engine No Book", and it is never shipped, installed or forced back.
+BUILT_IN = [ENGINES_DIR / 'ThoraxRex' / ('thoraxrex' + EXE)]
+NO_BOOK = ENGINES_DIR / 'ThoraxRex-NoBook' / ('thoraxrex' + EXE)
+# The engine shipped inside the app (engines/<system>-<cpu>/ThoraxRex).
 BUNDLED_ENGINES = Path(__file__).resolve().parent.parent / 'engines'
 _built_in_checked = False
 
@@ -1338,6 +1342,17 @@ def _install_bundled_engines():
                 path.chmod(0o755)
         except OSError:
             pass
+
+
+def _built_in_name(name):
+    """The built-in engine's name: "FoulBrood Engine" (a published version keeps its number), never "Book"."""
+    import external_engines
+    shown = external_engines.foulbrood_name(name) if isinstance(name, str) and name.startswith(('ThoraxRex', 'FoulBrood')) else 'FoulBrood Engine'
+    return shown.replace(' Formi Book', '').replace(' Book', '').replace(' No', '')
+
+
+def _no_book_name(name):
+    return _built_in_name(name) + ' No Book'
 
 
 def install_built_in(engines):
@@ -1435,8 +1450,7 @@ def accept_built_in_update(engines):
             for key in ('name', 'capabilities', 'setup_supported', 'finish_supported', 'score_adapter', 'review_supported'):
                 if key in checked:
                     entry[key] = checked[key]
-            if path == BUILT_IN[0] and not entry.get('name', '').endswith(' Book'):
-                entry['name'] = entry.get('name', 'FoulBrood Engine') + ' Book'  # the opening-book folder's engine is "FoulBrood Engine Book"
+            entry['name'] = _built_in_name(entry.get('name'))
             entry['connected'] = True
     engines.save()
     _built_in_update = None
@@ -1461,10 +1475,17 @@ def _ensure_built_in(engines):
             entry = next((e for e in engines.entries if e.get('path') == str(path)), None)
             if entry is None:
                 engines.add(external_engines.inspect_engine(str(path)))
-            elif not entry.get('connected'):
+                entry = next((e for e in engines.entries if e.get('path') == str(path)), None)
+            if entry is not None and (not entry.get('connected') or entry.get('name') != _built_in_name(entry.get('name'))):
                 entry['connected'] = True
+                entry['name'] = _built_in_name(entry.get('name'))  # "FoulBrood Engine" (was "FoulBrood Engine Book")
                 engines.save()
-        # A fresh install: FoulBrood Engine Book is the engine for insight, review and Local play.
+        # The developer's copy without the book keeps a name of its own.
+        plain = next((e for e in engines.entries if e.get('path') == str(NO_BOOK)), None)
+        if plain is not None and plain.get('name') != _no_book_name(plain.get('name')):
+            plain['name'] = _no_book_name(plain.get('name'))
+            engines.save()
+        # A fresh install: FoulBrood Engine is the engine for insight, review and Local play.
         chosen = engines.get(engines.analysis_engine) or {}
         missing = chosen.get('path') and engines.analysis_engine != 'Computer' and not Path(chosen['path']).exists()  # its program was moved or deleted
         if engines.analysis_engine in (None, 'Computer') or missing or not engines.connected(engines.analysis_engine):

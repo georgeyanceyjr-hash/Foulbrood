@@ -156,7 +156,7 @@ class App:
         self.lock = threading.RLock()
         self.play = Session(position if position is not None else snapshot('snapshot','Base+MLP'))
         preferred = self.engines.get(self.engines.analysis_engine)
-        if preferred and preferred.get('connected'):  # Local opens as Human vs the selected engine (FoulBrood Engine Book on a fresh install)
+        if preferred and preferred.get('connected'):  # Local opens as Human vs the selected engine (FoulBrood Engine on a fresh install)
             self.play.players = ['Human', preferred['id']]
         elif not self.engines.builtin_connected:
             self.play.players = ['Human', 'Human']
@@ -189,7 +189,7 @@ class App:
     def session(self): return self.play if self.mode=='play' else self.analysis
 
     def fallback_engine(self):
-        """When the selected engine is gone or disconnected: FoulBrood Engine Book, else the first connected engine
+        """When the selected engine is gone or disconnected: FoulBrood Engine, else the first connected engine
         (one that supports game review while a review is open)."""
         usable=[e for e in self.engines.entries if e.get('connected') and (not self.review or e.get('review_supported')) and (e.get('id')=='Computer' or Path(e.get('path') or '').exists())]
         book=next((e for e in usable if Path(e.get('path') or '').parent.name=='ThoraxRex'),None)

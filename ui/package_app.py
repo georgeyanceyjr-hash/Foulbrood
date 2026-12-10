@@ -41,9 +41,9 @@ def slim_runtime(lib,runtime,version):
 ap=argparse.ArgumentParser();ap.add_argument('destination');ap.add_argument('--python-distribution',type=Path)
 # A release carries everything prebuilt, so nothing is built or downloaded on the user's computer: Python,
 # the two FoulBrood engines (with their nets and books) and the hivegame.com bot client.
-ap.add_argument('--release',action='store_true');ap.add_argument('--engines',type=Path,help='folder with ThoraxRex and ThoraxRex-NoBook')
+ap.add_argument('--release',action='store_true');ap.add_argument('--engines',type=Path,help='folder with ThoraxRex (FoulBrood Engine with its book)')
 ap.add_argument('--bot',type=Path,help='prebuilt hive-hydra for macOS arm64');args=ap.parse_args()
-ENGINE_FOLDERS=('ThoraxRex','ThoraxRex-NoBook')  # FoulBrood Engine Book, FoulBrood Engine
+ENGINE_FOLDERS=('ThoraxRex',)  # FoulBrood Engine, with its opening book: the one engine the release ships
 ENGINE_FOLDERS_ANY=ENGINE_FOLDERS
 # Inside each engine folder only the engine itself ships: no old books, backups or test files.
 ENGINE_FILES={'thoraxrex','thoraxrex.exe','thoraxrex-net.txt','thoraxrex-policy.txt','thoraxrex-book.txt'}
