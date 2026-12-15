@@ -580,7 +580,8 @@ function syncAutomaticPreview(){
 }
 // The board's own view buttons (Flip, rotate, zoom, Fit, Auto, full screen) only change the view: the engine's suggestion stays.
 function boardViewControl(t){try{return !!t?.closest?.('.zoom-controls,.board-expand,.fs-controls')}catch(e){return false}}
-function cancelPendingMove(){if(pendingMove?.suggestion)suggestionPreviewDismissed=true;pendingMove=null;pieceDrag=null;selected=null;removeDragGhost();lastBoardKey='';renderBoard()}
+// Online the engine's suggestion is not waved away by clicks: only the Engine insight switches turn it off (it comes back at once).
+function cancelPendingMove(){if(pendingMove?.suggestion&&!document.body?.classList?.contains('hb-live'))suggestionPreviewDismissed=true;pendingMove=null;pieceDrag=null;selected=null;removeDragGhost();lastBoardKey='';renderBoard()}
 function stageMove(m,suggestion=false){if(!canMove()||!m.to)return;pendingMove={...m,suggestion};selected=null;lastBoardKey='';renderBoard()}
 function restoreSuggestionPreview(){
  if(busy||!state?.hints||!canMove())return;
