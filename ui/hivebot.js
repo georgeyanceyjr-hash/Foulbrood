@@ -591,8 +591,9 @@
   // Engine insight on the opponent: what our engine makes of the position while the opponent thinks.
   let h=el('hbInsight').checked&&toMove&&typeof state!=='undefined'&&state&&state.hint&&state.hint.side===side&&(s.ply||0)===(card.turn||0)?state.hint:null,shownTurn=card.turn||0;
   if(h){oppInsight.id=card.id;oppInsight.turn=shownTurn;oppInsight.h=h}
-  // On our turn the opponent's bar keeps the insight from its last move, until its next turn.
-  else if(el('hbInsight').checked&&!toMove&&oppInsight.id===card.id&&oppInsight.h&&oppInsight.turn===(card.turn||0)-1){h=oppInsight.h;shownTurn=oppInsight.turn}
+  // Between the engine's updates (or for a moment while the board catches up) the last insight for this move stays shown,
+  // so the bar does not flicker to blanks. On our turn it keeps the insight from the opponent's last move, until its next turn.
+  else if(el('hbInsight').checked&&oppInsight.id===card.id&&oppInsight.h&&oppInsight.turn===(toMove?(card.turn||0):(card.turn||0)-1)){h=oppInsight.h;shownTurn=oppInsight.turn}
   if(h){fields.move.caption.textContent='Insight · Move '+(shownTurn+1);fields.move.value.textContent=h.move||'—';fields.move.value.title='What the engine would play here';fields.depth.value.textContent=h.depth!=null?String(h.depth):'—'}
   if(typeof updatePositionScore==='function')updatePositionScore(fields.score,h,null,{side,label:'Position'});
  };
