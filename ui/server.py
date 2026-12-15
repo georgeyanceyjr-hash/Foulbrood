@@ -1273,7 +1273,9 @@ def main():
                     with app.lock:warning=app.review_clear_warning(dict(payload,action='load'))
                     if warning and payload.get('confirm_review_clear') is not True:
                         self.send(200,json.dumps(dict(review_confirmation=warning)).encode());return
-                    payload={'action':'load','text':fetch_game(payload.get('url')),'filename':'hivegame.pgn','confirm_review_clear':payload.get('confirm_review_clear')}
+                    # A game the bot is playing: from the bot's own move list, at once; otherwise from hivegame.com.
+                    text=hivebot.BOT.board_pgn(payload.get('url')) or fetch_game(payload.get('url'))
+                    payload={'action':'load','text':text,'filename':'hivegame.pgn','confirm_review_clear':payload.get('confirm_review_clear')}
                 if payload.get('action')=='notation':
                     with app.lock:game=app.session.review_game
                     result=dict(game=game,rows=notation(game))

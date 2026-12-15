@@ -653,8 +653,9 @@ impl Session {
                 "increment": game.time_increment, "timed": game.time_mode.as_deref() == Some("RealTime"),
                 "base": game.time_base, "speed": game.speed, "rated": game.rated,
                 "white_card": game.player_card(true), "black_card": game.player_card(false),
-                // The full move list goes along once the game is over, so the viewer can keep a record.
-                "history": if game.finished { Some(&game.history) } else { None },
+                // The full move list goes along with every update: the viewer shows each move from it at once (it used to
+                // download the game page from hivegame.com after every move) and keeps it as the record when the game ends.
+                "history": &game.history, "game_type": &game.game_type,
             }));
             if !game.is_turn_of(&self.me.uid) {
                 continue;

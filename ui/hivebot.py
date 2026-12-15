@@ -937,6 +937,9 @@ class HiveBot:
                             our_turn=bool(event.get('our_turn')), updated=time.time(),
                             timed=bool(event.get('timed')), increment=event.get('increment'),
                             white_left=event.get('white_left'), black_left=event.get('black_left'))
+                if isinstance(event.get('history'), list) and len(event['history']) == int(event.get('turn') or 0) <= 10000:
+                    game['moves'] = event['history']  # the move list as the site has it: the board shows each move from it (see board_pgn)
+                    game['game_type'] = str(event.get('game_type') or '')[:20]
                 if game.get('pending') and (game.get('finished') or game.get('turn') != game.get('pending_turn')):
                     game.pop('pending', None)  # answered by the game moving on (a takeback changes the turn too)
                 if event.get('finished') and isinstance(event.get('how'), str):
@@ -984,6 +987,10 @@ class HiveBot:
             elif kind == 'move' and str(event.get('id')) in self.games:
                 game = self.games[event['id']]
                 game['last_move'] = str(event.get('move') or '')[:40]
+                moves = game.get('moves')
+                if isinstance(moves, list) and len(moves) == int(event.get('turn') or 0) and game['last_move']:
+                    piece, _, where = game['last_move'].partition(' ')
+                    game['moves'] = moves + [[piece, where]]  # our move, on the board at once (the site's update confirms it)
                 game['turn'] = int(event.get('turn') or 0) + 1
                 game['our_turn'] = False
                 game['turn_at'] = time.time()  # the opponent's move begins now: its 'thinking so far' counts from here
@@ -1109,10 +1116,30 @@ class HiveBot:
         except Exception as exc:  # never let record-keeping disturb play
             self.log.append('Could not save the game record: %s' % str(exc)[:120])
 
+    def board_pgn(self, url):
+        """A game the bot is playing, as PGN from the move list the bot client sends with every update, or None.
+        The board shows each new move from this at once: downloading the game page from hivegame.com after every move
+        took seconds in a long game, and the board (and the engine insight on it) lagged the game."""
+        from hivegame import pgn_from_data
+        with self.lock:
+            for gid, game in self.games.items():
+                moves = game.get('moves')
+                if (str(url or '').rstrip('/').split('/')[-1] != gid or game.get('finished') or not isinstance(moves, list)
+                        or len(moves) != int(game.get('turn') or 0)):
+                    continue
+                data = dict(finished=False, game_status='InProgress' if moves else 'NotStarted', history=[list(m) for m in moves],
+                            turn=len(moves), game_type=game.get('game_type') or 'MLP',
+                            white_player=dict(username=game.get('white') or 'White'), black_player=dict(username=game.get('black') or 'Black'))
+                try:
+                    return pgn_from_data(data, gid)
+                except ValueError:
+                    return None
+        return None
+
     # ---- what the panel sees -------------------------------------------------------------
     def view(self):
         with self.lock:
-            games = [{k: v for k, v in self.games[g].items() if k != 'saved'} for g in self.order[-8:]]  # evals go along so a finished game can be stepped through with its scores
+            games = [{k: v for k, v in self.games[g].items() if k not in ('saved', 'moves')} for g in self.order[-8:]]  # evals go along so a finished game can be stepped through with its scores
             for game in games:
                 game['url'] = 'https://hivegame.com/game/' + game['id']
                 game['thinking'] = self.thinking == game['id']

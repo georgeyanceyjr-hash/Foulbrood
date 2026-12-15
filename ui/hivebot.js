@@ -635,7 +635,7 @@
  }
  const site=ok=>{let s=el('hbSite');if(!s){const t=document.querySelector('.header-tools');if(!t)return;s=document.createElement('span');s.id='hbSite';s.className='hb-site';s.innerHTML='<i class="hb-light" aria-hidden="true"></i>hivegame.com';t.prepend(s)}s.firstChild.className='hb-light '+(ok===true?'on':ok===false?'off':'wait');s.title=ok===true?'Connected to hivegame.com':ok===false?'Can\u2019t reach hivegame.com':'Checking hivegame.com';};
  const refresh=async()=>{try{bot=await post({action:'hivebot_status',lobby:el('hivebotDetails').open});render()}catch(e){}};
- const schedule=()=>{clearTimeout(timer);timer=setTimeout(async()=>{await refresh();schedule()},bot&&bot.running?2000:el('hivebotDetails').open?4000:15000)};
+ const schedule=()=>{clearTimeout(timer);timer=setTimeout(async()=>{await refresh();schedule()},bot&&bot.running?(bot.current?700:2000):el('hivebotDetails').open?4000:15000)};
  el('hbStart').onclick=async()=>{
   starting=true;el('hbStart').disabled=true;el('hbStatus').textContent='Starting…';remember();
   try{bot=await post({action:'hivebot_start',login:el('hbLogin').value,password:el('hbPassword').value,engine:el('hbEngine').value,...rules(),min_base:600,remember:el('hbRemember').checked&&!!el('hbPassword').value});el('hbPassword').value='';}
