@@ -292,7 +292,8 @@ function insightSideData(s,side,players){
  // An engine player's bar on the other side's turn: what it played and its own numbers for that move (as on Online).
  const own=s.mode==='play'&&!active&&!s.reviewing&&players[side]!=='Human'&&players[side]===s.players[side]?s.engine_thoughts?.[side]:null;
  if(own&&own.status==='played'&&own.evaluation&&own.ply===s.ply)return {engine:s.engines?.find(e=>e.id===players[side])||engine,evaluation:own.evaluation,thinking:false,caption:'Played · Move '+own.ply,moveText:botThoughtMove(s,own),seconds:own.elapsed,preview:false};
- const previous=!active&&!s.reviewing&&engine?.connected&&s.hints?memory.rows[side]:null;
+ const sideOn=document.body.classList.contains('local-split')?$(side?'hintsB':'hintsW').checked:s.hints; // Local: the side's own switch keeps its last suggestion on its bar
+ const previous=!active&&!s.reviewing&&engine?.connected&&sideOn?memory.rows[side]:null;
  if(previous)return {engine,evaluation:previous.evaluation,thinking:false,caption:previous.caption==='Thinking'?'Suggested move':previous.caption,moveText:insightMoveText(previous.game,previous.evaluation.move,notationFollowsBoard()),seconds:previous.seconds,preview:false};
  return {engine,evaluation,thinking,caption,moveText:insightMoveText(s.game,evaluation?.move,notationFollowsBoard()),seconds,preview:!!evaluation&&canMove()&&!!s.legal?.some(m=>m.move===evaluation.move&&m.to)};
 }
@@ -345,7 +346,7 @@ function renderReviewThought(strip,s,side,engine){
 }
 window.renderBotThoughts=s=>{
  const players=seatPreviewPlayers||s.players,duel=s.mode==='play'&&players?.length===2&&players.every(p=>p!=='Human');
- const visible=window.insightSuggestionsVisible(s,players)&&!editorDraft,review=!!s.game_review&&s.game_review.source!=='in_game'&&!document.body.classList.contains('hb-live');
+ const visibleAll=window.insightSuggestionsVisible(s,players)&&!editorDraft,review=!!s.game_review&&s.game_review.source!=='in_game'&&!document.body.classList.contains('hb-live');
  if(!duel&&!review&&!editorDraft)insightMemory(s,players);
  $('hints').checked=window.insightSuggestionsVisible(s,players);
  $('engineInsightPanel').hidden=!!editorDraft;
@@ -355,8 +356,11 @@ window.renderBotThoughts=s=>{
  for(const id of ['insightEngineChoice','insightEngineName','engineReviewWarning','insightEngineStatus','engineInsightContent'])if(duel)$(id).hidden=true;
  $('engineInsightContent').hidden=duel;
  $('insight').hidden=true;$('insightSuggestion').hidden=true;
+ // Local: each player's bar follows its own switch (Suggestions for White / for Black), whoever is to move.
+ const localSplit=document.body.classList.contains('local-split')&&!review&&!editorDraft;
  for(let side=0;side<2;side++){
   const color=side===0?'white':'black',strip=$(color+'Thought'),reviewStrip=$(color+'ReviewThought'),bar=$(color+'Clock').closest('.player'),source=$(color+'InsightSource');
+  const visible=localSplit?$(side?'hintsB':'hintsW').checked:visibleAll;
   strip.hidden=!visible||review;reviewStrip.hidden=!visible||!review;
   bar.classList.toggle('bot-duel',!editorDraft);bar.classList.toggle('review-insight',!editorDraft&&review);
   // Game review: the bar of the player whose move is being reviewed (the side that just moved) carries the live stripe.
@@ -409,6 +413,6 @@ function syncThinkingTimeSelector(s,available,reviewUnsupported){
   if(passiveSuggestionMode(s,seatPreviewPlayers||s.players)){if(passiveSuggestions!==want){passiveSuggestions=want;lastBoardKey='';render(s)}return}
   if(!!s.hints!==want&&Date.now()-at>1200&&!busy){at=Date.now();action({action:'hints',enabled:want,milliseconds:Number($('analysisTime').value)})}
  };
- W.onchange=B.onchange=()=>{save();at=0;sync()};
+ W.onchange=B.onchange=()=>{save();at=0;sync();try{lastBoardKey='';const t=serverState||state;if(t)render(t)}catch(e){}}; // each bar shows or hides at once
  if(typeof setInterval==='function')setInterval(()=>{try{sync()}catch(e){}},400);
 })();
