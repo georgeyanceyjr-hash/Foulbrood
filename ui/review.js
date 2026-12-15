@@ -60,10 +60,13 @@ function renderReviewMarks(s){
  }
  // The engine's choice for the move that led here (Local, Online, Position, Game review).
  if(!(s.ply>=1)||editorDraft)return; // shown whether or not the highlighter is on (the highlighter only fades the other pieces)
- if(document.body.classList.contains('hb-live')&&document.body.classList.contains('hb-live-game')&&s.ply===String(s.game||'').split(';').length-3)return;
- // A Local game still being played (running or paused), at its latest move: no mark. It is for looking back, and on the
- // board of a live game it reads as a suggestion for the wrong side. Stepping back through the game still shows it.
- if(s.mode==='play'&&!s.play_finished&&s.timeout_side==null&&s.resigned_side==null&&!['WhiteWins','BlackWins','Draw'].includes(s.state)&&s.ply===(s.review_total??s.ply))return;
+ // During live play the mark never shows at the latest move: it is for looking back (stepping back through a game, or
+ // once it is over), and on a live board it reads as a suggestion for the wrong side. Live play is a Local game still
+ // going (running or paused) and, on the Online page, any game still in progress: the bot's, played by hand, or watched.
+ {const latest=s.mode==='play'?(s.review_total??s.ply):String(s.game||'').split(';').length-3;
+  const localLive=s.mode==='play'&&!s.play_finished&&s.timeout_side==null&&s.resigned_side==null&&!['WhiteWins','BlackWins','Draw'].includes(s.state);
+  const onlineLive=document.body.classList.contains('hb-live')&&['InProgress','NotStarted'].includes(String(s.game||'').split(';')[1]);
+  if((localLive||onlineLive)&&s.ply>=latest)return;}
  { // No mark when the engine would only be disagreeing with itself: the move was made by the same engine that gives the mark.
   const mover=1-s.side,marker=(s.engines||[]).find(e=>e.id===s.analysis_engine);
   if(s.mode==='play'&&s.players?.[mover]&&s.players[mover]===s.analysis_engine)return;
