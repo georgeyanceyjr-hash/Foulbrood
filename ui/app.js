@@ -578,6 +578,8 @@ function syncAutomaticPreview(){
  if(move&&pendingMove?.move!==move.move){pendingMove={...move,suggestion:true};lastBoardKey='';}
  else if(!move&&pendingMove?.suggestion){pendingMove=null;lastBoardKey='';}
 }
+// The board's own view buttons (Flip, rotate, zoom, Fit, Auto, full screen) only change the view: the engine's suggestion stays.
+function boardViewControl(t){try{return !!t?.closest?.('.zoom-controls,.board-expand,.fs-controls')}catch(e){return false}}
 function cancelPendingMove(){if(pendingMove?.suggestion)suggestionPreviewDismissed=true;pendingMove=null;pieceDrag=null;selected=null;removeDragGhost();lastBoardKey='';renderBoard()}
 function stageMove(m,suggestion=false){if(!canMove()||!m.to)return;pendingMove={...m,suggestion};selected=null;lastBoardKey='';renderBoard()}
 function restoreSuggestionPreview(){
@@ -594,7 +596,7 @@ document.addEventListener('pointerdown',e=>{
  ignoreDropClick=false;
  if(e.target.closest('.zoom-controls'))return;
  if(e.target.closest('#insightSuggestedMove,.bot-move .bot-field-value'))return;
- if(!editorDraft&&isViewerControl(e.target)){if(pendingMove)cancelPendingMove();return}
+ if(!editorDraft&&isViewerControl(e.target)){if(pendingMove&&!(pendingMove.suggestion&&boardViewControl(e.target)))cancelPendingMove();return}
  if(editorDraft){setupPointerDown(e);return;}
  if(pendingMove){
   if(e.button===0&&e.target.closest('.pending-move')){pendingMove.confirming=true;return;}
@@ -626,15 +628,15 @@ document.addEventListener('pointerup',e=>{
 document.addEventListener('click',e=>{
  if(e.target.closest('.zoom-controls')){ignoreDropClick=false;return}
  if(e.target.closest('#insightSuggestedMove,.bot-move .bot-field-value')){ignoreDropClick=false;return}
- if(!editorDraft&&isViewerControl(e.target)){ignoreDropClick=false;if(pendingMove)cancelPendingMove();return}
+ if(!editorDraft&&isViewerControl(e.target)){ignoreDropClick=false;if(pendingMove&&!(pendingMove.suggestion&&boardViewControl(e.target)))cancelPendingMove();return}
  if(ignoreDropClick){ignoreDropClick=false;e.preventDefault();e.stopImmediatePropagation();return}
  if(pendingMove){const m=pendingMove,confirm=!!e.target.closest('.pending-move');cancelPendingMove();e.preventDefault();e.stopImmediatePropagation();if(confirm&&canMove()&&state.legal.some(x=>x.move===m.move))play(m.move);return}
  if(expandedStack&&!expandedStack.contains(e.target))hideStack();
 },true);
-document.addEventListener('pointercancel',()=>cancelPendingMove());
+document.addEventListener('pointercancel',()=>{if(!pendingMove?.suggestion)cancelPendingMove()});
 // A clicked selection stays visible while the pointer travels to a destination.
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideStack();cancelPendingMove();if(editorDraft){editorTool=null;redrawSetup()}}});
-window.addEventListener('blur',()=>cancelPendingMove());
+window.addEventListener('blur',()=>{if(!pendingMove?.suggestion)cancelPendingMove()}); // the engine's suggestion stays: board controls (full screen, Flip, zoom) or the window changing are not dismissing it
 
 
 $('loadLink').onclick=async()=>{
