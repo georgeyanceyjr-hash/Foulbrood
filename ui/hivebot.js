@@ -386,7 +386,7 @@
   if(outsideHints===null)outsideHints=!!state.hints;
   // Playing by hand: the engine's suggestion is always shown on our turn; on the opponent's turn only with "Engine insight on the opponent".
   const want=!!card&&!card.finished&&(card.tv?((card.turn||0)%2===0?el('tvInsightW').checked:el('tvInsightB').checked):((!!manual&&!!card.our_turn&&el('hbInsightBot').checked)||(el('hbInsight').checked&&!card.our_turn)));
-  if(!!state.hints!==want&&Date.now()-insightAt>1500&&!(typeof busy!=='undefined'&&busy)){insightAt=Date.now();action({action:'hints',enabled:want}).catch(()=>{})}
+  if(!!state.hints!==want&&Date.now()-insightAt>500&&!(typeof busy!=='undefined'&&busy)){insightAt=Date.now();action({action:'hints',enabled:want}).catch(()=>{})}
  };
  // With "Engine insight on the opponent", the engine's rating of each position the opponent moved from is kept for the move list.
  const oppRatings={};
@@ -397,7 +397,7 @@
  };
  // A watched game (Live games): "Engine insight on the opponent" follows whoever is to move, as both sides are opponents.
  const insightTick=()=>{try{const card=bot&&bot.running?bot.current:null,w=card?null:watchCard();syncInsight(card||w||null,card?bot&&bot.manual:false);recordOpp(card)}catch(e){}};
- setInterval(insightTick,700);
+ setInterval(insightTick,250); // quick to switch on: in fast games the opponent may move within two or three seconds
  // Flipping an insight switch asks the engine straight away (no wait for the next tick or the pause between requests).
  window.foulbroodKickInsight=()=>{insightAt=0;insightTick()};
  el('hbBoardResign').onclick=()=>el('hbResign').click();
