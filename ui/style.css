@@ -1771,3 +1771,6 @@ body.local-split #hintsLabel{display:none!important}
 body.hb-live:not(.online-watch) aside>#onlineModes{order:-3}
 body.hb-live:not(.online-watch) aside>#hivebotPanel{order:-2}
 body.hb-live:not(.online-watch) aside>#historyPanel{order:-1}
+/* The challenge panels are laid out as panels of the side column themselves (their wrapper is display:contents) and
+   shared the bot panel's place, so History came after all of them: on Play bot they come after History. */
+body.hb-live:not(.online-watch) aside details.hb-sub.hivebot-panel{order:0}
