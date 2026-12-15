@@ -1761,3 +1761,9 @@ body.local-split #hintsLabel{display:none!important}
 [data-theme="dark"] .hb-tri button[aria-pressed=true]{background:var(--hazard);color:var(--pitch)}
 .hb-tri.off,.hb-tri.off+*{opacity:.45}
 #hbDirectPanel .hb-range{margin-top:12px}
+/* During a game the automatic switches stay, so they can be set or turned off mid-game: "Repeat accepted challenge"
+   (Lobby) and "Accept matching challenges" (Auto-Accept), with direct challenges waiting for us. The rules above go by
+   panel order and were written when the Lobby came first; since Open Challenges moved to the top they hid both. */
+.hb-ingame #hbAcceptBox,.hb-ingame #hbDirectPanel{display:block}
+.hb-ingame #hbAcceptBox>:not(summary):not(.hb-auto):not(#hbAccepting){display:none}
+.hb-ingame #hbDirectPanel>:not(summary):not(.hb-auto):not(#hbDirectBox){display:none}
