@@ -274,8 +274,9 @@ function insightMemory(s,players){
 // A player's own insight switch, where the page has one per player: Local (Suggestions for White / for Black) and a
 // watched game Online (Engine insight for White / for Black). null elsewhere: one switch for both.
 function sideInsightSwitch(side){
- if(document.body.classList.contains('local-split'))return $(side?'hintsB':'hintsW').checked;
- const row=$('tvInsightWRow');if(document.body.classList.contains('hb-live')&&row&&!row.hidden)return $(side?'tvInsightB':'tvInsightW').checked;
+ const body=typeof document!=='undefined'?document.body:null,has=c=>!!body?.classList?.contains(c);
+ if(has('local-split')&&$(side?'hintsB':'hintsW'))return $(side?'hintsB':'hintsW').checked;
+ const row=$('tvInsightWRow');if(has('hb-live')&&row&&!row.hidden&&$(side?'tvInsightB':'tvInsightW'))return $(side?'tvInsightB':'tvInsightW').checked;
  return null;
 }
 function insightSideData(s,side,players){
