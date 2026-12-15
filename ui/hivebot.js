@@ -624,7 +624,7 @@
   const ending=done?({'White won':'WhiteWins','Black won':'BlackWins','Draw':'Draw'}[card.result]||null):null;
   // Playing by hand: your own clock, for the low-time heartbeat.
   window.foulbroodHandClock=!card.tv&&bot&&bot.manual&&card.our_turn&&!done&&(card.turn||0)>=2?{seconds:live[side],control}:null;
-  nativeObserve({mode:'play',running:!done,timeout_side:null,resigned_side:null,completed_state:ending,state:'InProgress',
+  nativeObserve({mode:'play',running:!done,timeout_side:done&&card.how==='Timeout'&&/^(White|Black) won$/.test(card.result||'')?(card.result==='White won'?1:0):null,resigned_side:null,completed_state:ending,state:'InProgress',
    live_bot:!card.tv,bot_won:done&&!card.tv&&bot?(card.result==='White won')===(card.white===bot.user):null,
    players:['Human','Human'],side,live_side:side,game:gameKey,live_game:gameKey+';InProgress',
    clocks:soundTurn.clocks,time_control:control,review_total:(card.turn||0)});

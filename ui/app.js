@@ -783,20 +783,22 @@ $('pasteLink').onclick=()=>pasteInto('gameLink');$('pasteMoves').onclick=()=>pas
   voice.onended=()=>{voice.disconnect();gain.disconnect();active=active.filter(v=>v!==voice)};
  }
  // Schedule tick audio against the audio clock, never against fetch arrival times.
- let tickTimer=null,tickKey=null,nextTickAt=0,tickRemaining=0,timeoutCueKey=null;
+ // Online the time-out sound waits for hivegame.com to say the game ended on time: the clocks here are only an
+ // estimate between the site's updates, and counting one down to zero played the sound when a move was just late to arrive.
+ let tickTimer=null,tickKey=null,nextTickAt=0,tickRemaining=0,timeoutCueKey=null,tickOnline=false;
  function stopClockTicks(){if(tickTimer!==null)clearTimeout(tickTimer);tickTimer=null;tickKey=null;}
  function pumpClockTicks(){
   if(!tickKey||!enabled||volume===0||!context||context.state!=='running'){stopClockTicks();return;}
   const now=context.currentTime;
   // A suspended/background page must not replay missed ticks in a burst.
   while(nextTickAt<now-.05){nextTickAt+=1;tickRemaining--;}
-  if(nextTickAt<=now+.1){if(tickRemaining>0)clockTick(nextTickAt);else if(tickRemaining===0&&timeoutCueKey!==tickKey){timeoutSound(nextTickAt);timeoutCueKey=tickKey;}nextTickAt+=1;tickRemaining--;}
+  if(nextTickAt<=now+.1){if(tickRemaining>0)clockTick(nextTickAt);else if(tickRemaining===0&&timeoutCueKey!==tickKey&&!tickOnline){timeoutSound(nextTickAt);timeoutCueKey=tickKey;}nextTickAt+=1;tickRemaining--;}
   tickTimer=setTimeout(pumpClockTicks,40);
  }
  function syncClockTicks(s){
   if(!enabled||volume===0||!context||context.state!=='running'||s.mode!=='play'||!s.running||s.result||!(s.seconds>0)||s.untimed){stopClockTicks();return;}
   if(tickKey===s.key)return;
-  stopClockTicks();timeoutCueKey=null;tickKey=s.key;tickRemaining=Math.ceil(s.seconds)-1;
+  stopClockTicks();timeoutCueKey=null;tickKey=s.key;tickOnline=!!s.online;tickRemaining=Math.ceil(s.seconds)-1;
   nextTickAt=context.currentTime+s.seconds-tickRemaining;
   pumpClockTicks();
  }
@@ -865,7 +867,7 @@ $('pasteLink').onclick=()=>pasteInto('gameLink');$('pasteMoves').onclick=()=>pas
   const playing=!result&&s.mode==='play'&&s.running&&s.timeout_side==null&&s.resigned_side==null;
   const eligible=playing&&s.players?.[s.live_side??s.side]==='Human';
   const pitch=(s.live_side??s.side)===0?1.25:.8; // White's chirp is always the higher one, Black's the lower (Local and Online)
-  const next={mode:s.mode,playing,eligible,result,untimed:s.time_control==='untimed'||s.review_total<2,running:s.running,key:(s.live_game||s.game)+'|'+(s.live_side??s.side),turn:String(s.live_game||s.game).replace(/#\d+/,'')+'|'+(s.live_side??s.side),seconds:s.clocks?.[s.live_side??s.side],control:s.time_control};
+  const next={mode:s.mode,playing,eligible,result,untimed:s.time_control==='untimed'||s.review_total<2,running:s.running,key:(s.live_game||s.game)+'|'+(s.live_side??s.side),turn:String(s.live_game||s.game).replace(/#\d+/,'')+'|'+(s.live_side??s.side),seconds:s.clocks?.[s.live_side??s.side],control:s.time_control,online:'live_bot' in s};
   const scheduledTimeout=result==='timeout'&&timeoutCueKey===next.key;
   if(previous&&(previous.key!==next.key||previous.mode!==next.mode||!next.running)&&!scheduledTimeout){stop();timeoutCueKey=null;}
   if(previous?.mode==='play'&&previous.running&&!previous.result&&result){
