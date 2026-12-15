@@ -229,15 +229,28 @@ class App:
         return 'live' if self.mode=='analysis' and getattr(self,'live_view',False) and not self.review else self.mode
 
     def live_clock(self):
-        """The game HotFrass is playing on hivegame.com, when it is the one on the board: (seconds left for the side to
-        move, increment, ply), else None."""
+        """The live hivegame.com game on the board, HotFrass's or a watched one (Watch): (seconds left for the side to
+        move, increment, ply), else None. Match timing thinks by this clock, as a player in that game would."""
+        s=self.session;side=s.data['side']
         try:
             game=hivebot.BOT.view().get('current')
-            if not game or game.get('finished') or not game.get('timed'):return None
-            s=self.session;side=s.data['side'];left=game.get('white_left' if side==0 else 'black_left')
-            if left is None or s.data['ply']!=int(game.get('turn') or 0):return None
-            return float(left),int(game.get('increment') or 0),s.data['ply']
-        except Exception:return None
+            if game and not game.get('finished') and game.get('timed'):
+                left=game.get('white_left' if side==0 else 'black_left')
+                if left is not None and s.data['ply']==int(game.get('turn') or 0):
+                    return float(left),int(game.get('increment') or 0),s.data['ply']
+        except Exception:pass
+        try:
+            gid=getattr(self,'tv_game',None)
+            if gid:
+                import hivetv
+                with hivetv.FEED.lock:raw=hivetv.FEED.games.get(gid) or hivetv.FEED.pinned.get(gid)
+                if raw:
+                    g=hivetv.summary(raw)
+                    left=g.get('white_left' if side==0 else 'black_left')
+                    if g.get('timed') and not g.get('finished') and left is not None and s.data['ply']==int(g.get('turn') or 0):
+                        return float(left),int(raw.get('time_increment') or 0),s.data['ply']
+        except Exception:pass
+        return None
 
     def analysis_budget_ms(self):
         if self.analysis_ms != -1:return self.analysis_ms
@@ -1216,6 +1229,7 @@ def main():
                 size=int(self.headers.get('Content-Length','0'))
                 if not 0<size<=MAX_REVIEW_BYTES+200000:raise ValueError('Position text is too large.')
                 payload=json.loads(self.rfile.read(size))
+                if payload.get('action') in ('load','load_link','review_load','open_analysis','setup_position'):app.tv_game=None  # another game on the board: no longer the watched one's clock
                 if str(payload.get('action','')).startswith('hivebot_'):
                     with app.lock:library=app.engines
                     if payload.get('action')=='hivebot_reload':
@@ -1268,6 +1282,7 @@ def main():
                     if warning and payload.get('confirm_review_clear') is not True:
                         self.send(200,json.dumps(dict(review_confirmation=warning)).encode());return
                     gid=str(payload.get('id',''))
+                    app.tv_game=gid  # the watched game: Match timing follows its clock
                     payload={'action':'load','text':pgn_from_data(hivetv.FEED.game(gid),gid),'filename':'hivegame.pgn','confirm_review_clear':payload.get('confirm_review_clear')}
                 if payload.get('action')=='load_link':
                     with app.lock:warning=app.review_clear_warning(dict(payload,action='load'))
