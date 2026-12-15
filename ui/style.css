@@ -1767,3 +1767,7 @@ body.local-split #hintsLabel{display:none!important}
 .hb-ingame #hbAcceptBox,.hb-ingame #hbDirectPanel{display:block}
 .hb-ingame #hbAcceptBox>:not(summary):not(.hb-auto):not(#hbAccepting){display:none}
 .hb-ingame #hbDirectPanel>:not(summary):not(.hb-auto):not(#hbDirectBox){display:none}
+/* Online, Play bot: the game's History comes second, right under the bot's own panel, not below all the challenge panels. */
+body.hb-live:not(.online-watch) aside>#onlineModes{order:-3}
+body.hb-live:not(.online-watch) aside>#hivebotPanel{order:-2}
+body.hb-live:not(.online-watch) aside>#historyPanel{order:-1}
