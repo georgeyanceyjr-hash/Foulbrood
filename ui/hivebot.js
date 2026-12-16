@@ -522,6 +522,8 @@
   drawMovePreview(layer,{color:hintColor(side),from,to:[x,y],piece:move.piece,ghost:.66});board.append(layer);
  };
  const drawNativeStrip=s=>{
+  // "Engine insight on the bot" off: no stats line on the bot's bar either (its name, rating and record stay).
+  {const any=boardCard(s);if(any&&!el('hbInsightBot').checked){const c=any.white===bot.user?'white':'black';el(c+'Thought').hidden=true;el(c+'Clock').closest('.player').classList.remove('bot-thinking');return}}
   const card=nativeCard(s);if(!card||typeof botThoughtFields!=='function')return;
   const side=card.white===bot.user?0:1,color=side===0?'white':'black';
   // Stepping back through the game: show what the engine thought at its latest move up to the one on the board.
@@ -588,6 +590,8 @@
    oppClock.left=left;oppClock.turn=card.turn||0}
   const strip=el(color+'Thought'),bar=el(color+'Clock').closest('.player'),fields=botThoughtFields(strip);
   const toMove=!card.finished&&(card.turn||0)%2===side,moveNumber=(card.turn||0)+1;
+  // "Engine insight on the opponent" off: no stats line on the opponent's bar (its name, rating and record stay).
+  if(!el('hbInsight').checked){strip.hidden=true;bar.classList.remove('bot-thinking');return}
   strip.hidden=false;bar.classList.add('bot-duel');bar.classList.toggle('bot-thinking',toMove);
   const source=el(color+'InsightSource');source.hidden=false;source.style.visibility='';source.textContent=identity(card,color,'')||'Opponent on hivegame.com';source.title=source.textContent;
   fields.move.caption.textContent=toMove?'Thinking · Move '+moveNumber:'Waiting';fields.move.value.textContent='—';fields.move.value.disabled=true;
