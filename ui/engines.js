@@ -277,6 +277,9 @@ function sideInsightSwitch(side){
  const body=typeof document!=='undefined'?document.body:null,has=c=>!!body?.classList?.contains(c);
  if(has('local-split')&&$(side?'hintsB':'hintsW'))return $(side?'hintsB':'hintsW').checked;
  const row=$('tvInsightWRow');if(has('hb-live')&&row&&!row.hidden&&$(side?'tvInsightB':'tvInsightW'))return $(side?'tvInsightB':'tvInsightW').checked;
+ // The bot's game Online: Engine insight on the bot / on the opponent, one per player.
+ const botSide=has('hb-live')&&typeof window!=='undefined'?window.foulbroodLive?.botSide?.():null;
+ if(botSide===0||botSide===1){const b=$('hbInsightBot'),o=$('hbInsight');if(b&&o)return side===botSide?b.checked:o.checked}
  return null;
 }
 function insightSideData(s,side,players){
