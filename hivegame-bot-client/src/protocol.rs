@@ -145,17 +145,19 @@ impl Game {
         }
     }
 
-    /// "time hh:mm:ss" budget for this move: the whole increment plus 1/10 of the clock, less
+    /// "time hh:mm:ss" budget for this move: the whole increment plus a share of the clock, less
     /// 0.4 s for the trip to the site, never more than a quarter of the clock or the configured
-    /// `max_secs`, and never less than 1 s. The engine usually stops at about 70% of what it is
-    /// given (it does not start a depth it cannot finish), so the share is generous; the bank is
-    /// spent over the first fifteen or so moves and then settles near 20 s.
+    /// `max_secs`, and never less than 1 s. The share follows the game (16 Dec): 1/16 of the clock
+    /// for our first ten moves (mostly book and placements), 1/7 for moves 11-28, where the
+    /// day's losses to strong bots were decided, and 1/11 after that. The engine usually stops at
+    /// about half to 70% of what it is given (it does not start a depth it cannot finish).
     pub fn bestmove_time_args(&self, max_secs: u64) -> Option<String> {
         let left = self.seconds_left_to_move()?;
         let inc = self.time_increment.unwrap_or(0).max(0) as f64;
-        let budget = (inc + left / 10.0 - 0.4).min(left / 4.0);
-        // The first move gets the same time as any other (10 Dec): with its opening book FoulBrood plays it at once,
-        // and an engine without a book thinks as it would on any move.
+        let ours = self.turn / 2 + 1;
+        let share = if ours <= 10 { 16.0 } else if ours <= 28 { 7.0 } else { 11.0 };
+        let budget = (inc + left / share - 0.4).min(left / 4.0);
+        // The first move gets the opening share like any early move: with its book FoulBrood plays it at once.
         let secs = (budget.floor() as i64).clamp(1, max_secs.max(1) as i64) as u64;
         Some(format!("time {:02}:{:02}:{:02}", secs / 3600, (secs / 60) % 60, secs % 60))
     }
@@ -367,22 +369,36 @@ mod tests {
         g.time_mode = Some("RealTime".to_string());
         g.time_increment = Some(10);
         g.white_time_left = Some(json!({"secs": 600, "nanos": 0}));
-        assert_eq!(g.bestmove_time_args(90).unwrap(), "time 00:01:09", "the first move: the same time as any other");
+        assert_eq!(g.bestmove_time_args(90).unwrap(), "time 00:00:47", "the first move: the opening share");
         g.turn = 2;
-        assert_eq!(g.bestmove_time_args(90).unwrap(), "time 00:01:09");
+        assert_eq!(g.bestmove_time_args(90).unwrap(), "time 00:00:47");
         assert_eq!(g.bestmove_time_args(20).unwrap(), "time 00:00:20");
         g.white_time_left = Some(json!({"secs": 8, "nanos": 0}));
         assert_eq!(g.bestmove_time_args(20).unwrap(), "time 00:00:02");
         g.time_increment = Some(0);
         g.white_time_left = Some(json!(180_000_000_000u64));
-        assert_eq!(g.bestmove_time_args(20).unwrap(), "time 00:00:17");
+        assert_eq!(g.bestmove_time_args(20).unwrap(), "time 00:00:10");
         g.time_increment = Some(2);
         g.white_time_left = Some(json!({"secs": 60, "nanos": 0}));
-        assert_eq!(g.bestmove_time_args(25).unwrap(), "time 00:00:07");
+        assert_eq!(g.bestmove_time_args(25).unwrap(), "time 00:00:05");
         g.white_time_left = Some(json!({"secs": 20, "nanos": 0}));
-        assert_eq!(g.bestmove_time_args(25).unwrap(), "time 00:00:03");
+        assert_eq!(g.bestmove_time_args(25).unwrap(), "time 00:00:02");
         g.white_time_left = Some(json!({"secs": 3, "nanos": 0}));
         assert_eq!(g.bestmove_time_args(25).unwrap(), "time 00:00:01");
+    }
+
+    #[test]
+    fn middlegame_gets_the_largest_share() {
+        let mut g = game(&[]);
+        g.time_mode = Some("RealTime".to_string());
+        g.time_increment = Some(2);
+        g.white_time_left = Some(json!({"secs": 60, "nanos": 0}));
+        g.turn = 10; // our move 6
+        assert_eq!(g.bestmove_time_args(25).unwrap(), "time 00:00:05");
+        g.turn = 30; // our move 16
+        assert_eq!(g.bestmove_time_args(25).unwrap(), "time 00:00:10");
+        g.turn = 60; // our move 31
+        assert_eq!(g.bestmove_time_args(25).unwrap(), "time 00:00:07");
     }
 
     fn frame(request: &ClientRequest) -> String {

@@ -72,12 +72,15 @@ class Clock:
 
 def match_budget_ms(remaining, increment, ply):
     """The time the HotFrass bot gives its engine in a real hivegame.com match (hive-hydra's
-    bestmove_time_args): the increment plus a tenth of the clock, less 0.4 s, never more than a quarter
-    of the clock or 2 minutes, never less than 1 s. The first move gets the same time as any other: with its book
-    FoulBrood plays it at once, and an engine without a book thinks as on any move."""
+    bestmove_time_args): the increment plus a share of the clock, less 0.4 s, never more than a quarter
+    of the clock or 2 minutes, never less than 1 s. The share follows the game: 1/16 of the clock for the
+    side's first ten moves, 1/7 for moves 11-28 (the middlegame, where games against strong bots are
+    decided) and 1/11 after that."""
     if remaining is None:return 10000
     cap=120
-    budget=min((increment or 0)+remaining/10-.4,remaining/4)
+    ours=(ply or 0)//2+1
+    share=16 if ours<=10 else 7 if ours<=28 else 11
+    budget=min((increment or 0)+remaining/share-.4,remaining/4)
     return int(min(max(1,int(budget)),cap))*1000
 
 
