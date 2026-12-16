@@ -189,7 +189,11 @@
   botBoard(true);shown={id:null,turn:-1};
   if(some)await whenFree(()=>action({action:'load',text:state.game.split(';')[0].split('~')[0],confirm_review_clear:true}));
  };
+ let orientedFor=null; // the hivegame.com game the board's Flip and rotation were last set for
  const showOnBoard=async g=>{
+  // A new hivegame.com game (the bot's, or one to watch): the board starts as the site shows it, unflipped and unrotated.
+  // Going back to the same game keeps whatever view was chosen for it.
+  if(g&&g.id&&g.id!==orientedFor){orientedFor=g.id;try{window.foulbroodResetBoardTurn?.()}catch(e){}}
   if(!g||typeof action!=='function')return;
   if(typeof busy!=='undefined'&&busy)return;
   if(!botBoard()&&typeof state!=='undefined'&&state&&hasGame(state.game))stash(state.game);

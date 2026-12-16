@@ -501,6 +501,7 @@ function updateAutoFit(frame,key){
 function fitBoard(){hideStack();boardZoom=1;panX=panY=0;boardFrame=null;autoFitKey=null;lastBoardKey='';renderBoard()}
 function setBoardAutoFit(enabled){boardAutoFit=enabled;$('zoomAuto').setAttribute('aria-pressed',String(enabled));if(enabled)fitBoard();else applyBoardView()}
 function rotateBoard(steps){boardRotation=(boardRotation+(boardMirrored?-steps:steps)+6)%6;lastBoardKey='';renderBoard();renderHistory();if(state)render(serverState||state)}
+window.foulbroodResetBoardTurn=()=>{if(boardRotation===0&&!boardMirrored)return;boardRotation=0;boardMirrored=false;rotateBoard(0)};
 $('rotateBoard').onclick=()=>rotateBoard(1);$('flipBoard').onclick=()=>{boardMirrored=!boardMirrored;rotateBoard(0)};
 $('zoomIn').onclick=()=>zoomBoard(1.25);$('zoomOut').onclick=()=>zoomBoard(.8);
 $('zoomReset').onclick=fitBoard;
