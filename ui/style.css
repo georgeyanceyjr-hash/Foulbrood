@@ -1641,7 +1641,8 @@ aside #reviewFileActions button{font-size:11px;letter-spacing:.1em}
 }
 /* Pieces: thick rounded tiles, gradient face, bevel; bug details cut in the face colour */
 :root{--fb-w-top:#f4e8b8;--fb-w-bot:#d9c688;--fb-w-side:#ad9d68;--fb-w-edge:#8e8155;--fb-w-rim:#fbf3d2;--fb-w-face:#e6d49a;--fb-b-top:#3b3e39;--fb-b-bot:#1c1e1c;--fb-b-side:#121312;--fb-b-edge:#000;--fb-b-rim:#565a52;--fb-b-face:#2a2c29}
-[data-theme="dark"]{--fb-w-top:#ddcd94;--fb-w-bot:#bba86f;--fb-w-side:#7f744b;--fb-w-edge:#5f5737;--fb-w-rim:#ebdfae;--fb-w-face:#ccbb82;--fb-b-top:#30332f;--fb-b-bot:#141514;--fb-b-side:#060706;--fb-b-edge:#000;--fb-b-rim:#4f534b;--fb-b-face:#222421}
+/* Dark mode: white pieces keep the light-mode colours (the darker set looked muddy); black pieces a shade deeper. */
+[data-theme="dark"]{--fb-b-top:#30332f;--fb-b-bot:#141514;--fb-b-side:#060706;--fb-b-edge:#000;--fb-b-rim:#4f534b;--fb-b-face:#222421}
 .tile-side.w{fill:var(--fb-w-side);stroke:var(--fb-w-edge)}.tile-side.b{fill:var(--fb-b-side);stroke:var(--fb-b-edge)}
 .tile-face.w{fill:url(#fbFaceW);stroke:var(--fb-w-rim)}.tile-face.b{fill:url(#fbFaceB);stroke:var(--fb-b-rim)}
 .tile-bevel{fill:none;stroke:url(#fbBevel);pointer-events:none}
@@ -1774,3 +1775,18 @@ body.hb-live:not(.online-watch) aside>#historyPanel{order:-1}
 /* The challenge panels are laid out as panels of the side column themselves (their wrapper is display:contents) and
    shared the bot panel's place, so History came after all of them: on Play bot they come after History. */
 body.hb-live:not(.online-watch) aside details.hb-sub.hivebot-panel{order:0}
+
+/* Welcome guide: shown when FoulBrood starts until "Do not show again on start up" is ticked; About > Guide shows it again. */
+.welcome-dialog .about-splash{gap:14px}
+.welcome-sections{display:grid;gap:8px;width:100%;max-width:640px}
+.welcome-section{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:start;text-align:left;padding:12px 16px;background:#181a16;color:#eeecdf;border:1px solid #3a3f34;border-radius:2px;cursor:pointer;font:inherit}
+.welcome-section:hover,.welcome-section:focus-visible{border-color:var(--hazard)}
+.welcome-section b{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--hazard);padding-top:2px}
+.welcome-section span{font-size:14px;line-height:1.45;color:#d9d7c9}
+.welcome-tip{margin:2px 0 0;font-size:13px;color:#a6a897}
+.welcome-hide{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#d9d7c9;cursor:pointer}
+.welcome-hide input{width:16px;height:16px;accent-color:var(--hazard)}
+@media (max-width:560px){.welcome-section{grid-template-columns:1fr;gap:4px}}
+/* Dark mode: reserve pieces that cannot be played now stay opaque. At 62% they let the near-black page through and the
+   white pieces looked grey and muddy; the light page shows through as cream, so light mode keeps the fade. */
+[data-theme="dark"] .reserve button:disabled{opacity:1}

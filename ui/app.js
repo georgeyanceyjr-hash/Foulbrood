@@ -978,3 +978,17 @@ $('aboutDetails').onclick=async()=>{try{const r=await fetch('/api/action',{metho
  const mo=new MutationObserver(sync);for(const el of [pause,setup,document.body].filter(Boolean))mo.observe(el,{attributes:true,childList:true,characterData:true,subtree:el!==document.body});
  sync();
 })();
+
+// Welcome guide: once each time FoulBrood starts (not on a reload), unless "Do not show again on start up" is ticked.
+{const dlg=$('welcomeDialog');if(dlg&&typeof dlg.showModal==='function'){
+ const hidden=()=>{try{return localStorage.getItem('foulbrood_welcome_hide')==='1'}catch(e){return false}};
+ const show=()=>{$('welcomeHide').checked=hidden();if(!dlg.open)dlg.showModal()};
+ $('welcomeHide').onchange=()=>{try{localStorage.setItem('foulbrood_welcome_hide',$('welcomeHide').checked?'1':'0')}catch(e){}};
+ $('welcomeClose').onclick=()=>dlg.close();
+ dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+ for(const b of dlg.querySelectorAll('.welcome-section'))b.onclick=()=>{dlg.close();$(b.dataset.tab)?.click()};
+ $('aboutGuide')?.addEventListener('click',()=>{try{$('aboutDialog').close()}catch(e){}show()});
+ let seen=false;try{seen=sessionStorage.getItem('foulbrood_welcome_seen')==='1';sessionStorage.setItem('foulbrood_welcome_seen','1')}catch(e){}
+ if(!seen&&!hidden())setTimeout(show,300);
+ window.foulbroodShowWelcome=show;
+}}
