@@ -1801,3 +1801,14 @@ body.hb-live:not(.online-watch) aside details.hb-sub.hivebot-panel{order:0}
 .about-dialog .fb-buttons button:not(.go):hover,.about-dialog .about-link:not(.go):hover{background:#22261f!important;color:#eeecdf!important}
 .about-dialog .fb-buttons button.go:hover{background:#ffd633!important;color:var(--pitch)!important}
 #brandBee{-webkit-user-drag:none;user-select:none;cursor:pointer}
+
+/* Password: an eye inside the box shows or hides what was typed. */
+.pw-wrap{position:relative;display:block}
+aside .pw-wrap input{padding-right:40px}
+.pw-wrap .pw-eye{all:unset;position:absolute;right:4px;top:50%;transform:translateY(-50%);width:30px;height:30px;display:grid;place-items:center;cursor:pointer;color:var(--muted);border-radius:2px}
+.pw-wrap .pw-eye:hover{color:var(--ink)}
+.pw-wrap .pw-eye:focus-visible{outline:3px solid var(--hazard);outline-offset:0}
+.pw-eye svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pw-eye .pw-shut,.pw-eye[aria-pressed="true"] .pw-open{display:none}
+.pw-eye[aria-pressed="true"] .pw-shut{display:block}
+.pw-wrap .pw-eye,.pw-wrap .pw-eye:hover,[data-theme="dark"] .pw-wrap .pw-eye:hover{background:none!important;border:0!important;box-shadow:none!important}

@@ -367,7 +367,9 @@ window.renderBotThoughts=s=>{
  // Each player's bar follows its own switch where there is one per player (Local; a watched game Online), whoever is to move.
  for(let side=0;side<2;side++){
   const color=side===0?'white':'black',strip=$(color+'Thought'),reviewStrip=$(color+'ReviewThought'),bar=$(color+'Clock').closest('.player'),source=$(color+'InsightSource');
-  const own=review||editorDraft?null:sideInsightSwitch(side),visible=own??visibleAll;
+  // Online with no game on the board (the bot not playing, nothing watched): no engine stats, as with suggestions off.
+  const idle=typeof document!=='undefined'&&!!document.body?.classList?.contains('hb-live')&&!(window.foulbroodLive?.hasGame?.(s));
+  const own=review||editorDraft?null:sideInsightSwitch(side),visible=!idle&&(own??visibleAll);
   strip.hidden=!visible||review;reviewStrip.hidden=!visible||!review;
   bar.classList.toggle('bot-duel',!editorDraft);bar.classList.toggle('review-insight',!editorDraft&&review);
   // Game review: the bar of the player whose move is being reviewed (the side that just moved) carries the live stripe.

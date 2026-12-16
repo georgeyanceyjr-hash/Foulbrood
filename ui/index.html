@@ -23,7 +23,7 @@
 <div id="hbLog" class="caption hb-log"></div><div id="hbGame" class="hb-game" hidden><div><strong id="hbPlayers"></strong><span id="hbTurn" class="muted"></span></div><div class="two"><a id="hbLink" href="#" target="_blank" rel="noopener noreferrer">Open on hivegame.com ↗</a><button id="hbShow" class="small">Show on board</button></div></div>
 <label class="switch"><input id="hbFollow" type="checkbox">Follow the bot's game on the board</label>
 <div id="hbForm"><label>Bot account login<input id="hbLogin" type="text" autocomplete="username" placeholder="Username or email"></label><p class="caption hb-account-note">Bot accounts only. To make an account a bot, ask hivegame.com.</p>
-<label>Password<input id="hbPassword" type="password" autocomplete="off"></label>
+<label>Password<span class="pw-wrap"><input id="hbPassword" type="password" autocomplete="off"><button type="button" id="hbPasswordShow" class="pw-eye" aria-pressed="false" aria-label="Show password" title="Show password"><svg class="pw-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20L20 4"/></svg></button></span></label>
 <div class="hb-accept"><label class="switch"><input id="hbRemember" type="checkbox" checked>Remember on this computer</label><button id="hbForget" class="small" hidden>Forget saved password</button></div>
 </div>
 <label id="hbEngineRow">Engine playing on the account<select id="hbEngine" aria-label="Bot engine"></select></label>

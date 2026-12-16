@@ -736,7 +736,7 @@
  if(typeof action==='function'&&!action.liveWrapped){const real=action;action=async function(payload){
   if(payload&&['open_analysis','load','review_load','setup_position'].includes(payload.action)&&!live&&botBoard()){stash(null);botBoard(false);shown={id:null,turn:-1}}
   return real.apply(this,arguments)};action.liveWrapped=true}
- window.foulbroodLive={watched:()=>{try{return !!tv.watching&&shown.id===tv.watching}catch(e){return false}},botName:()=>{try{return (bot&&(bot.user||bot.saved_login))||''}catch(e){return ''}},stepped:s=>{try{const c=boardCard(s);return !!c&&!c.finished&&document.body.classList.contains('hb-live')&&typeof s.ply==='number'&&s.ply<(s.review_total??s.ply)}catch(e){return false}},ask,card:()=>watchCard()||soundCard(),setLive:v=>{setLive(v);fixTabs()},boardIsLive:()=>botBoard(),hasStash:()=>hasGame(stash()),dropStash:()=>{stash(null);botBoard(false);shown={id:null,turn:-1}}};
+ window.foulbroodLive={hasGame:s=>{try{return !!(watchCard()||boardCard(s||state))}catch(e){return false}},watched:()=>{try{return !!tv.watching&&shown.id===tv.watching}catch(e){return false}},botName:()=>{try{return (bot&&(bot.user||bot.saved_login))||''}catch(e){return ''}},stepped:s=>{try{const c=boardCard(s);return !!c&&!c.finished&&document.body.classList.contains('hb-live')&&typeof s.ply==='number'&&s.ply<(s.review_total??s.ply)}catch(e){return false}},ask,card:()=>watchCard()||soundCard(),setLive:v=>{setLive(v);fixTabs()},boardIsLive:()=>botBoard(),hasStash:()=>hasGame(stash()),dropStash:()=>{stash(null);botBoard(false);shown={id:null,turn:-1}}};
  setTimeout(()=>{if(typeof state==='undefined'||!state||state.mode!=='analysis')return;(live?takeBoard():releaseBoard()).catch(()=>{})},1500);
  el('hbFollow').addEventListener('change',()=>{if(el('hbFollow').checked)shown={id:null,turn:-1};render()});
  // The bot box and its three challenge boxes: open on a fresh install, then as they were left.
@@ -745,6 +745,10 @@
    d.addEventListener('toggle',()=>{try{const v=JSON.parse(localStorage.getItem('foulbrood_open_boxes')||'{}');v[id]=d.open;localStorage.setItem('foulbrood_open_boxes',JSON.stringify(v))}catch(e){}})}}
  el('hivebotDetails').addEventListener('toggle',()=>{refresh();schedule()});
  el('hbPassword').addEventListener('keydown',e=>{if(e.key==='Enter')el('hbStart').click()});
+ // The eye beside the password: show or hide what was typed. Hidden again whenever the bot starts.
+ const showPassword=on=>{const b=el('hbPasswordShow');if(!b)return;el('hbPassword').type=on?'text':'password';b.setAttribute('aria-pressed',on?'true':'false');b.title=b.ariaLabel=on?'Hide password':'Show password';b.setAttribute('aria-label',b.title)};
+ el('hbPasswordShow')?.addEventListener('click',e=>{e.preventDefault();showPassword(el('hbPassword').type==='password');el('hbPassword').focus()});
+ el('hbStart').addEventListener('click',()=>showPassword(false),true);
  setTimeout(()=>{refresh().then(()=>{if(bot&&bot.running)el('hivebotDetails').open=true;schedule()})},600);
  {const c=el('hbClear').onclick;el('hbClear').onclick=e=>{if(watchCard())stopWatching();return c&&c(e)}}
  // Play bot and Watch each have their own board: switching shows that side's game (the bot's current or last game; the
