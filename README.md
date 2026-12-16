@@ -8,7 +8,7 @@ A Hive board for playing, exploring positions and reviewing games, with the Foul
 
 ## Downloads
 
-FoulBrood v1.0 for Mac (Apple Silicon) and Windows (Intel/AMD 64-bit): see [Releases](https://github.com/georgeyanceyjr-hash/Foulbrood/releases). Everything is included: nothing else to install.
+FoulBrood v1.0 for Mac (Apple Silicon) and Windows (64-bit, Windows on ARM included): [download the latest release](https://github.com/georgeyanceyjr-hash/Foulbrood/releases/latest). Everything is included: nothing else to install.
 
 ## Features
 

@@ -1,3 +1,13 @@
+# FoulBrood v1.0 (16 December 2026)
+
+The first release, for Mac (Apple Silicon) and Windows (64-bit, Windows on ARM included), with FoulBrood Engine v1.0 and its opening book built in.
+
+- Five sections: Local, Online (Play bot and Watch), Analysis, Archive and Engine, with a welcome guide on first start. FoulBrood reopens on the section it was closed on.
+- Online: the bot plays hivegame.com games with its time spent where the game is decided (more for moves 11-28); Play bot and Watch keep separate boards; watched games show both players' ratings and records, and are archived only when you choose.
+- Engine insight per player everywhere, hidden when switched off.
+- The beetle is now a stag beetle.
+- Windows: no console windows, the bot client and engine found on Windows on ARM, trusted certificates shipped for GitHub and hivegame.com, About > Restart works.
+
 # New look (24 November 2026)
 
 - A flatter, harder-edged look in black, bone and hazard yellow, in both dark and light mode: block-capital wordmark, hazard stripe under the header, underlined tab row, square corners.
