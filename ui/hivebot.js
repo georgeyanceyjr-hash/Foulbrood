@@ -1241,3 +1241,14 @@ window.foulbroodSfx=(()=>{
  setInterval(()=>{try{if(typeof state!=='undefined'&&state)look(state)}catch(e){}},1000);
  {const note=document.getElementById('toast');if(note)new MutationObserver(()=>{try{if(typeof state!=='undefined'&&state)look(state)}catch(e){}}).observe(note,{attributes:true,childList:true,characterData:true,subtree:true})}
 })();
+
+// The section that was open when FoulBrood closed opens again with it. Local, Analysis and Online already come back
+// with the board's own state; Archive and Engine are put back here once the board has loaded.
+(()=>{
+ const key='foulbrood_section',ids={playTab:'local',liveTab:'online',analysisTab:'analysis',historyTab:'archive',engineTab:'engine'};
+ let want=null;try{want=localStorage.getItem(key)}catch(e){}
+ for(const [id,name] of Object.entries(ids)){const b=document.getElementById(id);if(b)b.addEventListener('click',()=>{try{if(localStorage.getItem(key)!==name)localStorage.setItem(key,name)}catch(e){}})}
+ if(want!=='archive'&&want!=='engine')return;
+ let tries=0;const go=()=>{if((typeof state==='undefined'||!state)&&tries++<100){setTimeout(go,150);return}document.getElementById(want==='archive'?'historyTab':'engineTab')?.click()};
+ setTimeout(go,300);
+})();
