@@ -27,6 +27,12 @@ def _moves(game):
     return [m for m in parts[3:] if m]
 
 
+def _pieces(game):
+    """The start and the piece each move moves (or "pass"), without where it went."""
+    parts = str(game or '').split(';')
+    return (parts[0].strip(), tuple(m.split()[0] for m in _moves(game)))
+
+
 def game_id(game):
     """The same moves from the same start are the same game, wherever they came from."""
     parts = str(game or '').split(';')
@@ -73,6 +79,21 @@ def add(entry):
     with LOCK:
         games = _load()
         old = next((g for g in games if g.get('id') == gid), None)
+        if old is None and not fields:
+            # A bare record (the board's own copy of a bot game) may name the same moves from other pieces
+            # ("wB1 -wB2" for "wB1 \\bQ"): it is the same game if every move moves the same piece.
+            pieces = _pieces(game)
+            old = next((g for g in reversed(games[-50:]) if _pieces(g.get('game')) == pieces), None)
+            if old is not None:
+                return old['id']
+        if old is None and fields:
+            # The full record arriving after the bare one replaces it.
+            pieces = _pieces(game)
+            bare = [g for g in games[-50:] if not g.get('starred') and not any(g.get(k) for k in TEXT)
+                    and _pieces(g.get('game')) == pieces]
+            for g in bare:
+                games.remove(g)
+                _review_path(g['id']).unlink(missing_ok=True)
         if old is None:
             old = dict(id=gid, saved=time.strftime('%Y-%m-%dT%H:%M:%S'), starred=False)
             games.append(old)
@@ -113,6 +134,21 @@ def set_name(game, side, name):
     with LOCK:
         games = _load()
         old = next((g for g in games if g.get('id') == gid), None)
+        if old is None and not fields:
+            # A bare record (the board's own copy of a bot game) may name the same moves from other pieces
+            # ("wB1 -wB2" for "wB1 \\bQ"): it is the same game if every move moves the same piece.
+            pieces = _pieces(game)
+            old = next((g for g in reversed(games[-50:]) if _pieces(g.get('game')) == pieces), None)
+            if old is not None:
+                return old['id']
+        if old is None and fields:
+            # The full record arriving after the bare one replaces it.
+            pieces = _pieces(game)
+            bare = [g for g in games[-50:] if not g.get('starred') and not any(g.get(k) for k in TEXT)
+                    and _pieces(g.get('game')) == pieces]
+            for g in bare:
+                games.remove(g)
+                _review_path(g['id']).unlink(missing_ok=True)
         if old is None:
             return False
         old['white' if side == 0 else 'black'] = str(name).strip()[:200] or 'Human'
