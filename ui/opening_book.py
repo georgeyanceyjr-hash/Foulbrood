@@ -7,7 +7,7 @@ class OpeningBook:
         try:
             p=Path(root)/'ui/draft_opening_book.json'
             if not p.exists():return
-            data=json.loads(p.read_text())
+            data=json.loads(p.read_text(encoding='utf-8'))
             for key,name in [('probe_sha256','bench_search')]:
                 if hashlib.sha256((Path(root)/'target/release'/name).read_bytes()).hexdigest()!=data['config'][key]:
                     self.error='Draft book belongs to a different engine.';return

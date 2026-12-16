@@ -75,7 +75,7 @@ SAVED_LOGIN = BOT_DIR / 'saved-login.txt'
 def saved_login():
     """The login whose password is kept in the Keychain or Credential Manager, if any (the password is not in this file)."""
     try:
-        value = SAVED_LOGIN.read_text().strip()
+        value = SAVED_LOGIN.read_text(encoding='utf-8').strip()
         return value if 0 < len(value) <= 200 else None
     except OSError:
         return None
@@ -135,7 +135,7 @@ def keychain_save(login, password):
         if not _WinCred().write(login, password):
             raise ValueError('Windows did not accept the password.')
         BOT_DIR.mkdir(parents=True, exist_ok=True)
-        SAVED_LOGIN.write_text(login + '\n')
+        SAVED_LOGIN.write_text(login + '\n', encoding='utf-8')
         return
     if not Path(SECURITY).exists():
         raise ValueError('Saving the password needs the macOS Keychain.')
@@ -144,7 +144,7 @@ def keychain_save(login, password):
     if done.returncode != 0:
         raise ValueError('The Keychain did not accept the password.')
     BOT_DIR.mkdir(parents=True, exist_ok=True)
-    SAVED_LOGIN.write_text(login + '\n')
+    SAVED_LOGIN.write_text(login + '\n', encoding='utf-8')
 
 
 def keychain_load(login):
@@ -214,7 +214,7 @@ def _direct_range(key):
     if not _RANGE:
         _RANGE.update(direct_min=(60, 2), direct_max=(1200, 20))
         try:
-            saved = json.loads((BOT_DIR / 'direct-range.json').read_text())
+            saved = json.loads((BOT_DIR / 'direct-range.json').read_text(encoding='utf-8'))
             for k in ('direct_min', 'direct_max'):
                 if isinstance(saved.get(k), list) and len(saved[k]) == 2:
                     _RANGE[k] = (int(saved[k][0]), int(saved[k][1]))
@@ -239,7 +239,7 @@ def _direct_choice(key):
     if key not in _RANGE:
         _RANGE[key] = 'both'
         try:
-            saved = json.loads((BOT_DIR / 'direct-range.json').read_text()).get(key)
+            saved = json.loads((BOT_DIR / 'direct-range.json').read_text(encoding='utf-8')).get(key)
             if saved in _CHOICES[key]:
                 _RANGE[key] = saved
         except (OSError, ValueError, TypeError, AttributeError):
@@ -256,7 +256,7 @@ def _set_direct_choice(key, value):
 
 def _save_direct():
     try:
-        (BOT_DIR / 'direct-range.json').write_text(json.dumps({k: (list(v) if isinstance(v, tuple) else v) for k, v in _RANGE.items()}))
+        (BOT_DIR / 'direct-range.json').write_text(json.dumps({k: (list(v) if isinstance(v, tuple) else v) for k, v in _RANGE.items()}), encoding='utf-8')
     except OSError:
         pass
 
@@ -347,7 +347,7 @@ class HiveBot:
                  '    ai_command: %s' % json.dumps(str(Path(engine['path']).resolve())), '    bestmove_command_args: time 00:02:00',
                  '    email: set-at-start', '    password: set-at-start',
                  '    accept_open_from: []', '    min_base_secs: %d' % min_base, '    max_auto_games: 0']
-        (BOT_DIR / 'hive-hydra.yaml').write_text('\n'.join(lines) + '\n')
+        (BOT_DIR / 'hive-hydra.yaml').write_text('\n'.join(lines) + '\n', encoding='utf-8')
         env = dict(os.environ, HIVE_HYDRA_BOT_HOTFRASS_EMAIL=login, HIVE_HYDRA_BOT_HOTFRASS_PASSWORD=password)
         threading.Thread(target=self._run, args=(generation, env), daemon=True).start()
         return self.view()
@@ -1065,7 +1065,7 @@ class HiveBot:
     def _restore(self):
         """Bring the last few finished games back after a restart, with the engine's scores, so they can still be stepped through."""
         try:
-            lines = [line for line in (BOT_DIR / 'games.jsonl').read_text().splitlines() if line.strip()][-8:]
+            lines = [line for line in (BOT_DIR / 'games.jsonl').read_text(encoding='utf-8').splitlines() if line.strip()][-8:]
         except Exception:
             return
         now = time.time()
@@ -1183,7 +1183,7 @@ def cleared_get():
     """The finished game the user cleared off the Online board; kept in a file so every window and a restart agree."""
     if 'v' not in _CLEARED:
         try:
-            _CLEARED['v'] = (BOT_DIR / 'live-cleared.txt').read_text().strip() or None
+            _CLEARED['v'] = (BOT_DIR / 'live-cleared.txt').read_text(encoding='utf-8').strip() or None
         except Exception:
             _CLEARED['v'] = None
     return _CLEARED['v']
@@ -1199,7 +1199,7 @@ def open_all_get():
     """Whether an open challenge is kept up at every standard time control; kept in a file."""
     if 'v' not in _OPEN_ALL:
         try:
-            _OPEN_ALL['v'] = (BOT_DIR / 'open-all-standard.txt').read_text().strip() == '1'
+            _OPEN_ALL['v'] = (BOT_DIR / 'open-all-standard.txt').read_text(encoding='utf-8').strip() == '1'
         except OSError:
             _OPEN_ALL['v'] = False
     return _OPEN_ALL['v']
@@ -1208,7 +1208,7 @@ def open_all_get():
 def open_all_set(on):
     _OPEN_ALL['v'] = bool(on)
     try:
-        (BOT_DIR / 'open-all-standard.txt').write_text('1' if on else '0')
+        (BOT_DIR / 'open-all-standard.txt').write_text('1' if on else '0', encoding='utf-8')
     except OSError:
         pass
 
@@ -1217,7 +1217,7 @@ def reopen_get():
     """Whether open challenges are put back up after each game (on unless switched off); kept in a file."""
     if 'v' not in _REOPEN:
         try:
-            _REOPEN['v'] = (BOT_DIR / 'reopen-challenges.txt').read_text().strip() != '0'
+            _REOPEN['v'] = (BOT_DIR / 'reopen-challenges.txt').read_text(encoding='utf-8').strip() != '0'
         except Exception:
             _REOPEN['v'] = True
     return _REOPEN['v']
@@ -1226,7 +1226,7 @@ def reopen_get():
 def reopen_set(on):
     _REOPEN['v'] = bool(on)
     try:
-        (BOT_DIR / 'reopen-challenges.txt').write_text('1' if on else '0')
+        (BOT_DIR / 'reopen-challenges.txt').write_text('1' if on else '0', encoding='utf-8')
     except Exception:
         pass
 
@@ -1238,7 +1238,7 @@ def standing_get():
     """Open challenges the bot keeps up: put back after each game. Kept in a file so restarts do not lose them."""
     if 'v' not in _STANDING:
         try:
-            rows = json.loads((BOT_DIR / 'standing-challenges.json').read_text())
+            rows = json.loads((BOT_DIR / 'standing-challenges.json').read_text(encoding='utf-8'))
             _STANDING['v'] = [r for r in rows if isinstance(r, dict) and isinstance(r.get('base'), int)][:8]
         except Exception:
             _STANDING['v'] = []
@@ -1248,7 +1248,7 @@ def standing_get():
 def standing_set(rows):
     _STANDING['v'] = list(rows)[:8]
     try:
-        (BOT_DIR / 'standing-challenges.json').write_text(json.dumps(_STANDING['v']))
+        (BOT_DIR / 'standing-challenges.json').write_text(json.dumps(_STANDING['v']), encoding='utf-8')
     except Exception:
         pass
 
@@ -1264,7 +1264,7 @@ def resign_lost_get():
     """Whether the bot resigns once its engine sees a forced loss; kept in a file so it survives restarts."""
     if 'v' not in _RESIGN:
         try:
-            _RESIGN['v'] = (BOT_DIR / 'resign-when-lost.txt').read_text().strip() == '1'
+            _RESIGN['v'] = (BOT_DIR / 'resign-when-lost.txt').read_text(encoding='utf-8').strip() == '1'
         except Exception:
             _RESIGN['v'] = False
     return _RESIGN['v']
@@ -1273,7 +1273,7 @@ def resign_lost_get():
 def resign_lost_set(on):
     _RESIGN['v'] = bool(on)
     try:
-        (BOT_DIR / 'resign-when-lost.txt').write_text('1' if on else '0')
+        (BOT_DIR / 'resign-when-lost.txt').write_text('1' if on else '0', encoding='utf-8')
     except Exception:
         pass
 
@@ -1281,7 +1281,7 @@ def resign_lost_set(on):
 def cleared_set(value):
     _CLEARED['v'] = str(value)[:64] if value else None
     try:
-        (BOT_DIR / 'live-cleared.txt').write_text(_CLEARED['v'] or '')
+        (BOT_DIR / 'live-cleared.txt').write_text(_CLEARED['v'] or '', encoding='utf-8')
     except Exception:
         pass
 
@@ -1320,7 +1320,7 @@ def _backfill_history():
     if library is None or library.INDEX.exists():
         return
     try:
-        rows = [json.loads(line) for line in (BOT_DIR / 'games.jsonl').read_text().splitlines() if line.strip()]
+        rows = [json.loads(line) for line in (BOT_DIR / 'games.jsonl').read_text(encoding='utf-8').splitlines() if line.strip()]
     except (OSError, ValueError):
         return
     for row in rows:
@@ -1429,7 +1429,7 @@ def _check_built_in_update():
             return
         key = '|'.join(_folder_print(source / name) for name in changed)
         try:
-            declined = json.loads(UPDATE_FILE.read_text()).get('declined')
+            declined = json.loads(UPDATE_FILE.read_text(encoding='utf-8')).get('declined')
         except (OSError, ValueError, AttributeError):
             declined = None
         if declined != key:
@@ -1448,7 +1448,7 @@ def decline_built_in_update():
     if not _built_in_update:
         return
     UPDATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    UPDATE_FILE.write_text(json.dumps(dict(declined=_built_in_update['key'])))
+    UPDATE_FILE.write_text(json.dumps(dict(declined=_built_in_update['key'])), encoding='utf-8')
     _built_in_update = None
 
 

@@ -125,7 +125,7 @@ def foulbrood_entry():
 class EngineLibrary:
     def __init__(self,path=None):
         self.path=Path(path or os.environ.get('FOULBROOD_ENGINES_FILE',str(Path.home()/'Documents/Codex/FoulBroodData/engines.json')))
-        try:data=json.loads(self.path.read_text())
+        try:data=json.loads(self.path.read_text(encoding='utf-8'))
         except (OSError,ValueError):data={}
         self.entries=data if isinstance(data,list) else data.get('entries',[])
         # Migrate the earlier separate bundled-engine preference to an ordinary entry.
@@ -142,7 +142,7 @@ class EngineLibrary:
     @property
     def builtin_connected(self):return self.connected('Computer')
     def save(self):
-        self.path.parent.mkdir(parents=True,exist_ok=True);temp=self.path.with_suffix('.tmp');temp.write_text(json.dumps(dict(version=2,entries=self.entries,analysis_engine=self.analysis_engine),indent=2));os.replace(temp,self.path)
+        self.path.parent.mkdir(parents=True,exist_ok=True);temp=self.path.with_suffix('.tmp');temp.write_text(json.dumps(dict(version=2,entries=self.entries,analysis_engine=self.analysis_engine),indent=2), encoding='utf-8');os.replace(temp,self.path)
     def connected(self,key):return bool(self.get(key) and self.get(key).get('connected'))
     def get(self,key):return next((e for e in self.entries if e['id']==key),None)
     def supports_setup(self,key):

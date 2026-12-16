@@ -46,7 +46,7 @@ def check_space(runtime, resources):
 
 def main():
     resources=Path(__file__).resolve().parents[1]/'Resources'
-    config=json.loads((resources/'release.json').read_text()) if (resources/'release.json').exists() else {}
+    config=json.loads((resources/'release.json').read_text(encoding='utf-8')) if (resources/'release.json').exists() else {}
     default=Path.home()/'Library'/'Application Support'/'FoulBrood' if config else Path.home()/'Documents'/'FoulBroodData'  # a release keeps its data where macOS asks no permission
     dev=Path.home()/'Documents'/'Codex'/'FoulBroodData'
     if not config and dev.is_dir():default=dev  # the development Mac keeps its data here
@@ -60,7 +60,7 @@ def main():
         print(state);return
     if '--quit' in sys.argv:  # Quit from the Dock: ask the running board to stop (bot offline, engines closed)
         try:
-            saved=json.loads(state.read_text())
+            saved=json.loads(state.read_text(encoding='utf-8'))
             if working_board(saved['url']):
                 import signal
                 os.kill(int(saved['pid']),signal.SIGTERM)
@@ -72,7 +72,7 @@ def main():
     url=None
     if state.exists():
         try:
-            saved=json.loads(state.read_text())
+            saved=json.loads(state.read_text(encoding='utf-8'))
             candidate=saved['url']
             if working_board(candidate,resources,config.get('build_id','development')):url=candidate
         except Exception:pass
@@ -84,7 +84,7 @@ def main():
         for _ in range(1200):  # first run copies and checks the engines before the board opens
             if process.poll() is not None:raise RuntimeError('The local board could not start. Details: '+str(runtime/'server.log'))
             if state.exists():
-                url=json.loads(state.read_text())['url'];break
+                url=json.loads(state.read_text(encoding='utf-8'))['url'];break
             time.sleep(.1)
         if url is None:raise RuntimeError('FoulBrood took too long to start. Details: '+str(runtime/'server.log'))
     subprocess.run(['/usr/bin/open',url],check=True)

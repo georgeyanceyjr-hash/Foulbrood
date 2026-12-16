@@ -388,7 +388,7 @@ class Review:
         if book is None:
             book={}
             try:
-                for line in (Path(self.engine['path']).parent/'thoraxrex-book.txt').read_text().splitlines():
+                for line in (Path(self.engine['path']).parent/'thoraxrex-book.txt').read_text(encoding='utf-8').splitlines():
                     parts=line.split(None,2)
                     if len(parts)==3 and len(parts[0])==16 and parts[1].isdigit() and int(parts[1])>0:book.setdefault(parts[0],[]).append(parts[2].strip())
             except OSError:pass

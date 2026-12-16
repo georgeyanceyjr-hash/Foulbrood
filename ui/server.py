@@ -1189,7 +1189,7 @@ PREFS_FILE=Path(os.environ.get('FOULBROOD_DATA_DIR',str(Path.home()/'Documents/C
 def load_prefs():
     """Viewer settings kept across restarts (the board's address changes each launch, so the browser alone forgets them)."""
     try:
-        data=json.loads(PREFS_FILE.read_text())
+        data=json.loads(PREFS_FILE.read_text(encoding='utf-8'))
         return {k:v for k,v in data.items() if isinstance(k,str) and k.startswith('foulbrood_') and isinstance(v,str)} if isinstance(data,dict) else {}
     except (OSError,ValueError):return {}
 def save_prefs(prefs):
@@ -1198,7 +1198,7 @@ def save_prefs(prefs):
     body=json.dumps(clean,sort_keys=True)
     if len(body)>300000:raise ValueError('Settings are too large.')
     PREFS_FILE.parent.mkdir(parents=True,exist_ok=True)
-    tmp=PREFS_FILE.with_suffix('.tmp');tmp.write_text(body);os.replace(tmp,PREFS_FILE)
+    tmp=PREFS_FILE.with_suffix('.tmp');tmp.write_text(body, encoding='utf-8');os.replace(tmp,PREFS_FILE)
     return dict(ok=True)
 
 def main():
@@ -1215,7 +1215,7 @@ def main():
                 self.send(403,b'{}');return
             path=urlparse(self.path).path
             if path=='/':
-                html=(ROOT/'ui/index.html').read_text().replace('__TOKEN__',token).replace('__PREFS__',json.dumps(load_prefs()).replace('<','\\u003c'))
+                html=(ROOT/'ui/index.html').read_text(encoding='utf-8').replace('__TOKEN__',token).replace('__PREFS__',json.dumps(load_prefs()).replace('<','\\u003c'))
                 self.send(200,html.encode(),'text/html; charset=utf-8')
             elif path=='/api/state':self.send(200,json.dumps(app.view()).encode())
             elif path=='/health':self.send(200,json.dumps(dict(app='foulbrood-local-board',bundle_path=str(ROOT),build_id=os.environ.get('FOULBROOD_BUILD_ID','development'))).encode())
@@ -1329,14 +1329,23 @@ def main():
             with app.lock:app.shutdown_engines()
         except Exception:pass
         if kind=='app_restart':
-            argv=[sys.executable,'-E','-s','-B',str(Path(__file__).resolve()),'--state-file',str(args.state_file),'--port',str(server.server_port)]
+            # Start again the way the launcher does (UTF-8 mode included: without it Windows reads files as cp1252).
+            argv=[sys.executable,'-X','utf8','-E','-s','-B',str(Path(__file__).resolve()),'--state-file',str(args.state_file),'--port',str(server.server_port)]
             try:server.socket.close()
             except Exception:pass
+            if os.name=='nt':
+                # os.execv on Windows does not quote arguments: a path with a space ("C:\Users\Jo Smith\...") breaks it.
+                # Start the new board as its own process (keeping this one's log) and leave.
+                out=sys.stdout if getattr(sys.stdout,'fileno',None) else subprocess.DEVNULL
+                try:out.fileno()
+                except Exception:out=subprocess.DEVNULL
+                subprocess.Popen(argv,stdin=subprocess.DEVNULL,stdout=out,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+                os._exit(0)
             os.execv(sys.executable,argv)
         try:Path(args.state_file).unlink()
         except OSError:pass
         os._exit(0)
-    Path(args.state_file).write_text(json.dumps(dict(url=f'http://127.0.0.1:{server.server_port}',pid=os.getpid())))
+    Path(args.state_file).write_text(json.dumps(dict(url=f'http://127.0.0.1:{server.server_port}',pid=os.getpid())), encoding='utf-8')
     def tick():
         while True:
             time.sleep(.1)

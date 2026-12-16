@@ -160,7 +160,7 @@ def _seen_file():
 def seen_get(path):
     try:
         import json
-        return json.loads(_seen_file().read_text()).get(path)
+        return json.loads(_seen_file().read_text(encoding='utf-8')).get(path)
     except Exception:
         return None
 
@@ -169,14 +169,14 @@ def _seen_set(path, cores):
     import json
     with _LOCK:
         try:
-            data = json.loads(_seen_file().read_text())
+            data = json.loads(_seen_file().read_text(encoding='utf-8'))
         except Exception:
             data = {}
         if cores <= (data.get(path) or 0):
             return
         data[path] = cores
         try:
-            _seen_file().write_text(json.dumps(data))
+            _seen_file().write_text(json.dumps(data), encoding='utf-8')
         except Exception:
             pass
 

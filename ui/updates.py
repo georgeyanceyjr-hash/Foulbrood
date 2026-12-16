@@ -13,7 +13,7 @@ PAGE = 'https://github.com/%s/releases' % REPO
 def installed_version(root):
     """The version written into a release (Resources/release.json); None for a development copy."""
     try:
-        data = json.loads((Path(root) / 'release.json').read_text())
+        data = json.loads((Path(root) / 'release.json').read_text(encoding='utf-8'))
         version = str(data.get('version') or '').strip()
         return version or None
     except (OSError, ValueError, AttributeError):
