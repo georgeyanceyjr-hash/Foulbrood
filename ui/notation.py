@@ -1,4 +1,5 @@
 """Translate using FoulBrood's exact legal actions, never the legacy rule model."""
+import platform_support  # first: on Windows, no helper program opens a console window
 from functools import lru_cache
 import json
 from pathlib import Path

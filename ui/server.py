@@ -1,3 +1,4 @@
+import platform_support  # first: on Windows, no helper program opens a console window
 from external_engines import EngineLibrary, UHP, inspect_engine, configure_reporting, parse_score, discover_engines, canonical_move
 from opening_book import OpeningBook
 from game_review import Review

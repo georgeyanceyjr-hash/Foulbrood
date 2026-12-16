@@ -5,6 +5,27 @@ from pathlib import Path
 import subprocess
 
 
+def hide_console_windows():
+    """Windows: no helper program FoulBrood starts (board_view, engines, the bot client, PowerShell) opens a console
+    window. Without this every short-lived helper flashes a window (Watch updates the board constantly). Covers
+    subprocess.run and Popen alike, here and in modules imported later. No effect elsewhere."""
+    if os.name != 'nt' or getattr(subprocess.Popen, '_foulbrood_no_window', False):
+        return
+    base = subprocess.Popen
+
+    class NoWindowPopen(base):
+        _foulbrood_no_window = True
+
+        def __init__(self, *args, **kwargs):
+            kwargs['creationflags'] = (kwargs.get('creationflags') or 0) | subprocess.CREATE_NO_WINDOW
+            super().__init__(*args, **kwargs)
+
+    subprocess.Popen = NoWindowPopen
+
+
+hide_console_windows()
+
+
 def executable(root, name):
     return str(Path(root)/'target'/'release'/(name + ('.exe' if os.name == 'nt' else '')))
 

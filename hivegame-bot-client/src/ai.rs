@@ -82,6 +82,7 @@ pub fn spawn_process_env(command: &str, name: &str, env: &[(String, String)]) ->
         if let Some(dir) = whole.parent().filter(|d| !d.as_os_str().is_empty()) {
             cmd.current_dir(dir);
         }
+        no_window(&mut cmd);
         return cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn();
     }
     let command_parts: Vec<&str> = command.split_whitespace().collect();
@@ -96,13 +97,23 @@ pub fn spawn_process_env(command: &str, name: &str, env: &[(String, String)]) ->
     let program = command_parts[0];
     let args = &command_parts[1..];
 
-    Command::new(program)
-        .args(args)
+    let mut cmd = Command::new(program);
+    no_window(&mut cmd);
+    cmd.args(args)
         .envs(env.iter().map(|(k, v)| (k.as_str(), v.as_str())))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
+}
+
+/// Windows: the engine (a console program) runs without a console window of its own; the bot client has none,
+/// so Windows would otherwise open one for every engine it starts.
+fn no_window(cmd: &mut Command) {
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    #[cfg(not(windows))]
+    let _ = cmd;
 }
 
 pub fn parse_ai_output(output: &str) -> Result<String, ParseError> {
