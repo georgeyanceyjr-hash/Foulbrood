@@ -31,10 +31,22 @@ BUNDLED_DIR = Path(__file__).resolve().parent.parent / 'bot'
 
 
 def _platform_tag():
+    """Which shipped build of the engine and bot client to use: the one matching this Python program, not the
+    hardware. (On Windows on ARM, e.g. Parallels on a Mac, platform.machine() says ARM64 while the app's own
+    x64 programs run fine under emulation: asking the hardware found no engine and no bot client, 16 Dec.)"""
     import platform
+    import sysconfig
     system = {'darwin': 'macos', 'windows': 'windows', 'linux': 'linux'}.get(platform.system().lower(), platform.system().lower())
-    cpu = platform.machine().lower()
-    return system + '-' + {'arm64': 'arm64', 'aarch64': 'arm64', 'x86_64': 'x64', 'amd64': 'x64'}.get(cpu, cpu)
+    build = sysconfig.get_platform().lower()  # e.g. win-amd64, macosx-11.0-arm64, linux-x86_64
+    cpu = 'arm64' if build.endswith(('arm64', 'aarch64')) else 'x64' if build.endswith(('amd64', 'x86_64')) else platform.machine().lower()
+    tag = system + '-' + {'arm64': 'arm64', 'aarch64': 'arm64', 'x86_64': 'x64', 'amd64': 'x64'}.get(cpu, cpu)
+    # Only one build ships for each system: use it if the exact one is not there.
+    for root in (BUNDLED_DIR, Path(__file__).resolve().parent.parent / 'engines'):
+        if root.is_dir() and not (root / tag).is_dir():
+            shipped = sorted(d.name for d in root.iterdir() if d.is_dir() and d.name.startswith(system + '-'))
+            if len(shipped) == 1:
+                return shipped[0]
+    return tag
 
 
 def _bundled():
