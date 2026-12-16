@@ -9,6 +9,23 @@ import struct
 import zipfile
 
 
+# DLLs that ship with FoulBrood (not with Windows): a program that loads one needs a copy in its own folder,
+# or Windows refuses to start it (the hivegame.com bot did, 16 Dec: libunwind.dll sat only beside board_view.exe).
+SHIPPED_DLLS = ('libunwind.dll', 'python313.dll', 'vcruntime140.dll', 'vcruntime140_1.dll', 'python3.dll')
+
+
+def missing_beside(app):
+    """Every program in the package finds the shipped DLLs it imports in its own folder; raises otherwise."""
+    problems = []
+    for exe in Path(app).rglob('*.exe'):
+        data = exe.read_bytes().lower()
+        for dll in SHIPPED_DLLS:
+            if dll.encode() in data and not any(f.name.lower() == dll for f in exe.parent.iterdir()):
+                problems.append('%s needs %s beside it' % (exe.relative_to(app), dll))
+    if problems:
+        raise SystemExit('Windows package incomplete: ' + '; '.join(problems))
+
+
 def pe_x64(path):
     data = Path(path).read_bytes()
     offset = struct.unpack_from('<I', data, 0x3c)[0]
@@ -92,6 +109,8 @@ def main():
     shutil.copytree(args.engines, resources/'engines/windows-x64', ignore=lambda d, names: [n for n in names if (Path(d) == args.engines and n not in folders) or (Path(d) != args.engines and n not in ENGINE_FILES and not n.upper().startswith(('LICENSE', 'NOTICE', 'README')))])
     (resources/'bot/windows-x64').mkdir(parents=True)
     shutil.copy2(args.bot, resources/'bot/windows-x64/hive-hydra.exe')
+    shutil.copy2(unwind, resources/'bot/windows-x64/libunwind.dll')  # the bot client is built with the same toolchain
+    missing_beside(app)
     licenses = resources/'Licenses'
     licenses.mkdir()
     shutil.copy2(root/'LICENSE', licenses/'FoulBrood-MIT.txt')
