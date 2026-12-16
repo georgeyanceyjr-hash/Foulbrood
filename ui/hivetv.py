@@ -145,8 +145,16 @@ def summary(game, now=None):
         if not isinstance(rating, (int, float)):
             r = (p.get('ratings') or {}).get(game.get('speed')) or {}
             rating = r.get('rating')
+        # The player bar's card, as the bot client sends for its own games: rating, its change once the game is over,
+        # bot or not, and the record at this speed.
+        record = (p.get('ratings') or {}).get(game.get('speed')) or {}
+        num = lambda v: v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+        change = num(game.get(side + '_rating_change'))
+        card = dict(rating=num(rating), change=change, bot=bool(p.get('bot')), patreon=bool(p.get('patreon')),
+                    played=num(record.get('played')), win=num(record.get('win')), loss=num(record.get('loss')),
+                    draw=num(record.get('draw')))
         return dict(name=str(p.get('username') or side.title())[:40], bot=bool(p.get('bot')),
-                    rating=round(rating) if isinstance(rating, (int, float)) else None)
+                    rating=round(rating) if isinstance(rating, (int, float)) else None, card=card)
     white, black = player('white'), player('black')
     mode, base, inc = game.get('time_mode'), game.get('time_base'), game.get('time_increment')
     timed = mode == 'RealTime' and isinstance(base, int)

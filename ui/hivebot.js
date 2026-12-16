@@ -18,7 +18,8 @@
   for(const id of ['tvInsightWRow','tvInsightBRow']){const x=el(id);if(x)x.hidden=!on||!w}};
  const stopWatching=()=>{if(!tv.watching)return;tv.watching=null;tv.card=null;document.body.classList.remove('tv-watching');drawTv()};
  const tvCard=g=>({tv:true,id:g.id,turn:g.turn,white:g.white.name,black:g.black.name,timed:g.timed,base:g.base,increment:g.increment,white_left:g.white_left,black_left:g.black_left,clock_age:0,finished:g.finished,
-  result:{'White wins':'White won','Black wins':'Black won',Draw:'Draw'}[g.result]||g.result,how:g.how==='Draw'?'agreed':g.how,url:'https://hivegame.com/game/'+g.id});
+  result:{'White wins':'White won','Black wins':'Black won',Draw:'Draw'}[g.result]||g.result,how:g.how==='Draw'?'agreed':g.how,url:'https://hivegame.com/game/'+g.id,
+  rated:g.rated,white_card:g.white.card||{rating:g.white.rating,bot:g.white.bot},black_card:g.black.card||{rating:g.black.rating,bot:g.black.bot}});
  const drawTv=()=>{
   const list=el('tvList'),note=el('tvNote');if(!list)return;
   insightRows();
@@ -562,13 +563,15 @@
   return [[info.bot?'Bot':'Human',lead].filter(Boolean).join(' · '),bits.filter(Boolean).join(' · '),record].filter(Boolean).join('\n'); // the record gets a line of its own
  };
  const drawIdentity=s=>{
-  const card=boardCard(s);
+  // A watched game shows both players the way Play bot shows the opponent: bot or human, rating and record at this speed.
+  const watched=s.mode==='analysis'&&!s.game_review&&!(typeof editorDraft!=='undefined'&&editorDraft)?watchCard():null;
+  const card=boardCard(s)||watched;
   for(const color of ['white','black'])el(color+'InsightSource').classList.toggle('hb-id',!!card); // Live never shows the analysis 'Insight:' line
   if(!card)return;
-  const botColor=card.white===bot.user?'white':'black';
+  const botColor=card===watched?null:card.white===bot.user?'white':'black';
   for(const color of ['white','black']){
    const source=el(color+'InsightSource');source.hidden=false;source.style.visibility='';
-   source.textContent=identity(card,color,color===botColor?(bot.engine||'engine').replace(/ /g,'\u00a0'):'')||'Opponent on hivegame.com';source.title=source.textContent;
+   source.textContent=identity(card,color,color===botColor?(bot.engine||'engine').replace(/ /g,'\u00a0'):'')||(card===watched?'Player on hivegame.com':'Opponent on hivegame.com');source.title=source.textContent;
   }
  };
  // The opponent's bar: how long it has been thinking, and how long its last move took (from its clock).
