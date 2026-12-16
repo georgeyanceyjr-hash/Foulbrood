@@ -807,6 +807,12 @@ class HiveBot:
             if kind == 'connected':
                 self.user = str(event.get('user') or '')[:60]
                 self.state, self.message = 'connected', 'Connected as %s. Waiting for a game.' % self.user
+                # 'Open all standard challenges' left on: put them up as soon as the bot is back (the next lobby update
+                # sends those not already open, and none while a game is being played).
+                if open_all_get():
+                    if not standing_get():
+                        standing_set([dict(base=b, increment=i, rated=True, color='Random') for b, i in self.STANDARD])
+                    self.reopen = True
             elif kind == 'error':
                 message = _friendly(event.get('msg'))
                 self.log.append(message)
