@@ -653,7 +653,7 @@ class App:
                 self.launch_search('hint',self.analysis_ms)
 
     def view(self):
-        if self.analysis_ms==-1 and self.play.clock.untimed:self.analysis_ms=15000  # Match timing is not offered without a clock
+        if self.analysis_ms==-1 and self.time_key()=='play' and self.play.clock.untimed:self.analysis_ms=15000  # Local without a clock offers no Match timing (Online follows hivegame.com's clocks)
         if self.analysis_ms in (10000,600000):self.analysis_ms={10000:15000,600000:900000}[self.analysis_ms]  # times no longer offered
         with self.lock:
             self.last_seen=time.monotonic()
