@@ -954,6 +954,7 @@
  window.foulbroodOpenedResult=s=>{try{if(!opened||!opened.moves||!s)return '';const now=movesOf(s.review_game||s.game);return now===opened.moves||now.startsWith(opened.moves+';')||opened.moves.startsWith(now+';')?String(opened.result||''):''}catch(e){return ''}};
  const openGame=async(id,ply)=>{
   const g=await call('get',{id});
+  try{window.foulbroodResetBoardTurn?.()}catch(e){} // a game from the Archive starts unflipped and unrotated, like any new game on the board
   const loads=[];
   if(g.review_text)loads.push({action:'review_load',text:g.review_text,filename:'history.pgn'});
   if(g.url&&/;InProgress;/.test(g.game||'')&&g.result&&g.result!=='In progress')loads.push({action:'load_link',url:g.url}); // the site's record carries the result

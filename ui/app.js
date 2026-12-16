@@ -323,7 +323,7 @@ for(const [i,id] of [[0,'whitePlayer'],[1,'blackPlayer']])$(id).addEventListener
  if(serverState?.mode==='play'&&(v==='Human'||v.startsWith('name:'))){const name=v.startsWith('name:')?v.slice(5):'';try{localStorage.setItem('foulbrood_name_'+i,name)}catch(e){}nameSent[i]=name;action({action:'set_player_name',side:i,name}).catch(()=>{})}
  seatPreviewPlayers=[seatValue($('whitePlayer').value),seatValue($('blackPlayer').value)];if(state)render(state)});
 $('bookEnabled').onchange=()=>action({action:'book_enabled',enabled:$('bookEnabled').checked});$('calculateInstead').onclick=()=>action({action:'calculate_instead'});
-$('new').onclick=()=>{const payload={action:'new',players:[seatValue($('whitePlayer').value),seatValue($('blackPlayer').value)],time:$('time').value,variant:$('variant').value};if(state&&gameSettingsLocked(state))confirmViewerAction('Start a new game?','This will replace the game in progress.','Start new game',payload);else action(payload)};
+$('new').onclick=()=>{window.foulbroodResetBoardTurn?.();const payload={action:'new',players:[seatValue($('whitePlayer').value),seatValue($('blackPlayer').value)],time:$('time').value,variant:$('variant').value};if(state&&gameSettingsLocked(state))confirmViewerAction('Start a new game?','This will replace the game in progress.','Start new game',payload);else action(payload)};
 // Local: a human player's name can be typed on the player bar (click the name) before, during or after a game.
 // It is remembered for that seat (also after closing the viewer) and saved with the game in the Archive.
 function savedPlayerNames(){try{const v=JSON.parse(localStorage.getItem('foulbrood_names')||'[]');return Array.isArray(v)?v.filter(n=>typeof n==='string'&&n).slice(0,40):[]}catch(e){return []}}
@@ -526,7 +526,7 @@ $('analyzePosition').onclick=()=>{if(!state||state.mode!=='play')return;action({
 
 for(const [id,direction] of [['historyFirst','first'],['historyPrevious','previous'],['historyNext','next'],['historyLast','last']])$(id).onclick=()=>action({action:'navigate',direction});
 
-$('importFile').onchange=async()=>{const file=$('importFile').files[0];if(!file)return;try{if(file.size>150000)throw Error('Please use a game file smaller than 150 KB.');const text=await file.text();await action({action:'load',text,filename:file.name})}catch(e){toast(e.message)}finally{$('importFile').value=''}};
+$('importFile').onchange=async()=>{const file=$('importFile').files[0];if(!file)return;try{if(file.size>150000)throw Error('Please use a game file smaller than 150 KB.');const text=await file.text();window.foulbroodResetBoardTurn?.();await action({action:'load',text,filename:file.name})}catch(e){toast(e.message)}finally{$('importFile').value=''}};
 
 $('clearAnalysis').onclick=()=>{if(state?.mode!=='analysis')return;$('position').value='';action({action:'load',text:state.game.split(';')[0].split('~')[0]})};
 
