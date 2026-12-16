@@ -1790,3 +1790,8 @@ body.hb-live:not(.online-watch) aside details.hb-sub.hivebot-panel{order:0}
 /* Dark mode: reserve pieces that cannot be played now stay opaque. At 62% they let the near-black page through and the
    white pieces looked grey and muddy; the light page shows through as cream, so light mode keeps the fade. */
 [data-theme="dark"] .reserve button:disabled{opacity:1}
+
+/* About: the buttons in two even rows of three: Guide, GitHub, Check for updates / Copy details, Restart, Close. */
+.about-dialog .fb-buttons.about-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;width:100%;max-width:620px;margin-top:8px}
+.about-dialog .about-buttons>button,.about-dialog .about-buttons>.about-link{justify-content:center;width:100%;box-sizing:border-box;padding:0 12px;white-space:nowrap}
+@media (max-width:520px){.about-dialog .fb-buttons.about-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}}
