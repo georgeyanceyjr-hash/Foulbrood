@@ -1795,3 +1795,8 @@ body.hb-live:not(.online-watch) aside details.hb-sub.hivebot-panel{order:0}
 .about-dialog .fb-buttons.about-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;width:100%;max-width:620px;margin-top:8px}
 .about-dialog .about-buttons>button,.about-dialog .about-buttons>.about-link{justify-content:center;width:100%;box-sizing:border-box;padding:0 12px;white-space:nowrap}
 @media (max-width:520px){.about-dialog .fb-buttons.about-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* The guide's sections keep their dark card on hover (the page's general button hover turned them pale, text unreadable). */
+.about-dialog .welcome-section:hover,.about-dialog .welcome-section:focus-visible{background:#22261f!important;color:#eeecdf!important;border-color:var(--hazard)!important}
+.about-dialog .welcome-section:hover span,.about-dialog .welcome-section:focus-visible span{color:#eeecdf!important}
+.about-dialog .fb-buttons button:not(.go):hover,.about-dialog .about-link:not(.go):hover{background:#22261f!important;color:#eeecdf!important}
+.about-dialog .fb-buttons button.go:hover{background:#ffd633!important;color:var(--pitch)!important}
