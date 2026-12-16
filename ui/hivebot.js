@@ -747,7 +747,23 @@
  el('hbPassword').addEventListener('keydown',e=>{if(e.key==='Enter')el('hbStart').click()});
  setTimeout(()=>{refresh().then(()=>{if(bot&&bot.running)el('hivebotDetails').open=true;schedule()})},600);
  {const c=el('hbClear').onclick;el('hbClear').onclick=e=>{if(watchCard())stopWatching();return c&&c(e)}}
- el('onlineModeBot').onclick=()=>setOnlineMode('bot');el('onlineModeWatch').onclick=()=>setOnlineMode('watch');
+ // Play bot and Watch each have their own board: switching shows that side's game (the bot's current or last game; the
+ // watched game), or an empty board when it has none. Nothing carries over, and the watched game waits to come back.
+ const swapBoard=async m=>{
+  if(!liveOn()||typeof state==='undefined'||!state)return;
+  const watched=tv.watching&&tv.card&&tv.card.id===tv.watching?tv.card:null;
+  const empty=async()=>{shown={id:null,turn:-1};if(hasGame(state.game))await whenFree(()=>action({action:'load',text:state.game.split(';')[0].split('~')[0],confirm_review_clear:true}))};
+  if(m==='watch'){
+   if(watched){if(shown.id!==watched.id){shown={id:null,turn:-1};await showOnBoard(watched)}}
+   else await empty();
+   return;
+  }
+  const card=bot&&(bot.current||[...(bot.games||[])].reverse().find(realGame));
+  if(card&&cleared!==card.id){if(shown.id!==card.id){shown={id:null,turn:-1};await showOnBoard(card)}}
+  else await empty();
+ };
+ const pickMode=m=>{const was=onlineMode;setOnlineMode(m);if(onlineMode!==was)swapBoard(onlineMode).then(()=>render()).catch(()=>{})};
+ el('onlineModeBot').onclick=()=>pickMode('bot');el('onlineModeWatch').onclick=()=>pickMode('watch');
  setOnlineMode(onlineMode);setInterval(drawOnlineModes,1000);
  // Watch: Save to Archive / Open in Analysis / Clear game for the game on the board.
  {const has=()=>typeof state!=='undefined'&&state&&state.mode==='analysis'&&hasGame(state.game);
