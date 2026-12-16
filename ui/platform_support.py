@@ -26,6 +26,19 @@ def hide_console_windows():
 hide_console_windows()
 
 
+def trust_shipped_certificates():
+    """Secure connections (GitHub, hivegame.com) also trust the CA list shipped in ui/vendor/certifi. Python's own
+    defaults miss roots on a fresh Windows install (Windows fetches missing roots on demand, Python cannot) and
+    read nothing on a Mac, where certificates live in the Keychain. With SSL_CERT_FILE set, every default SSL
+    context loads this list, and on Windows the system store as well. A value already set is left alone."""
+    bundle = Path(__file__).resolve().parent / 'vendor' / 'certifi' / 'cacert.pem'
+    if bundle.is_file() and not os.environ.get('SSL_CERT_FILE'):
+        os.environ['SSL_CERT_FILE'] = str(bundle)
+
+
+trust_shipped_certificates()
+
+
 def executable(root, name):
     return str(Path(root)/'target'/'release'/(name + ('.exe' if os.name == 'nt' else '')))
 

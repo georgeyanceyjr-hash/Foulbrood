@@ -1800,3 +1800,4 @@ body.hb-live:not(.online-watch) aside details.hb-sub.hivebot-panel{order:0}
 .about-dialog .welcome-section:hover span,.about-dialog .welcome-section:focus-visible span{color:#eeecdf!important}
 .about-dialog .fb-buttons button:not(.go):hover,.about-dialog .about-link:not(.go):hover{background:#22261f!important;color:#eeecdf!important}
 .about-dialog .fb-buttons button.go:hover{background:#ffd633!important;color:var(--pitch)!important}
+#brandBee{-webkit-user-drag:none;user-select:none;cursor:pointer}

@@ -68,7 +68,8 @@ window.addEventListener('pointerup',e=>{if(e.button===2&&stackInspection){hideSt
 window.addEventListener('pointercancel',()=>hideStack());
 window.addEventListener('blur',()=>hideStack());
 // Reviews stay in memory; leaving/reloading the viewer would lose this work.
-window.addEventListener('beforeunload',e=>{if(serverState?.review_work_available){e.preventDefault();e.returnValue=''}});
+// After Quit (window.foulbroodClosed) there is nothing left to lose: closing the tab asks nothing.
+window.addEventListener('beforeunload',e=>{if(!window.foulbroodClosed&&serverState?.review_work_available){e.preventDefault();e.returnValue=''}});
 // A repeating SVG tile paints the lattice without allocating board cells.
 const SETUP_LIMIT=100;
 let setupOutlineCache=new Map();
@@ -931,7 +932,7 @@ async function appPower(kind,confirmed){
  if(!data||!data.ok){toast((data&&data.error)||'Could not do that.');return}
  try{$('aboutDialog').close()}catch(e){}
  const screen=$('powerScreen');screen.hidden=false;
- if(kind==='app_quit'){$('powerStamp').textContent='HIVE CLOSED';$('powerLine').textContent='FoulBrood has quit · You can close this tab';return}
+ if(kind==='app_quit'){window.foulbroodClosed=true;$('powerStamp').textContent='HIVE CLOSED';$('powerLine').textContent='FoulBrood has quit · You can close this tab';return}
  $('powerStamp').textContent='RESTARTING';$('powerLine').textContent='Back in a moment';
  await new Promise(r=>setTimeout(r,1200));
  for(let i=0;i<120;i++){try{const r=await fetch('/health',{cache:'no-store'});if(r.ok){location.reload();return}}catch(e){}await new Promise(r=>setTimeout(r,500))}

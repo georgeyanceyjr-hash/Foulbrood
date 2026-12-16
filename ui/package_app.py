@@ -98,6 +98,7 @@ if args.release:
     shutil.copytree(distribution/'licenses',licenses/'Python')
     shutil.copy2(distribution/'PYTHON.json',licenses/'Python-distribution.json')
     (licenses/'Visual-Hive.txt').write_text('Analytic notation converter. Source included in Resources/ui/vendor/visual_hive.\n')
+    shutil.copy2(root/'ui/vendor/certifi/README.txt',licenses/'certifi.txt')  # CA list (MPL-2.0), with its LICENSE in Resources/ui/vendor/certifi
     files={str(p.relative_to(resources)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(resources.rglob('*')) if p.is_file()}
     build_id=hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()[:16]
     (resources/'release.json').write_text(json.dumps(dict(version=VIEWER_VERSION,build_id=build_id,architecture='arm64',engines_included=True,python_version=metadata['python_version']),indent=2)+'\n')
