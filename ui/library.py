@@ -13,7 +13,9 @@ import threading
 import time
 from pathlib import Path
 
-ROOT = Path(os.environ.get('FOULBROOD_HISTORY_DIR', str(Path.home() / 'Documents/Codex/FoulBroodData/game-history')))
+# In the app's data folder (a release: Application Support on a Mac, AppData on Windows), like everything else it keeps.
+ROOT = Path(os.environ.get('FOULBROOD_HISTORY_DIR') or
+            Path(os.environ.get('FOULBROOD_DATA_DIR', str(Path.home() / 'Documents/Codex/FoulBroodData'))) / 'game-history')
 INDEX = ROOT / 'index.json'
 LOCK = threading.Lock()
 MAX_GAMES = 5000

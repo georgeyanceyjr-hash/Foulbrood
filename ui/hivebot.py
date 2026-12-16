@@ -1604,7 +1604,8 @@ def hivebot_action(payload, engines):
         text = payload.get('text')
         if not isinstance(text, str) or len(text) > 4_000_000:
             raise ValueError('Nothing to save.')
-        target = Path.home() / 'Documents/Codex/FoulBroodData/hivegame-bot/opening-reference.json'
+        target = BOT_DIR / 'opening-reference.json'
+        BOT_DIR.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding='utf-8')
         return dict(saved=len(text))
     if action == 'hivebot_forget':
