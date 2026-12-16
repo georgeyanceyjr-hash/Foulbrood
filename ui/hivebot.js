@@ -736,7 +736,7 @@
  if(typeof action==='function'&&!action.liveWrapped){const real=action;action=async function(payload){
   if(payload&&['open_analysis','load','review_load','setup_position'].includes(payload.action)&&!live&&botBoard()){stash(null);botBoard(false);shown={id:null,turn:-1}}
   return real.apply(this,arguments)};action.liveWrapped=true}
- window.foulbroodLive={botName:()=>{try{return (bot&&(bot.user||bot.saved_login))||''}catch(e){return ''}},stepped:s=>{try{const c=boardCard(s);return !!c&&!c.finished&&document.body.classList.contains('hb-live')&&typeof s.ply==='number'&&s.ply<(s.review_total??s.ply)}catch(e){return false}},ask,card:()=>watchCard()||soundCard(),setLive:v=>{setLive(v);fixTabs()},boardIsLive:()=>botBoard(),hasStash:()=>hasGame(stash()),dropStash:()=>{stash(null);botBoard(false);shown={id:null,turn:-1}}};
+ window.foulbroodLive={watched:()=>{try{return !!tv.watching&&shown.id===tv.watching}catch(e){return false}},botName:()=>{try{return (bot&&(bot.user||bot.saved_login))||''}catch(e){return ''}},stepped:s=>{try{const c=boardCard(s);return !!c&&!c.finished&&document.body.classList.contains('hb-live')&&typeof s.ply==='number'&&s.ply<(s.review_total??s.ply)}catch(e){return false}},ask,card:()=>watchCard()||soundCard(),setLive:v=>{setLive(v);fixTabs()},boardIsLive:()=>botBoard(),hasStash:()=>hasGame(stash()),dropStash:()=>{stash(null);botBoard(false);shown={id:null,turn:-1}}};
  setTimeout(()=>{if(typeof state==='undefined'||!state||state.mode!=='analysis')return;(live?takeBoard():releaseBoard()).catch(()=>{})},1500);
  el('hbFollow').addEventListener('change',()=>{if(el('hbFollow').checked)shown={id:null,turn:-1};render()});
  // The bot box and its three challenge boxes: open on a fresh install, then as they were left.
@@ -1025,8 +1025,9 @@
   }
   if(s.mode!=='analysis'||!s.review_total)return;
   if(L()&&L().boardIsLive()){
-   // A bot game on the Live board: once it is over, keep the viewer's exact record of it.
-   if(s.review_game!==lastLive&&!/^(InProgress|NotStarted)$/.test(s.completed_state||'')){lastLive=s.review_game;save({game:s.review_game})}
+   // A bot game on the Live board: once it is over, keep the viewer's exact record of it. A watched game is not ours:
+   // it goes to the Archive only through Save to archive, with its players' names.
+   if(!L().watched?.()&&s.review_game!==lastLive&&!/^(InProgress|NotStarted)$/.test(s.completed_state||'')){lastLive=s.review_game;save({game:s.review_game})}
    return;
   }
   const importKey=(s.import_info||'')+'|'+s.review_total;
