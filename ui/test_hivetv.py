@@ -64,7 +64,8 @@ class SocketTests(unittest.TestCase):
             n = len(payload); h = bytes([(0x80 if fin else 0) | op])
             h += bytes([n]) if n < 126 else bytes([126]) + struct.pack('!H', n) if n < 65536 else bytes([127]) + struct.pack('!Q', n)
             return h + payload
-        b.sendall(frame(0x9, b'hi') + frame(0x1, b'hel', fin=False) + frame(0x0, b'lo') + frame(0x1, big.encode()) + frame(0x8, b''))
+        data = frame(0x9, b'hi') + frame(0x1, b'hel', fin=False) + frame(0x0, b'lo') + frame(0x1, big.encode()) + frame(0x8, b'')
+        threading.Thread(target=b.sendall, args=(data,), daemon=True).start()  # more than a Mac's socket holds, so it has to be read while it is sent
         self.assertEqual(s.recv_text(), 'hello')
         pong = b.recv(100); self.assertEqual(pong[0], 0x8A)  # answered the ping, masked
         mask = pong[2:6]; self.assertEqual(bytes(x ^ mask[i % 4] for i, x in enumerate(pong[6:8])), b'hi')
