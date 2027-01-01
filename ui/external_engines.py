@@ -10,6 +10,7 @@ import uuid
 import math
 import re
 from collections import deque
+from platform_support import executable
 
 class UHP:
     def __init__(self,path):
@@ -73,9 +74,14 @@ class UHP:
         self.error_thread.join(timeout=1)
         self.proc.stdin.close();self.proc.stdout.close();self.proc.stderr.close()
 
+def legacy_engine():
+    # foulbrood.exe on Windows. The released apps don't include it; the tests do.
+    return executable(Path(__file__).resolve().parents[1], 'foulbrood')
+
+
 def release_display_name(path, name):
     resolved = str(Path(path).expanduser().resolve())
-    if resolved == str(Path(__file__).resolve().parents[1]/'target/release/foulbrood'):
+    if resolved == legacy_engine():
         return 'Foulbrood Legacy (bundled)'
     if resolved == str(Path.home()/'Documents/Codex/FoulBroodData/Engines/FoulBrood-Pillbug-test/foulbrood'):
         return 'Foulbrood 2.0'
@@ -120,7 +126,7 @@ def inspect_engine(path):
     return entry
 
 def foulbrood_entry():
-    return dict(id='Computer',name='Foulbrood Legacy (bundled)',path=str(Path(__file__).resolve().parents[1]/'target/release/foulbrood'),connected=True,score_adapter='foulbrood',review_supported=True,capabilities=['Mosquito','Ladybug','Pillbug'])
+    return dict(id='Computer',name='Foulbrood Legacy (bundled)',path=legacy_engine(),connected=True,score_adapter='foulbrood',review_supported=True,capabilities=['Mosquito','Ladybug','Pillbug'])
 
 class EngineLibrary:
     def __init__(self,path=None):
