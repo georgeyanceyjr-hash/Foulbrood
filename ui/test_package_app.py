@@ -31,12 +31,15 @@ class PackageAppTests(unittest.TestCase):
                      '--port', '0', '--state-file', str(state_file)],
                     cwd=directory, env=env, stdout=log, stderr=log)
                 try:
-                    deadline = time.monotonic() + 15
+                    started = time.monotonic()
+                    deadline = started + 90  # GitHub's Macs can be slow to start a new program
                     while not state_file.exists():
                         if proc.poll() is not None or time.monotonic() > deadline:
                             log.seek(0)
-                            self.fail('Packaged viewer did not start: '+log.read())
+                            how = 'still starting' if proc.poll() is None else f'stopped with {proc.returncode}'
+                            self.fail(f'Packaged viewer did not start ({how}): '+log.read())
                         time.sleep(.05)
+                    print(f'packaged viewer started in {time.monotonic()-started:.1f} s ', end='', flush=True)
                     url = json.loads(state_file.read_text())['url']
                     with urllib.request.urlopen(url+'/health', timeout=5) as response:
                         self.assertEqual(json.load(response)['bundle_path'], str(resources))
